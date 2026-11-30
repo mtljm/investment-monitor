@@ -123,6 +123,7 @@ function showDetail(symbol){
  '<p class="indicator-note">기준: 유효 일봉 Close. 장중 봉·배당·분할 처리에 따라 다른 서비스와 차이가 날 수 있습니다. 이력이 부족하거나 이전 보고서에 지표가 없으면 —로 표시합니다. 지표 하나만으로 매수·매도를 결정하지 않습니다. '+(['시장지표','지수'].includes(r.group)?'지수·금리·환율의 지표 값은 해당 원본 단위 기준입니다.':'')+'</p>';
 
  }
+ $('detail-stats').insertAdjacentHTML('afterbegin',indexMaAlignmentHtml(r));
  $('detail-meta').textContent='봉 기준: '+localTime(r.bar_time_utc)+' | 시세 기준: '+localTime(r.quote_time_utc)+' | 거래소 시간대: '+(r.exchange_timezone||'미확인')+' | '+(r.status==='ok'?'출처: Yahoo Finance':'수집 오류: '+(r.error||'미확인'))+' · 마지막 봉은 장중 값일 수 있습니다.';
  $('detail').showModal();
 }
