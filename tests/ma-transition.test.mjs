@@ -4,11 +4,11 @@ const {maAlignmentTransition:calc,indexMaAlignment}=vm.runInNewContext(source+';
 function bars(){return Array.from({length:20},(_,i)=>({day:'2026-11-'+String(i+1).padStart(2,'0'),sma20:80,sma50:90,sma200:100}));}
 const set=(b,i,a,m,l=100)=>Object.assign(b[i],{sma20:a,sma50:m,sma200:l});
 test('이전 역배열과 단중기선 상승·간격 축소를 함께 확인해 준비를 표시한다',()=>{
- const b=bars();set(b,19,90,95);assert.equal(calc(b).label,'역배열 완화 · 전환 준비');
+ const b=bars();set(b,17,84,92);set(b,18,87,93);set(b,19,90,95);assert.equal(calc(b).label,'역배열 완화 · 전환 준비');
  set(b,19,70,85);assert.equal(calc(b).label,'역배열 유지');
 });
 test('일부 비교가 정배열 방향이고 두 간격·단중기선이 개선되어야 진행이다',()=>{
- const b=bars();set(b,19,98,96);assert.equal(calc(b).label,'정배열 전환 진행');assert.equal(calc(b).upPairs,1);
+ const b=bars();set(b,17,92,93);set(b,18,95,94);set(b,19,98,96);assert.equal(calc(b).label,'정배열 전환 진행');assert.equal(calc(b).upPairs,1);
  set(b,14,99,97);assert.equal(calc(b).label,'전환 둔화 · 재확인');
 });
 test('정배열 진입 직후와 3거래일 유지·기울기 상승을 구분한다',()=>{

@@ -3120,6 +3120,7 @@ footer {
 }
 
 .ma-transition{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;overflow-wrap:anywhere}.ma-transition strong{font-size:14px;line-height:1.7}.ma-alignment-summary .ma-transition p{font-size:12px;line-height:1.8}
+.ma-transition[data-state="warning"] strong{color:#9b4828}.ma-transition-evidence{border-top:1px solid var(--line);margin-top:14px;padding-top:10px;min-width:0}.ma-transition-evidence summary{font-size:14px;line-height:1.8;min-height:44px;cursor:pointer}.ma-transition-evidence p,.ma-transition-evidence h4,.ma-transition-events{font-size:13px;line-height:1.8;overflow-wrap:anywhere}.ma-transition-checks{list-style:none;padding:0;margin:8px 0}.ma-transition-checks li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.7}.ma-transition-checks span{min-width:0;overflow-wrap:anywhere}.ma-transition-checks strong{flex-shrink:0;font-weight:500}.ma-transition-events{padding-left:20px}.ma-transition-events time{font-variant-numeric:tabular-nums}.ma-transition-evidence .detail-metrics{margin-top:12px}.ma-transition-evidence .detail-metrics small{font-size:12px}
 /* Shared index and stock detail alignment */
 #detail-stats>.ma-alignment{box-sizing:border-box;width:100%;min-width:0;margin:0 0 16px;padding:18px}
 .ma-alignment-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:20px}
