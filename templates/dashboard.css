@@ -3119,6 +3119,7 @@ footer {
   white-space:nowrap;
 }
 
+.ma-transition{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;overflow-wrap:anywhere}.ma-transition strong{font-size:14px;line-height:1.7}.ma-alignment-summary .ma-transition p{font-size:12px;line-height:1.8}
 /* Shared index and stock detail alignment */
 #detail-stats>.ma-alignment{box-sizing:border-box;width:100%;min-width:0;margin:0 0 16px;padding:18px}
 .ma-alignment-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:20px}
