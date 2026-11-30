@@ -1,7 +1,7 @@
 // MA_ALIGNMENT_MODEL_START
 function indexMaAlignment(row,asOf){
  const missing=reason=>({missing:true,reason});
- if(row?.group!=='지수'||row.market_region==='ASIA'||row.status!=='ok')return missing('시장개요 지수 수집 상태 확인 필요');
+ if(!['지수','대형주'].includes(row?.group)||row.market_region==='ASIA'||row.status!=='ok'||row.collection_state==='retained')return missing('종목 수집 상태 확인 필요');
  const seen=new Set(),bars=[];
  for(const b of Array.isArray(row.history)?row.history:[]){
   if(!b||!Number.isFinite(b.time))return missing('일봉 날짜 확인 필요');
@@ -27,8 +27,8 @@ function indexMaAlignment(row,asOf){
 }
 // MA_ALIGNMENT_MODEL_END
 function indexMaAlignmentHtml(row){
- if(row?.group!=='지수'||row.market_region==='ASIA')return '';
+ if(!['지수','대형주'].includes(row?.group)||row.market_region==='ASIA')return '';
  const health=collectionHealth(data,Date.now()),r=health.invalid||health.late||!health.expectedDay?{missing:true,reason:'수집 시각·최근 마감 거래일 확인 필요'}:indexMaAlignment(row,health.expectedDay);
  if(r.missing)return '<section class="indicator-card ma-alignment"><h3>이평선 배열 확인 보류</h3><p>'+esc(r.reason)+'</p></section>';
- return '<section class="indicator-card ma-alignment"><h3>이평선 배열 · '+esc(r.label)+'</h3><p class="ma-alignment-order">'+esc(r.order)+'</p><p>'+esc(r.slopeLabel)+' · '+esc(r.pricePosition)+'</p><table class="detail-metrics"><thead><tr><th scope="col">이평선</th><th scope="col">기준값</th><th scope="col">5거래일 기울기</th></tr></thead><tbody>'+r.lines.map(l=>'<tr><th scope="row">SMA'+l.period+'</th><td>'+num(l.value)+'</td><td class="'+cls(l.slope)+'">'+esc(l.direction)+(l.slope===null?'':' · '+pct(l.slope))+'</td></tr>').join('')+'</tbody></table><p>기준 '+esc(r.day)+' 마감. 정배열은 SMA20 &gt; SMA50 &gt; SMA200, 역배열은 반대입니다. 같은 값이 있으면 접점, 나머지는 혼조입니다. 배열과 기울기는 별개이며 당일 골든·데드크로스나 내일 전환 확정을 뜻하지 않습니다.</p></section>';
+ return '<section class="indicator-card ma-alignment"><div class="ma-alignment-layout"><div class="ma-alignment-summary"><h3>이평선 배열 · '+esc(r.label)+'</h3><p class="ma-alignment-order">'+esc(r.order)+'</p><p>'+esc(r.slopeLabel)+'</p><p>'+esc(r.pricePosition)+'</p><small>기준 '+esc(r.day)+' 마감</small></div><table class="detail-metrics ma-alignment-metrics"><caption>이평선 값과 5거래일 전 대비 변화율 · '+esc(row.unit||'원본 단위')+'</caption><colgroup><col style="width:25%"><col style="width:30%"><col style="width:45%"></colgroup><thead><tr><th scope="col">이평선</th><th scope="col">기준값</th><th scope="col">5거래일 기울기</th></tr></thead><tbody>'+r.lines.map(l=>'<tr><th scope="row">SMA'+l.period+'</th><td>'+num(l.value)+'</td><td class="'+cls(l.slope)+'">'+esc(l.direction)+(l.slope===null?'':' · '+pct(l.slope))+'</td></tr>').join('')+'</tbody></table></div><details class="ma-alignment-method"><summary>배열 판정 기준</summary><p>정배열은 SMA20 &gt; SMA50 &gt; SMA200, 역배열은 반대입니다. 같은 값이 있으면 접점, 나머지는 혼조입니다. 기울기는 5거래일 전 대비 평균값 변화율입니다. 배열과 기울기는 별개이며 당일 골든·데드크로스나 내일 전환 확정을 뜻하지 않습니다.</p></details></section>';
 }

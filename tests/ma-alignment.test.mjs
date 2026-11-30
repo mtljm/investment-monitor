@@ -21,9 +21,15 @@ test('미완료 일봉을 제외하고 최신값·장기 평균·기울기 누�
  const missing=row();delete missing.history.at(-1).sma200;assert.equal(calc(missing,'2026-11-27').missing,true);
  const short=row();short.history=short.history.slice(-2);assert.equal(calc(short,'2026-11-27').missing,false);assert.equal(calc(short,'2026-11-27').slopeLabel,'기울기 이력 부족');
 });
-test('주식·아시아 제외 및 지연 수집 보류 문구를 렌더링한다',()=>{
+test('지수와 개별 주식은 표시하고 ETF·아시아는 제외하며 지연 수집을 보류한다',()=>{
  let late=false;const ctx={collectionHealth:()=>({expectedDay:'2026-11-27',late}),data:{},esc:String,num:n=>n.toFixed(2),pct:n=>n.toFixed(2)+'%',cls:()=>'',Date};
  vm.createContext(ctx);vm.runInContext(source,ctx);
- assert.equal(ctx.indexMaAlignmentHtml({...row(),group:'대형주'}),'');assert.equal(ctx.indexMaAlignmentHtml({...row(),market_region:'ASIA'}),'');
+ assert.match(ctx.indexMaAlignmentHtml({...row(),group:'대형주',symbol:'TEST',unit:'USD'}),/이평선 배열 · 정배열/);
+ assert.equal(ctx.indexMaAlignmentHtml({...row(),group:'지수 ETF'}),'');assert.equal(ctx.indexMaAlignmentHtml({...row(),market_region:'ASIA'}),'');
  assert.match(ctx.indexMaAlignmentHtml(row()),/이평선 배열 · 정배열/);late=true;assert.match(ctx.indexMaAlignmentHtml(row()),/확인 보류/);
+});
+test('개별 주식의 역배열·장기 이력 부족·이전 자료 유지를 구분한다',()=>{
+ const stock={...row([100,110,120]),group:'대형주',symbol:'TEST'};assert.equal(calc(stock,'2026-11-27').label,'역배열');
+ const short={...stock,history:stock.history.map(b=>({...b,sma200:null}))};assert.equal(calc(short,'2026-11-27').missing,true);
+ assert.equal(calc({...stock,collection_state:'retained'},'2026-11-27').missing,true);
 });

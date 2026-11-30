@@ -3119,6 +3119,13 @@ footer {
   white-space:nowrap;
 }
 
+/* Shared index and stock detail alignment */
+#detail-stats>.ma-alignment{box-sizing:border-box;width:100%;min-width:0;margin:0 0 16px;padding:18px}
+.ma-alignment-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:20px}
+.ma-alignment-summary{min-width:0;overflow-wrap:anywhere}.ma-alignment-summary h3{font-size:16px;line-height:1.7;margin:0 0 10px}.ma-alignment-summary p{font-size:14px;line-height:1.7;margin:6px 0}.ma-alignment-summary .ma-alignment-order{font-weight:600;font-variant-numeric:tabular-nums}.ma-alignment-summary small{display:block;font-size:12px;color:var(--muted);margin-top:10px}
+.ma-alignment .ma-alignment-metrics{min-width:0;margin:0}.ma-alignment .ma-alignment-metrics caption{font-size:12px}.ma-alignment .ma-alignment-metrics th,.ma-alignment .ma-alignment-metrics td{font-size:13px}
+.ma-alignment-method{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}.ma-alignment-method summary{font-size:13px;cursor:pointer;min-height:32px;line-height:1.8}.ma-alignment-method p{font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+@media(max-width:700px){.ma-alignment-layout{grid-template-columns:minmax(0,1fr);gap:14px}#detail-stats>.ma-alignment{padding:14px}.ma-alignment .ma-alignment-metrics th,.ma-alignment .ma-alignment-metrics td{font-size:12px}.ma-alignment-method summary{min-height:44px}}
 /* Next-session index scenarios */
 .next-session-monitor{margin:20px 0;padding:22px;background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0;scroll-margin-top:20px}
 .next-session-intro h2{font-size:21px;margin:8px 0}.next-session-intro p,.next-session-method p{font-size:14px;line-height:1.8;color:#526574}
