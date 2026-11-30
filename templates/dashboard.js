@@ -94,12 +94,26 @@ function renderTable(){
  const etfs=data.etf_watch,note=$('etf-watch-note');note.hidden=!['ETF','거래량 ETF','all'].includes(group);
  note.textContent=etfs?'비중복 후보 '+etfs.candidate_count+'개 중 최신 일봉 '+(etfs.volume_day||'미확인')+(etfs.ranking_method==='close_times_volume_usd'?' 추정 거래대금(종가 × 거래량, USD)':' 이전 거래량 자료 · 거래대금 순위 갱신 대기')+' 기준 최대 5개 · 동일 컨셉 1개 · '+(etfs.status==='ok'?'선정 확인됨':'갱신 실패 · 기존 자료/수집 상태 확인')+' · 마지막 성공 '+localTime(etfs.last_success_at_utc|| (etfs.status==='ok'?etfs.checked_at_utc:null))+' · 최근 시도 '+localTime(etfs.checked_at_utc)+' · 전체 ETF 시장 순위가 아니며, 보유종목의 완전 비중복을 뜻하지 않습니다.':'거래대금 ETF 선정 자료를 수집하면 표시됩니다.';
 }
+function prepareDetailLayout(row){
+ const alignment=indexMaAlignmentHtml(row);
+ $('detail-alignment').innerHTML=alignment;
+ $('detail-alignment').hidden=!alignment;
+ $('detail-alignment-jump').hidden=!alignment;
+ $('detail-body').scrollTop=0;
+ $('detail-source').open=false;
+}
+function jumpDetailSection(id){
+ if(!['detail-alignment','detail-chart-panel','detail-indicators'].includes(id))return;
+ const target=$(id);if(!target||target.hidden)return;
+ target.scrollIntoView({block:'start',behavior:'auto'});
+ target.focus({preventScroll:true});
+}
 function showDetail(symbol){
  const r=findInstrument(symbol);if(!r)return;
  detailSymbol=symbol;
  $('detail-symbol').textContent=r.symbol+' / '+r.group;
  $('detail-title').textContent=r.name;
- $('detail-price').innerHTML='<strong style="font-size:26px">'+num(r.close)+'</strong> <span class="neutral">'+esc(r.unit)+'</span> <span class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</span>';
+ $('detail-price').innerHTML='<strong>'+num(r.close)+'</strong> <span class="neutral">'+esc(r.unit)+'</span> <span class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</span>';
  $('detail-high52').textContent=high52Text(r)+' · '+high52Meta(r);
  $('detail-etf').hidden=!r.concept_name;$('detail-etf').textContent=r.concept_name?'컨셉: '+r.concept_name+' · '+(r.description||'')+' · 선정 일봉 '+(r.volume_day||'미확인')+' · 추정 거래대금 '+dollarAmount(dollarVolume(r))+' (종가 × 거래량) · 선정 거래량 '+num(r.ranking_volume,0)+'주':'';
  $('detail-chart').innerHTML=chart(r,true);
@@ -123,7 +137,7 @@ function showDetail(symbol){
  '<p class="indicator-note">기준: 유효 일봉 Close. 장중 봉·배당·분할 처리에 따라 다른 서비스와 차이가 날 수 있습니다. 이력이 부족하거나 이전 보고서에 지표가 없으면 —로 표시합니다. 지표 하나만으로 매수·매도를 결정하지 않습니다. '+(['시장지표','지수'].includes(r.group)?'지수·금리·환율의 지표 값은 해당 원본 단위 기준입니다.':'')+'</p>';
 
  }
- $('detail-stats').insertAdjacentHTML('afterbegin',indexMaAlignmentHtml(r));
+ prepareDetailLayout(r);
  $('detail-meta').textContent='봉 기준: '+localTime(r.bar_time_utc)+' | 시세 기준: '+localTime(r.quote_time_utc)+' | 거래소 시간대: '+(r.exchange_timezone||'미확인')+' | '+(r.status==='ok'?'출처: Yahoo Finance':'수집 오류: '+(r.error||'미확인'))+' · 마지막 봉은 장중 값일 수 있습니다.';
  $('detail').showModal();
 }
@@ -133,7 +147,7 @@ document.querySelectorAll('[data-group]').forEach(b=>b.addEventListener('click',
 }));
 document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{ascending=sortKey===b.dataset.sort?!ascending:false;sortKey=b.dataset.sort;renderTable();}));
 $('search').addEventListener('input',renderTable);$('trend').addEventListener('change',renderTable);
-document.addEventListener('click',e=>{const el=e.target.closest('[data-symbol]');if(el)showDetail(el.dataset.symbol);});
+document.addEventListener('click',e=>{const jump=e.target.closest('[data-detail-jump]');if(jump){jumpDetailSection(jump.dataset.detailJump);return;}const el=e.target.closest('[data-symbol]');if(el)showDetail(el.dataset.symbol);});
 document.addEventListener('keydown',e=>{const el=e.target.closest('[data-symbol]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showDetail(el.dataset.symbol);}});
 $('close-dialog').addEventListener('click',()=>$('detail').close());
 $('export-btn').addEventListener('click',()=>{
@@ -234,7 +248,7 @@ function technicalDetailHtml(r){
  const date=t=>Number.isFinite(t)&&Number.isFinite(new Date(t*1000).getTime())?new Date(t*1000).toISOString().slice(0,10):'—';
  const fib=f&&Array.isArray(f.levels)?'<p>기준 '+(f.direction==='up'?'저점 → 고점 상승':'고점 → 저점 하락')+' · 저점 '+num(f.low)+' ('+date(f.low_time)+') / 고점 '+num(f.high)+' ('+date(f.high_time)+')</p><table class="fib-table detail-metrics"><thead><tr><th>되돌림 비율</th><th>가격</th><th>현재가와 관계</th></tr></thead><tbody>'+f.levels.map(l=>'<tr class="'+(l.price===f.support?.price||l.price===f.resistance?.price?'fib-current':'')+'"><td>'+num(l.ratio*100,1)+'%</td><td>'+num(l.price)+'</td><td>'+(l.price===f.support?.price?'가장 가까운 아래 기준선':l.price===f.resistance?.price?'가장 가까운 위 기준선':l.price<=r.close?'현재가 아래':'현재가 위')+'</td></tr>').join('')+'</tbody></table>':'';
  const macd='<section class="indicator-card"><h3>추가 지표 · MACD(12,26,9)</h3><table class="detail-metrics"><tbody><tr><td>MACD</td><td>'+num(r.macd,4)+'</td></tr><tr><td>신호선</td><td>'+num(r.macd_signal,4)+'</td></tr><tr><td>히스토그램</td><td>'+num(r.macd_histogram,4)+'</td></tr></tbody></table><p>MACD = EMA12 − EMA26, 신호선 = MACD의 EMA9. 현재 선의 관계이며 당일 교차를 뜻하지 않습니다.</p></section>';
- return '<div class="shared-analysis"><article class="analysis-head"><h3 class="analysis-verdict-title '+signalClass(a?.verdict)+'">'+signalLabel(a?.verdict||'분석 자료 부족')+'</h3><p>'+esc(a?.summary||'확장 지표가 없습니다.')+'</p></article><section class="detail-changes"><h3>이전 저장 거래일 대비 신호</h3>'+changesHtml(r)+'</section><div class="analysis-grid">'+(Array.isArray(a?.cards)?a.cards:[]).map((card,i)=>'<section class="indicator-card'+(i===0?' moving-average-card':'')+'"><h3>'+esc(card.title)+'</h3><span class="analysis-state '+signalClass(card.state)+'">'+signalLabel(card.state)+'</span>'+detailMetricTable(r,i,card.value)+'<p>'+esc(card.meaning)+'</p>'+(i===4?fib:'')+'</section>').join('')+macd+'</div></div>';
+ return '<div class="shared-analysis"><article class="analysis-head"><h3 class="analysis-verdict-title '+signalClass(a?.verdict)+'">'+signalLabel(a?.verdict||'분석 자료 부족')+'</h3><p>'+esc(a?.summary||'확장 지표가 없습니다.')+'</p></article><section class="detail-changes"><h3>이전 저장 거래일 대비 신호</h3>'+changesHtml(r)+'</section><div class="analysis-grid">'+(Array.isArray(a?.cards)?a.cards:[]).map((card,i)=>'<section class="indicator-card'+(i===0?' moving-average-card':'')+'"><h3>'+esc(card.title)+'</h3><span class="analysis-state '+signalClass(card.state)+'">'+signalLabel(card.state)+'</span>'+detailMetricTable(r,i,card.value)+'<details class="detail-explanation"><summary>해석·세부 기준</summary><p>'+esc(card.meaning)+'</p>'+(i===4?fib:'')+'</details>'+'</section>').join('')+macd+'</div></div>';
 }
 $('analysis-search').addEventListener('input',renderAnalysis);
 document.querySelectorAll('[data-analysis-sort]').forEach(b=>b.addEventListener('click',()=>{analysisAscending=analysisSortKey===b.dataset.analysisSort?!analysisAscending:true;analysisSortKey=b.dataset.analysisSort;renderAnalysis();}));
