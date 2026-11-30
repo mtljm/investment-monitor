@@ -19,7 +19,7 @@ test('정기·수동 기본·수집 로직 변경만 새 시세를 수집한다'
 test('게시 JSON과 이력을 재사용하고 수집 시각·신호를 유지한다',async()=>{
  const mock=server({'latest.json':JSON.stringify({version:1,data}),'history.json':JSON.stringify(history)});
  const result=await readPublishedSnapshot('https://example.github.io/monitor/',mock.fetch);
- assert.equal(result.data.collected_at_utc,data.collected_at_utc);
+ assert.equal(Date.parse(result.data.collected_at_utc),Date.parse(data.collected_at_utc));
  assert.deepEqual(result.data.rows[0].changes,data.rows[0].changes);
  assert.deepEqual(result.history,history);
  assert.deepEqual(mock.calls,['/monitor/latest.json','/monitor/history.json']);
@@ -27,7 +27,7 @@ test('게시 JSON과 이력을 재사용하고 수집 시각·신호를 유지�
  try{
   await writePublicSite('<script id="monitor-data" type="application/json">__MONITOR_DATA__</script>',result.data,result.history,out);
   const stored=JSON.parse(await readFile(join(out,'latest.json'),'utf8'));
-  assert.equal(stored.data.collected_at_utc,data.collected_at_utc);
+  assert.equal(Date.parse(stored.data.collected_at_utc),Date.parse(data.collected_at_utc));
   assert.deepEqual(stored.history,history);
   assert.deepEqual(JSON.parse(await readFile(join(out,'history.json'),'utf8')),history);
  }finally{await rm(out,{recursive:true,force:true});}
@@ -41,7 +41,7 @@ test('결합 스냅샷은 같은 배포의 이력만 사용하고 별도 이력�
 });
 test('전환 첫 배포는 기존 HTML에서 복구하고 오류 시 재수집 없이 중단한다',async()=>{
  const mock=server({'index.html':'<script id="monitor-data" type="application/json">'+JSON.stringify(data)+'</script>','history.json':JSON.stringify(history)});
- assert.equal((await readPublishedSnapshot('https://example.github.io/monitor/',mock.fetch)).data.collected_at_utc,data.collected_at_utc);
+ assert.equal(Date.parse((await readPublishedSnapshot('https://example.github.io/monitor/',mock.fetch)).data.collected_at_utc),Date.parse(data.collected_at_utc));
  assert.deepEqual(mock.calls,['/monitor/latest.json','/monitor/index.html','/monitor/history.json']);
  const broken=server({'latest.json':'{"version":2}','history.json':JSON.stringify(history)});
  await assert.rejects(readPublishedSnapshot('https://example.github.io/monitor/',broken.fetch),/버전/);

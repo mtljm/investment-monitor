@@ -2,6 +2,7 @@ import {collectBreadth,scanLeaders,closedCutoff} from './market-confirmation.mjs
 import {collectEtfWatch} from './etf-watch.mjs';
 import {validateThreeLow} from './three-low-config.mjs';
 import {fetchMarketJson} from './fetch-market.mjs';
+import {normalizeDailyBars,marketUtc} from './data-normalization.mjs';
 import {high52} from './high52.mjs';
 import {indicatorHistory} from './chart-series.mjs';
 import {priceVolumeIndicators,assessTechnical} from './market-analysis.mjs';
@@ -43,16 +44,16 @@ async function collect(item) {
   if (!chart || body.chart?.error) throw new Error('시세 응답 없음');
   const quote = chart.indicators?.quote?.[0];
   if (!quote) throw new Error('일봉 없음');
-  const bars = (chart.timestamp || []).map((time,i)=>({
+  const bars = normalizeDailyBars((chart.timestamp || []).map((time,i)=>({
     time,close:quote.close?.[i],volume:quote.volume?.[i],high:quote.high?.[i],low:quote.low?.[i]
-  }));
+  })));
+  if(bars.some(b=>b.time>Date.now()/1000+300))throw new Error('미래 일봉 시각 오류');
   const stats = summarize(bars);
   return {...item,status:'ok',...stats,
     history:indicatorHistory(bars),
     currency:chart.meta?.currency,
     exchange_timezone:chart.meta?.exchangeTimezoneName,
-    quote_time_utc: chart.meta?.regularMarketTime
-      ? new Date(chart.meta.regularMarketTime*1000).toISOString() : null,
+    quote_time_utc: marketUtc(chart.meta?.regularMarketTime),
     stale_calendar_days: Math.floor((Date.now()/1000-bars.filter(b=>Number.isFinite(b.close)).at(-1).time)/86400),
     source:url};
 }

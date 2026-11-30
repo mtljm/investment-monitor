@@ -1,4 +1,13 @@
 // BEGIN DASHBOARD SAFETY HELPERS
+function verifiedMarketTime(value){
+ if(typeof value!=='string')return NaN;
+ const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+ if(!m)return NaN;
+ const [year,month,day,hour,minute,second]=m.slice(1,7).map(Number);
+ if(year<1900||year>=2100||month<1||month>12||day<1||day>new Date(Date.UTC(year,month,0)).getUTCDate()||hour>23||minute>59||second>59)return NaN;
+ if(m[7]!=='Z'){const h=Number(m[7].slice(1,3)),min=Number(m[7].slice(4));if(h>14||min>59||h===14&&min!==0)return NaN;}
+ const time=Date.parse(value),utcYear=new Date(time).getUTCFullYear();return Number.isFinite(time)&&utcYear>=1900&&utcYear<2100?time:NaN;
+}
 // NYSE published full-day holidays, 2026–2028. Exceptional closures require a calendar update.
 const marketHolidays={
  2026:['01-01','01-19','02-16','04-03','05-25','06-19','07-03','09-07','11-26','12-25'],
@@ -22,7 +31,7 @@ function collectionHealth(input,now=Date.now()){
  const p=dateParts(now,'Asia/Seoul');
  let due=Date.UTC(+p.year,+p.month-1,+p.day,7-9,37);
  if(now<due)due-=86400000;
- const collected=Date.parse(input.collected_at_utc);
+ const collected=verifiedMarketTime(input.collected_at_utc);
  const valid=Number.isFinite(collected)&&collected<=now+300000;
  const behind=valid&&collected<due;
  return {invalid:!valid,late:behind&&now>=due+3600000,pending:behind&&now<due+3600000,due,expectedDay:expectedMarketDay(now)};
@@ -32,13 +41,13 @@ function asiaCollectionHealth(input,now=Date.now()){
  let due=Date.UTC(+p.year,+p.month-1,+p.day,8,30);
  if(now<due)due-=86400000;
  while([0,6].includes(new Date(due).getUTCDay()))due-=86400000;
- const collected=Date.parse(input?.collected_at_utc),valid=Number.isFinite(collected)&&collected<=now+300000,behind=valid&&collected<due;
+ const collected=verifiedMarketTime(input?.collected_at_utc),valid=Number.isFinite(collected)&&collected<=now+300000,behind=valid&&collected<due;
  return {invalid:!valid,late:behind&&now>=due+3600000,pending:behind&&now<due+3600000,due};
 }
 function priceHealth(row,now=Date.now()){
  if(row.collection_state==='retained')return 'retained';
  if(row.status!=='ok')return 'error';
- const time=Date.parse(row.bar_time_utc);
+ const time=verifiedMarketTime(row.bar_time_utc);
  if(!Number.isFinite(time)||time>now+300000)return 'unknown';
  if(row.market_region==='ASIA')return now-time>4*86400000?'stale':'current';
  if(row.symbol==='BTC-USD')return now-time>36*3600000?'stale':'current';
@@ -46,7 +55,7 @@ function priceHealth(row,now=Date.now()){
   const expected=expectedMarketDay(now);
   if(!expected)return 'unknown';
   const p=dateParts(time,'America/New_York');
-  return [p.year,p.month,p.day].join('-')<expected?'stale':'current';
+  const day=[p.year,p.month,p.day].join('-');return day===expected?'current':day<expected?'stale':'unknown';
  }
  // Rates, FX and volatility series have distinct calendars; use an age warning only.
  return now-time>4*86400000?'stale':'current';

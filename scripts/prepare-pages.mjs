@@ -1,3 +1,4 @@
+import {marketNumber,marketUtc,marketKst,normalizeDailyBars} from './data-normalization.mjs';
 import {publicBreadth,publicLeaders} from './market-confirmation.mjs';
 import {publicGurusData} from './gurus.mjs';
 import {readAsiaReport} from './collect-asia.mjs';
@@ -14,7 +15,7 @@ const allowed=['market','market_region','group','symbol','name','unit','snapshot
 export function publicData(input){
  if(!Array.isArray(input.rows)||input.rows.length>243)throw new Error('시장 보고서 형식을 확인하세요.');
  return {
-  collected_at_utc:input.collected_at_utc,collected_at_kst:input.collected_at_kst,
+  data_format_version:2,collected_at_utc:marketUtc(input.collected_at_utc),collected_at_kst:marketKst(input.collected_at_utc),
   universe_date:input.universe_date,
   ...(input.market_breadth?{market_breadth:publicBreadth(input.market_breadth)}:{}),
   ...(input.leaders?{leaders:publicLeaders(input.leaders)}:{}),
@@ -26,7 +27,10 @@ export function publicData(input){
   rows:input.rows.map(row=>{
    if(!['지수','시장지표','대형주','지수 ETF','섹터 ETF','거래량 ETF'].includes(row.group))throw new Error('시장 데이터 외 그룹은 공개할 수 없습니다.');
    const safe={};
-   for(const key of allowed)if(row[key]!==undefined)safe[key]=row[key];
+   const textFields=new Set(['market','market_region','group','symbol','name','unit','status','volume_day','concept','concept_name','description','exchange_timezone']);
+   const flags=new Set(['watchlist_pinned','high_52w_complete']);
+   for(const key of allowed)if(row[key]!==undefined)safe[key]=key.endsWith('_utc')?marketUtc(row[key]):flags.has(key)?typeof row[key]==='boolean'?row[key]:null:textFields.has(key)?typeof row[key]==='string'?row[key]:null:marketNumber(row[key]);
+   if(row.status==='ok'&&row.close!==undefined&&safe.close===null)safe.status='error';
    if(row.analysis){
     const a=row.analysis;
     const text=v=>typeof v==='string'?v.slice(0,3000):'';
@@ -38,8 +42,8 @@ export function publicData(input){
     for(const k of ['high','low','high_time','low_time','position_pct'])safe.fibonacci[k]=Number.isFinite(f[k])?f[k]:null;
    }
    if(row.changes)safe.changes={available:row.changes.available===true,baseline_day:row.changes.baseline_day,current_day:row.changes.current_day,events:(row.changes.events||[]).slice(0,10).map(e=>({kind:String(e.kind),text:String(e.text)}))};
-   safe.history=(row.history||[]).slice(-90).map(p=>Object.fromEntries(['time','close','high','low','volume','sma20','sma50','sma200','bb_middle','bb_upper','bb_lower'].filter(k=>p[k]!==undefined).map(k=>[k,Number.isFinite(p[k])?p[k]:null])));
-   if(row.status!=='ok')safe.error='수집 실패';
+   safe.history=normalizeDailyBars(row.history).slice(-90);
+   if(safe.status!=='ok')safe.error='수집 실패';
    return safe;
   })
  };
