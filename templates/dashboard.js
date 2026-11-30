@@ -54,8 +54,13 @@ function render(){
 function renderCollectionStatus(){
  const s=collectionStats(data);
  $('status').innerHTML='<div class="progress-row"><span>미국시장 수집 구성</span><span>'+collectionSummary()+'</span></div><div class="progress-row"><span>최신 거래일 확인 / 전체</span><span>'+s.current+' / '+s.total+'</span></div><div class="progress-row"><span>이전 자료 유지</span><span>'+s.retained+'개</span></div><div class="progress-row"><span>수집 실패 / 거래일 확인 / 판단 불가</span><span>'+s.error+' / '+s.stale+' / '+s.unknown+'</span></div><div class="progress-row"><span>갱신 방식</span><span>스크립트 수동 실행</span></div>';
+ const financial=data.valuation?.rows||[];
+ if(financial.length)$('status').innerHTML+='<div class="progress-row"><span>가치분석 재무 성공·캐시 / 전체</span><span>'+financial.filter(r=>['ok','cached'].includes(r.status)).length+' / '+financial.length+'</span></div><div class="progress-row"><span>재무 이전 자료 / 수집 실패</span><span>'+financial.filter(r=>r.status==='retained').length+' / '+financial.filter(r=>r.status==='error').length+'</span></div>';
 }
 function updateFreshness(){
+ if(typeof renderValue==='function'&&!$('valuation').hidden)renderValue();
+ if(typeof renderFollowing==='function'&&!$('following').hidden)renderFollowing();
+ if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
  renderOverviewPulse();
  renderCollectionStatus();
  if(typeof IB_REPORTS!=='undefined'&&!$('ib').hidden){$('data-notice').textContent='리포트 요약 검토일 '+IB_REPORTS.reviewed_at+' · 시세 배치와 별도 · 새 원문 자동 번역 기능은 사용하지 않습니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
@@ -157,6 +162,8 @@ $('export-btn').addEventListener('click',()=>{
 });
 
 const views={
+ valuation:['가치분석, 숫자와 가정.','관찰 대형주의 재무 기간·이익·현금흐름을 비교하고 가격 가정의 민감도를 확인하세요.','FUNDAMENTALS / VALUATION'],
+ following:['추세추종, 조건과 이탈 기준.','마감 일봉의 추세·돌파·거래량을 확인하고 보유를 가정한 위험 기준을 계산하세요.','TREND FOLLOWING / CLOSED DAILY'],
  ib:['해외 IB, 관점 비교.','공개 시장 자료를 한국어로 요약하고 발표 시점과 발행 부문을 함께 확인하세요.','GLOBAL BANKS / MARKET INSIGHTS'],
  gurus:['13F, 기관 포트폴리오.','분기말 공개 보유종목을 참고하고 기관별 공시 원문을 확인하세요.','GURU PORTFOLIOS / FORM 13F'],
  asia:['아시아 시장, 한눈에.','주요 아시아 지수의 가격·추세·기준 시각을 확인하세요.','MARKET OVERVIEW / ASIA'],
@@ -307,6 +314,7 @@ document.addEventListener('change',e=>{if(e.target.id==='detail-range'){const ra
 const sectorResize=new ResizeObserver(()=>renderSectors());
 for(const id of ['sector-overview','nasdaq-overview'])sectorResize.observe($(id));
 initOverviewLayout();
+initResearch();
 activateView('overview');
 initGurus();
 initThreeLow();

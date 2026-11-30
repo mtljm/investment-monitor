@@ -1,3 +1,5 @@
+import {collectValuation} from './valuation-data.mjs';
+import {buildReleaseNotes} from './release-notes.mjs';
 import {mergeBreadth} from './market-confirmation.mjs';
 import {mergeEtfWatch} from './etf-watch.mjs';
 import {mergeGurus} from './gurus.mjs';
@@ -25,6 +27,8 @@ export async function main(){
  const asia=['asia','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/asia-latest.json'),'utf8')):undefined;
  const gurus=['gurus','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/gurus-latest.json'),'utf8')):undefined;
  const result=mergeMarketSnapshots(market,published,{us,asia,gurus});
+ if(['us','all'].includes(market)||!result.data.valuation)result.data.valuation=await collectValuation(result.data.rows,published.data.valuation);
+ result.data.release_notes=buildReleaseNotes({cwd:root});
  await writePublicSite(await readDashboardTemplate(),result.data,result.history);
  const snapshot=await readFile(resolve(root,'public-site/latest.json'));
  const hash=createHash('sha256').update(snapshot).digest('hex');
