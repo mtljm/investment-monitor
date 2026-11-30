@@ -28,9 +28,9 @@ test('수집 실패 시 이전 기관 자료를 유지하고 공개 필드만 �
  const out=mergeGurus(good,{checked_at_utc:'2026-11-19T00:00:00Z',managers:[{id:'test',status:'error',holdings:[]}]});assert.equal(out.managers[0].status,'stale');assert.equal(out.managers[0].holdings[0].symbol,'A');
  const published={data:{rows:[],collected_at_utc:'2026-11-18T00:00:00Z',asia:{rows:[]},gurus:good},history:{version:1,days:[]}};
  const merged=mergeMarketSnapshots('gurus',published,{gurus:good});assert.equal(merged.data.rows,published.data.rows);assert.equal(merged.history,published.history);assert.equal(merged.data.asia,published.data.asia);
- assert.equal(changedMarket(['config/gurus.json']),'gurus');assert.equal(changedMarket(['scripts/collect-gurus.mjs','config/asia.json']),'all');
+ assert.equal(changedMarket(['config/gurus.json']),'reuse');assert.equal(changedMarket(['scripts/collect-gurus.mjs','config/asia.json']),'asia');
 });
-test('13F 주간 갱신은 공통 잠금을 공유하며 시세 수집을 요구하지 않는다',async()=>{
+test('폐기된 13F 자동 갱신은 더 이상 예약되지 않는다',async()=>{
  const schedule=await readFile(new URL('../.github/workflows/daily-pages.yml',import.meta.url),'utf8');
- assert.match(schedule,/0 23 \* \* 5/);assert.equal(scheduledMarket('0 23 * * 5'),'gurus');assert.match(schedule,/publish-market.yml/);
+ assert.doesNotMatch(schedule,/0 23 \* \* 5/);assert.throws(()=>scheduledMarket('0 23 * * 5'));assert.match(schedule,/publish-market.yml/);
 });

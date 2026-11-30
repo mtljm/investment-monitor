@@ -49,7 +49,7 @@ function render(){
  renderAnalysis();
  renderBriefing();
  renderAsia();
- renderGurus();
+
 }
 function renderCollectionStatus(){
  const s=collectionStats(data);
@@ -58,13 +58,12 @@ function renderCollectionStatus(){
  if(financial.length)$('status').innerHTML+='<div class="progress-row"><span>가치분석 재무 성공·캐시 / 전체</span><span>'+financial.filter(r=>['ok','cached'].includes(r.status)).length+' / '+financial.length+'</span></div><div class="progress-row"><span>재무 이전 자료 / 수집 실패</span><span>'+financial.filter(r=>r.status==='retained').length+' / '+financial.filter(r=>r.status==='error').length+'</span></div>';
 }
 function updateFreshness(){
+ if(typeof READING_NOTES!=='undefined'&&!$('readings').hidden){$('data-notice').textContent='내 글 모음 · 대화에서 공유한 게시 글 '+READING_NOTES.items.length+'개 · 직접 등록 글은 이 브라우저 저장 · 원문 주장과 추가 검토를 구분합니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
  if(typeof renderValue==='function'&&!$('valuation').hidden)renderValue();
  if(typeof renderFollowing==='function'&&!$('following').hidden)renderFollowing();
  if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
  renderOverviewPulse();
  renderCollectionStatus();
- if(typeof IB_REPORTS!=='undefined'&&!$('ib').hidden){$('data-notice').textContent='리포트 요약 검토일 '+IB_REPORTS.reviewed_at+' · 시세 배치와 별도 · 새 원문 자동 번역 기능은 사용하지 않습니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
- if(!$('gurus').hidden){gurusNotice();return;}
  if(!$('asia').hidden){asiaNotice();return;}
  if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();renderNextSession();}
  renderSectors();
@@ -162,10 +161,9 @@ $('export-btn').addEventListener('click',()=>{
 });
 
 const views={
+ readings:['내 글 모음, 차례대로.','공유한 글의 핵심 요약과 근거·추가 검토를 카드와 상세 화면으로 확인하세요.','READING NOTES / YOUR COLLECTION'],
  valuation:['가치분석, 숫자와 가정.','관찰 대형주의 재무 기간·이익·현금흐름을 비교하고 가격 가정의 민감도를 확인하세요.','FUNDAMENTALS / VALUATION'],
  following:['추세추종, 조건과 이탈 기준.','마감 일봉의 추세·돌파·거래량을 확인하고 보유를 가정한 위험 기준을 계산하세요.','TREND FOLLOWING / CLOSED DAILY'],
- ib:['해외 IB, 관점 비교.','공개 시장 자료를 한국어로 요약하고 발표 시점과 발행 부문을 함께 확인하세요.','GLOBAL BANKS / MARKET INSIGHTS'],
- gurus:['13F, 기관 포트폴리오.','분기말 공개 보유종목을 참고하고 기관별 공시 원문을 확인하세요.','GURU PORTFOLIOS / FORM 13F'],
  asia:['아시아 시장, 한눈에.','주요 아시아 지수의 가격·추세·기준 시각을 확인하세요.','MARKET OVERVIEW / ASIA'],
  overview:['미국 시장, 한눈에.','시장 흐름과 주요 지표의 변화를 확인하세요.','MARKET OVERVIEW / UNITED STATES'],
  watchlist:['관찰 종목, 더 넓게.','시가총액 상위 20·50·100·200개를 선택해 흐름을 비교하세요.','WATCHLIST / US LARGE CAPS'],
@@ -184,11 +182,10 @@ function activateView(view,focus=false){
  const [title,description,eyebrow]=views[view];
  $('view-title').textContent=title;$('view-subtitle').textContent=description;$('view-eyebrow').textContent=eyebrow;
  $('export-btn').hidden=view!=='watchlist';
- const batch=view==='asia'?['asia','아시아']:view==='gurus'?['gurus','13F 구루']:['us','미국장'];
- const batchLink=$('import-btn');batchLink.hidden=view==='ib';batchLink.href='https://github.com/mtljm/investment-monitor/actions/workflows/daily-pages.yml';
+ const batch=view==='asia'?['asia','아시아']:['us','미국장'];
+ const batchLink=$('import-btn');batchLink.hidden=view==='readings';batchLink.href='https://github.com/mtljm/investment-monitor/actions/workflows/daily-pages.yml';
  batchLink.textContent='데이터 갱신 ↗';batchLink.title='GitHub Actions에서 Run workflow → market: '+batch[0]+'를 선택해 '+batch[1]+' 데이터를 갱신합니다.';
- if(view==='gurus')renderGurus();
- if(view==='ib')renderIbReports();
+ if(view==='readings')renderReadings();
  updateFreshness();
 }
 const mobileNavigation=window.matchMedia('(max-width:760px)');
@@ -315,8 +312,9 @@ const sectorResize=new ResizeObserver(()=>renderSectors());
 for(const id of ['sector-overview','nasdaq-overview'])sectorResize.observe($(id));
 initOverviewLayout();
 initResearch();
-activateView('overview');
-initGurus();
+initReadings();
+activateView(new URLSearchParams(location.search).get('view')==='readings'?'readings':'overview');
+
 initThreeLow();
 
 render();
@@ -325,7 +323,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateFres
 
 
 $('asia-market-filter').addEventListener('change',renderAsia);
-initIbReports();
+
 
 
 

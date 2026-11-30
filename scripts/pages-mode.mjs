@@ -8,8 +8,6 @@ const sharedFiles=new Set(['scripts/monitor.mjs','scripts/data-normalization.mjs
 const usFiles=new Set(['scripts/valuation-data.mjs','config/monitor.json','config/etf-watch.json','scripts/etf-watch.mjs','config/three-low.json','scripts/three-low-config.mjs','scripts/dashboard-context.mjs']);
 const asiaFiles=new Set(['config/asia.json','scripts/collect-asia.mjs']);
 export function changedMarket(files){
- const gurus=files.some(p=>['config/gurus.json','scripts/collect-gurus.mjs'].includes(p));
- if(gurus)return files.some(p=>sharedFiles.has(p)||usFiles.has(p)||asiaFiles.has(p))?'all':'gurus';
  if(files.some(p=>sharedFiles.has(p)))return 'all';
  const us=files.some(p=>usFiles.has(p)),asia=files.some(p=>asiaFiles.has(p));
  return us&&asia?'all':us?'us':asia?'asia':'reuse';
@@ -22,13 +20,13 @@ export function pagesMode(event,files=[],refresh=true){
 }
 const batchSchedules=JSON.parse(readFileSync(new URL('../config/batch-schedules.json',import.meta.url),'utf8'));
 export function scheduledMarket(cron){
- const matches=['us','asia','gurus'].filter(key=>batchSchedules[key]?.cron===cron);
+ const matches=['us','asia'].filter(key=>batchSchedules[key]?.cron===cron);
  if(matches.length!==1)throw Error('알 수 없거나 중복된 예약 cron: '+cron);
  return matches[0];
 }
 export function publishMarket(event,files=[],requested='reuse',cron=''){
  const market=event==='schedule'?scheduledMarket(cron):event==='push'?changedMarket(files):event==='workflow_dispatch'?requested:null;
- if(!['us','asia','gurus','all','reuse'].includes(market))throw Error('지원하지 않는 업데이트 대상 또는 이벤트');
+ if(!['us','asia','all','reuse'].includes(market))throw Error('지원하지 않는 업데이트 대상 또는 이벤트');
  return market;
 }
 export async function main(){

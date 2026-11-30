@@ -71,3 +71,5 @@ node scripts/render-dashboard.mjs  # 기존 JSON으로 HTML 재생성
 시장 폭과 주도주: NYSE·Nasdaq 전체 상승/하락 거래량 10:1과 반복 여부, 상위 200개+버크셔의 자체 주도주 후보·증감·진입/이탈을 별도 표시합니다. 자세한 대상·계산·누락 처리는 [시장 폭과 주도주](docs/market-participation.md)를 참고하세요.
 
 가치분석·추세추종 화면과 배포 Git 변경 이력: [산식·데이터 범위·검증](docs/value-and-following.md).
+
+내 글 모음은 공유 글을 등록 순서의 카드·상세 화면으로 제공합니다. 게시 글은 `config/reading-notes.json`, 직접 추가 글은 브라우저 저장과 JSON 백업을 사용합니다. 구루·IB 화면 및 13F 예약 갱신은 제거했습니다.

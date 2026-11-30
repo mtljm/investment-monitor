@@ -2,7 +2,6 @@ import {publicValuation} from './valuation-data.mjs';
 import {publicReleaseNotes} from './release-notes.mjs';
 import {marketNumber,marketUtc,marketKst,normalizeDailyBars} from './data-normalization.mjs';
 import {publicBreadth,publicLeaders} from './market-confirmation.mjs';
-import {publicGurusData} from './gurus.mjs';
 import {readAsiaReport} from './collect-asia.mjs';
 import {readDashboardTemplate} from './dashboard-template.mjs';
 import {dashboardContext} from './dashboard-context.mjs';
@@ -25,7 +24,6 @@ export function publicData(input){
   ...(input.leaders?{leaders:publicLeaders(input.leaders)}:{}),
   ...(input.etf_watch?{etf_watch:publicEtfWatch(input.etf_watch)}:{}),
   ...(input.three_low?{three_low:publicThreeLow(input.three_low)}:{}),
-  ...(input.gurus?{gurus:publicGurusData(input.gurus)}:{}),
   ...(input.asia?{asia:publicAsiaData(input.asia)}:{}),
   ...(input.briefing?{briefing:{...Object.fromEntries(['tracked','rising','falling','uptrend','downtrend','hot','oversold','compared','event_count'].map(k=>[k,Number.isFinite(input.briefing[k])?input.briefing[k]:0])),events:(input.briefing.events||[]).slice(0,8).map(e=>({symbol:String(e.symbol),kind:String(e.kind),text:String(e.text)}))}}:{}),
   rows:input.rows.map(row=>{
