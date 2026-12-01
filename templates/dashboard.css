@@ -3438,3 +3438,8 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
  #overview .overview-snapshot{gap:6px}
  #overview .overview-snapshot button{gap:3px;padding:8px 10px}
 }
+@media(max-width:760px){
+ #overview .index-card{line-height:1.25}
+ #overview .overview-snapshot button{line-height:1.35}
+ #overview .overview-snapshot span{font-size:.8125rem}
+}
