@@ -3246,8 +3246,7 @@ main {align-self:start;margin:0 auto;}
 .participation-ratio{font-size:28px;font-weight:700;color:var(--ink);margin:14px 0 4px;font-variant-numeric:tabular-nums}.participation-ratio small{font-size:14px;font-weight:400;margin-left:8px}.participation-meta{font-size:13px;line-height:1.9;color:#526574;overflow-wrap:anywhere}.participation-meta a{text-decoration:underline;text-underline-offset:3px}.leader-table{min-width:600px}.leader-table th,.leader-table td{padding:12px;font-size:13px}.leader-table th:first-child,.leader-table td:first-child{width:220px;text-align:left}.leader-table a{color:#315b77;text-decoration:underline}
 
 /* Overview: essential readings first, detailed panels on demand. */
-.overview-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
-.overview-toolbar nav{display:flex;gap:6px;flex-wrap:wrap}
+.overview-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
 .overview-toolbar button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:9px 12px;font:inherit;font-size:12px;cursor:pointer}
 .overview-toolbar button:hover{background:#edf2f6}
 .overview-toolbar button:focus-visible,.overview-section>summary:focus-visible{outline:3px solid #3576a8;outline-offset:3px}
@@ -3422,3 +3421,20 @@ main {align-self:start;margin:0 auto;}
 .overview-snapshot span{font-size:.875rem;color:var(--muted)}
 .watch-trend{display:block;font-size:.75rem;margin-top:4px}
 @media(max-width:760px){.overview-snapshot{grid-template-columns:1fr}#watch-list table{min-width:0;width:100%}#watch-list :is(th,td):is(:nth-child(2),:nth-child(n+4):nth-child(-n+7)){display:none}#watch-list td.empty{display:table-cell}#watch-list td:first-child{min-width:0;white-space:normal}}
+
+main:has(#overview:not([hidden])) > .topline,
+main:has(#overview:not([hidden])) .hero :is(.eyebrow,.subtitle){display:none}
+main:has(#overview:not([hidden])) > .hero{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:0}
+main:has(#overview:not([hidden])) .hero h1{font-size:clamp(20px,3vw,28px);margin:0}
+main:has(#overview:not([hidden])) .hero .actions{margin:0}
+main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
+#overview .overview-snapshot{margin:10px 0 14px}
+@media(max-width:760px){
+ main:has(#overview:not([hidden])){padding-top:10px}
+ #overview .index-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #overview .index-card{padding:8px 10px}
+ #overview .index-card :is(.spark,.high52-index,.stamp,.change .neutral){display:none}
+ #overview .index-card :is(.value,.change){margin:3px 0}
+ #overview .overview-snapshot{gap:6px}
+ #overview .overview-snapshot button{gap:3px;padding:8px 10px}
+}

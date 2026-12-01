@@ -153,7 +153,7 @@ $('export-btn').addEventListener('click',()=>{
 const views={
  readings:['내 글 모음, 차례대로.','공유한 글의 핵심 요약과 근거·추가 검토를 카드와 상세 화면으로 확인하세요.','READING NOTES / YOUR COLLECTION'],
  asia:['아시아 시장, 한눈에.','주요 아시아 지수의 가격·추세·기준 시각을 확인하세요.','MARKET OVERVIEW / ASIA'],
- overview:['미국 시장, 한눈에.','시장 흐름과 주요 지표의 변화를 확인하세요.','MARKET OVERVIEW / UNITED STATES'],
+ overview:['미국 시장','시장 흐름과 주요 지표의 변화를 확인하세요.','MARKET OVERVIEW / UNITED STATES'],
  watchlist:['관찰 종목','종목별 기술적 분석과 추세추종 조건을 확인하세요.','WATCHLIST / US LARGE CAPS'],
  'data-status':['데이터를 확인하세요.','수집 시각과 성공 여부, 데이터 갱신 방법을 확인하세요.','DATA STATUS / COLLECTION']
 };
