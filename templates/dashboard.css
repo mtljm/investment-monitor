@@ -3358,3 +3358,24 @@ main {align-self:start;margin:0 auto;}
   margin-top: auto;
   text-decoration: none;
 }
+
+.market-conditions {
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  min-width: 0;
+  scroll-margin-top: 20px;
+}
+
+.market-conditions > .section-heading {
+  margin: 0 0 14px;
+}
+
+@media (max-width: 760px) {
+  .market-conditions {
+    padding: 12px;
+    scroll-margin-top: 80px;
+  }
+}
