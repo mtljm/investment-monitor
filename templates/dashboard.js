@@ -35,7 +35,6 @@ function render(){
   const unit=r.symbol==='^TNX'?' bp':r.symbol==='^VIX'?' pt':'%';
   return '<article class="macro" data-symbol="'+esc(r.symbol)+'" tabindex="0" role="button" aria-label="'+esc(r.name)+' 시계열과 지표 상세" data-macro-symbol="'+esc(r.symbol)+'"><div><span class="label">'+esc(r.name)+(r.symbol==='BTC-USD'?' · BTC/USD':'')+'</span><div class="value">'+num(r.close)+'<span class="unit">'+esc(r.unit)+'</span></div></div><div class="change '+cls(v)+'">'+(Number.isFinite(v)?(v>0?'+':'')+num(v)+unit:'—')+'<span class="macro-basis">'+(r.symbol==='BTC-USD'?'UTC 일봉 대비 · 수집 시점 가격':'전일 대비')+'</span></div><div class="macro-history">'+chart(r)+'<div class="macro-metrics"><span>RSI 14 <b>'+num(r.rsi14)+'</b></span><span>SMA20 이격 <b class="'+cls(gap(r))+'">'+pct(gap(r))+'</b></span></div><span class="macro-open">최근 '+history(r).length+'개 일봉 · 그래프·지표 확대 ↗</span></div><small class="macro-stamp">'+(r.status==='ok'?'시세 '+esc(localTime(r.quote_time_utc||r.bar_time_utc)):'수집 실패')+'</small></article>';
  }).join('');
- renderSectors();
  renderCollectionStatus();
  renderTable();
  renderBriefing();
@@ -54,8 +53,7 @@ function updateFreshness(){
  if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
  renderCollectionStatus();
  if(!$('asia').hidden){asiaNotice();return;}
- if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();renderNextSession();}
- renderSectors();
+ if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();}
  renderTemperature();
  const health=collectionHealth(data),now=Date.now();
  const counts=collectionStats(data,now),staleCount=counts.stale,unknown=counts.unknown,failed=counts.error;
@@ -301,8 +299,6 @@ function detailChart(r){
 }
 document.addEventListener('change',e=>{if(e.target.id==='detail-range'){const range=Number(e.target.value);if([30,60,90].includes(range)){detailRange=range;const r=findInstrument(detailSymbol);if(r)$('detail-chart').innerHTML=detailChart(r);}return;}const key=e.target.dataset?.chartLayer;if(key&&Object.hasOwn(chartLayers,key)){chartLayers[key]=e.target.checked;const r=findInstrument(detailSymbol);if(r)$('detail-chart').innerHTML=detailChart(r);}});
 
-const sectorResize=new ResizeObserver(()=>renderSectors());
-for(const id of ['sector-overview','nasdaq-overview'])sectorResize.observe($(id));
 initOverviewLayout();
 initResearch();
 initReadings();

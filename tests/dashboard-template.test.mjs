@@ -9,6 +9,6 @@ test('분리 소스를 독립 실행 가능한 HTML로 조립한다',async()=>{
  assert.ok(!shell.includes('function render('));assert.ok(!shell.includes('.analysis-table{'));
  const html=publicHtml(await readDashboardTemplate(),{rows:[]});
  assert.ok(!html.includes('__DASHBOARD_'));assert.ok(!html.includes('src="dashboard.js"'));
- assert.ok(html.includes('function renderTemperature('));assert.ok(html.includes('function sectorRects('));
+ assert.ok(html.includes('function renderTemperature('));assert.doesNotMatch(html, /id="(?:next-session-monitor|overview-sectors)"|data-overview-jump="overview-sectors"|function (?:renderNextSession|sectorRects)\(/);
  new vm.Script(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
 });

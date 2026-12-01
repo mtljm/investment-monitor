@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-import {readDashboardTemplate} from '../scripts/dashboard-template.mjs';
-import {publicHtml} from '../scripts/prepare-pages.mjs';
 const source=await readFile(new URL('../templates/next-session.js',import.meta.url),'utf8');
 const model=vm.runInNewContext(source.split('// NEXT_SESSION_MODEL_START')[1].split('// NEXT_SESSION_MODEL_END')[0]+';({nextSessionProjection,nextSessionIndices,nextIndexSession})');
 const dates=[];for(let d=new Date('2026-08-03T14:30:00Z');dates.length<60;d.setUTCDate(d.getUTCDate()+1))if(![0,6].includes(d.getUTCDay()))dates.push(d.getTime()/1000);
@@ -48,9 +46,4 @@ test('렌더링은 오래된 수집을 보류하고 지수별 가격·등락률�
  const ctx={$:()=>el,data:{rows:[row()]},collectionHealth:()=>({expectedDay:asOf,late,invalid:false}),marketHolidays:{2026:[]},esc:String,num:n=>n.toFixed(2),pct:n=>n.toFixed(2)+'%',Date};
  vm.runInNewContext(source+';renderNextSession();',ctx);assert.match(el.innerHTML,/160.01 pt 이상/);assert.match(el.innerHTML,/양봉 마감/);assert.match(el.innerHTML,/음봉 마감/);assert.match(el.innerHTML,/확률이나 목표가 예측은 아닙니다/);
  late=true;vm.runInNewContext('renderNextSession();',ctx);assert.match(el.innerHTML,/확인 보류/);assert.ok(!el.innerHTML.includes('160.01'));
-});
-test('단일 HTML에 새 패널과 모델을 포함하며 기존 화면 갱신에서 호출한다',async()=>{
- const html=publicHtml(await readDashboardTemplate(),{rows:[]});assert.ok(html.includes('id="next-session-monitor"'));assert.ok(html.includes('function renderNextSession()'));
- new vm.Script(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
- const js=await readFile(new URL('../templates/dashboard.js',import.meta.url),'utf8');assert.match(js,/renderParticipation\(\);renderNextSession\(\)/);
 });

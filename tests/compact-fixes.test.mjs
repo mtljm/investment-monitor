@@ -35,18 +35,18 @@ test('아시아 평일 17:30 예정·18:30 지연 경고와 주말·복구를 �
  assert.equal(health({collected_at_utc:'bad'},Date.parse('2026-11-18T09:30:00Z')).invalid,true);
  assert.equal(health({collected_at_utc:'2026-11-19T08:30:00Z'},Date.parse('2026-11-18T09:30:00Z')).invalid,true);
 });
-test('주기적 갱신 검사에서 히트맵 상태도 갱신한다',async()=>{
+test('주기적 갱신 검사에서 수집 상태를 갱신한다',async()=>{
  const js=await readFile(new URL('../templates/dashboard.js',import.meta.url),'utf8');
  const fn='function updateFreshness(){'+js.split('function updateFreshness(){')[1].split('function visibleRows(){')[0];
  let refreshed=0;const notice={parentElement:{setAttribute(){},classList:{toggle(){}}}};
- const ctx={$:id=>['asia','gurus','overview'].includes(id)?{hidden:true}:notice,data:{rows:[]},renderCollectionStatus(){},collectionStats:()=>({stale:0,unknown:0,error:0,retained:0}),renderSectors:()=>refreshed++,renderTemperature(){},collectionHealth:()=>({expectedDay:'2026-11-17'}),priceHealth(){},localTime:()=>''};
+ const ctx={$:id=>['asia','gurus','overview'].includes(id)?{hidden:true}:notice,data:{rows:[]},renderCollectionStatus:()=>refreshed++,collectionStats:()=>({stale:0,unknown:0,error:0,retained:0}),renderTemperature(){},collectionHealth:()=>({expectedDay:'2026-11-17'}),priceHealth(){},localTime:()=>''};
  vm.runInNewContext(fn+';updateFreshness();',ctx);assert.equal(refreshed,1);
 });
 
 test('시장 브리핑은 온도와 지표 옆에 한 번 표시하고 지수 등락은 지수 카드에 맡긴다', async () => {
  const html = await readFile(new URL('../templates/dashboard.html', import.meta.url), 'utf8');
  const dashboard = await readFile(new URL('../templates/dashboard.js', import.meta.url), 'utf8');
- const section = html.slice(html.indexOf('<section id="market-conditions"'), html.indexOf('<section id="next-session-monitor"'));
+ const section = html.slice(html.indexOf('<section id="market-conditions"'), html.indexOf('<details class="overview-section" id="overview-participation"'));
  for (const id of ['overview-briefing', 'market-temperature', 'macros']) {
   assert.ok(section.includes('id="' + id + '"'), id);
   assert.equal(html.split('id="' + id + '"').length, 2);
