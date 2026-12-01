@@ -66,3 +66,31 @@ test('시장 브리핑은 온도와 지표 옆에 한 번 표시하고 지수 �
  assert.match(briefing, /NVDA · 상승 정렬 전환/);
  assert.doesNotMatch(briefing, /지수 방향|RSI 과열/);
 });
+test('추세추종은 관찰 종목의 탭이며 목록과 CSV를 함께 전환한다', async () => {
+ const html = await readFile(new URL('../templates/dashboard.html', import.meta.url), 'utf8');
+ const js = await readFile(new URL('../templates/dashboard.js', import.meta.url), 'utf8');
+ const watch = html.slice(html.indexOf('<section id="watchlist"'), html.indexOf('<div class="bottom-grid" id="data-status"'));
+ assert.ok(watch.indexOf('id="watch-list"') < watch.indexOf('<section id="following"'));
+ assert.match(watch, /aria-controls="following"/);
+ assert.doesNotMatch(html, /id="nav-technical"|id="nav-following"|id="analysis-rows"/);
+ assert.match(html, /id="detail-stats"><\/div><details[^>]*id="detail-method"/);
+ const nodes = {watchlist: {hidden:false}, 'watch-list': {}, following: {}, 'export-btn': {}};
+ let renders = 0;
+ const tabs = ['watch-list','following'].map(mode => ({
+  dataset:{watchMode:mode},
+  setAttribute(name,value){this[name] = value;}
+ }));
+ const code = js.slice(js.indexOf('function selectWatchMode'), js.indexOf('const watchModeTabs'));
+ const select = vm.runInNewContext(code + ';selectWatchMode', {
+  $: id => nodes[id], watchModeTabs:tabs, renderFollowing:()=>renders++
+ });
+ select('following');
+ assert.equal(nodes['watch-list'].hidden,true);
+ assert.equal(nodes.following.hidden,false);
+ assert.equal(nodes['export-btn'].hidden,true);
+ assert.equal(tabs[1]['aria-selected'],'true');
+ assert.equal(renders,1);
+ select('watch-list');
+ assert.equal(nodes.following.hidden,true);
+ assert.equal(nodes['export-btn'].hidden,false);
+});

@@ -46,7 +46,6 @@ function render(){
  renderSectors();
  renderCollectionStatus();
  renderTable();
- renderAnalysis();
  renderBriefing();
  renderAsia();
 
@@ -59,7 +58,7 @@ function renderCollectionStatus(){
 }
 function updateFreshness(){
  if(typeof READING_NOTES!=='undefined'&&!$('readings').hidden){$('data-notice').textContent='내 글 모음 · 대화에서 공유한 게시 글 '+READING_NOTES.items.length+'개 · 직접 등록 글은 이 브라우저 저장 · 원문 주장과 추가 검토를 구분합니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
- if(typeof renderFollowing==='function'&&!$('following').hidden)renderFollowing();
+ if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden)renderFollowing();
  if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
  renderCollectionStatus();
  if(!$('asia').hidden){asiaNotice();return;}
@@ -139,6 +138,7 @@ function showDetail(symbol){
  '<p class="indicator-note">기준: 유효 일봉 Close. 장중 봉·배당·분할 처리에 따라 다른 서비스와 차이가 날 수 있습니다. 이력이 부족하거나 이전 보고서에 지표가 없으면 —로 표시합니다. 지표 하나만으로 매수·매도를 결정하지 않습니다. '+(['시장지표','지수'].includes(r.group)?'지수·금리·환율의 지표 값은 해당 원본 단위 기준입니다.':'')+'</p>';
 
  }
+ $('detail-method').open = false;
  prepareDetailLayout(r);
  $('detail-meta').textContent='봉 기준: '+localTime(r.bar_time_utc)+' | 시세 기준: '+localTime(r.quote_time_utc)+' | 거래소 시간대: '+(r.exchange_timezone||'미확인')+' | '+(r.status==='ok'?'출처: Yahoo Finance':'수집 오류: '+(r.error||'미확인'))+' · 마지막 봉은 장중 값일 수 있습니다.';
  $('detail').showModal();
@@ -160,11 +160,9 @@ $('export-btn').addEventListener('click',()=>{
 
 const views={
  readings:['내 글 모음, 차례대로.','공유한 글의 핵심 요약과 근거·추가 검토를 카드와 상세 화면으로 확인하세요.','READING NOTES / YOUR COLLECTION'],
- following:['추세추종, 조건과 이탈 기준.','마감 일봉의 추세·돌파·거래량을 확인하고 보유를 가정한 위험 기준을 계산하세요.','TREND FOLLOWING / CLOSED DAILY'],
  asia:['아시아 시장, 한눈에.','주요 아시아 지수의 가격·추세·기준 시각을 확인하세요.','MARKET OVERVIEW / ASIA'],
  overview:['미국 시장, 한눈에.','시장 흐름과 주요 지표의 변화를 확인하세요.','MARKET OVERVIEW / UNITED STATES'],
- watchlist:['관찰 종목, 더 넓게.','시가총액 상위 20·50·100·200개를 선택해 흐름을 비교하세요.','WATCHLIST / US LARGE CAPS'],
- technical:['기술적 분석, 현재 구간.','다섯 가지 지표로 가격 위치와 신호의 일치·충돌을 확인하세요.','TECHNICAL ANALYSIS / DAILY'],
+ watchlist:['관찰 종목','종목별 기술적 분석과 추세추종 조건을 확인하세요.','WATCHLIST / US LARGE CAPS'],
  'data-status':['데이터를 확인하세요.','수집 시각과 성공 여부, 데이터 갱신 방법을 확인하세요.','DATA STATUS / COLLECTION']
 };
 function activateView(view,focus=false){
@@ -178,7 +176,7 @@ function activateView(view,focus=false){
  });
  const [title,description,eyebrow]=views[view];
  $('view-title').textContent=title;$('view-subtitle').textContent=description;$('view-eyebrow').textContent=eyebrow;
- $('export-btn').hidden=view!=='watchlist';
+ $('export-btn').hidden=view!=='watchlist'||$('watch-list').hidden;
  const batch=view==='asia'?['asia','아시아']:['us','미국장'];
  const batchLink=$('import-btn');batchLink.hidden=view==='readings';batchLink.href='https://github.com/mtljm/investment-monitor/actions/workflows/daily-pages.yml';
  batchLink.textContent='데이터 갱신 ↗';batchLink.title='GitHub Actions에서 Run workflow → market: '+batch[0]+'를 선택해 '+batch[1]+' 데이터를 갱신합니다.';
@@ -186,6 +184,31 @@ function activateView(view,focus=false){
  updateFreshness();
 }
 const mobileNavigation=window.matchMedia('(max-width:760px)');
+function selectWatchMode(id, focus = false) {
+ for (const tab of watchModeTabs) {
+  const selected = tab.dataset.watchMode === id;
+  tab.setAttribute('aria-selected', String(selected));
+  tab.tabIndex = selected ? 0 : -1;
+  $(tab.dataset.watchMode).hidden = !selected;
+  if (selected && focus) tab.focus();
+ }
+ $('export-btn').hidden = $('watchlist').hidden || id !== 'watch-list';
+ if (id === 'following') renderFollowing();
+}
+const watchModeTabs = [...document.querySelectorAll('[data-watch-mode]')];
+watchModeTabs.forEach((tab, index) => {
+ tab.addEventListener('click', () => selectWatchMode(tab.dataset.watchMode));
+ tab.addEventListener('keydown', event => {
+  let next = index;
+  if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = watchModeTabs.length - 1;
+  else if (event.key === 'ArrowRight') next = (index + 1) % watchModeTabs.length;
+  else if (event.key === 'ArrowLeft') next = (index + watchModeTabs.length - 1) % watchModeTabs.length;
+  else return;
+  event.preventDefault();
+  selectWatchMode(watchModeTabs[next].dataset.watchMode, true);
+ });
+});
 function setMenuOpen(open){
  $('menu-toggle').setAttribute('aria-expanded',String(open));
  $('main-nav').classList.toggle('is-open',open);
@@ -211,28 +234,12 @@ $('stock-limit').addEventListener('change',()=>{
  try{localStorage.setItem('investment-monitor-stock-limit',String(stockLimit));}catch{}
  renderTable();
 });
-let analysisSortKey='default',analysisAscending=true;
-function analysisTargets(){return data.rows.filter(r=>['^GSPC','^NDX'].includes(r.symbol)||(r.group==='대형주'&&r.snapshot_rank<=20)).sort((a,b)=>(a.group==='지수'?0:1)-(b.group==='지수'?0:1)||(a.snapshot_rank||0)-(b.snapshot_rank||0));}
-function analysisName(r){return r.symbol==='^GSPC'?'S&P 500 · SPX':r.symbol==='^NDX'?'나스닥100':r.name;}
 function obvRow(r){return ['^GSPC','^NDX'].includes(r.symbol)?data.rows.find(v=>v.symbol===(r.symbol==='^GSPC'?'SPY':'QQQ')):r;}
-function analysisSortValue(r,key){return key==='verdict'?r.analysis?.verdict:key==='support'?r.fibonacci?.support?.price:key==='resistance'?r.fibonacci?.resistance?.price:key==='obv_flow20'?obvRow(r)?.obv_flow20:r[key];}
 function signalClass(value){
  const text=String(value||'');
  if(/과열|과매수|상승 우위|상승 정렬|상승 추세|순증|상단/.test(text))return 'signal-up';
  if(/하락 우위|하락 정렬|하락 추세|순감|하단|과매도|약세/.test(text))return 'signal-down';
  return 'signal-neutral';
-}
-function renderAnalysis(){
- const q=$('analysis-search').value.trim().toLowerCase();
- const targets=analysisTargets().filter(r=>(r.symbol+' '+analysisName(r)).toLowerCase().includes(q));
- if(analysisSortKey!=='default')targets.sort((a,b)=>{const av=analysisSortValue(a,analysisSortKey),bv=analysisSortValue(b,analysisSortKey);if(av==null)return bv==null?0:1;if(bv==null)return -1;return(typeof av==='string'?av.localeCompare(bv):av-bv)*(analysisAscending?1:-1);});
- $('analysis-rows').innerHTML=targets.length?targets.map(r=>{
-  const cards=r.analysis?.cards||[],f=r.fibonacci,v=obvRow(r),proxy=v&&v.symbol!==r.symbol?v.symbol+' 대용':'주식 거래량';
-  const state=i=>signalLabel(cards[i]?.state);
-  return '<tr data-symbol="'+esc(r.symbol)+'" tabindex="0" aria-label="'+esc(r.name)+' 상세"><td><span class="symbol">'+esc(r.symbol==='^GSPC'?'SPX':r.symbol)+'</span><span class="company">'+esc(analysisName(r))+'</span></td><td>'+num(r.close)+'<span class="company">'+esc(r.unit)+'</span><span class="company high52-reading" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</span></td><td class="analysis-verdict"><span class="badge '+signalClass(r.analysis?.verdict)+'">'+signalLabel(r.analysis?.verdict||'분석 자료 부족')+'</span><span class="company">'+(stale(r)?'오래된 봉 · 확인 필요':esc((r.bar_time_utc||'미확인').slice(0,10)))+'</span></td><td class="analysis-changes">'+changesHtml(r,true)+'</td><td class="analysis-trend">'+state(0)+'<span class="company '+cls(gap(r))+'">SMA20 이격 '+pct(gap(r))+'</span></td><td class="sma-group">'+[['20',r.sma20],['50',r.sma50],['200',r.sma200]].map(([period,value])=>'<span><small>'+period+'</small><b>'+num(value)+'</b></span>').join('')+'</td><td><strong class="'+signalClass(cards[1]?.state)+'">'+num(r.rsi14)+'</strong><span class="company">'+state(1)+'</span></td><td class="analysis-band"><strong class="'+signalClass(cards[2]?.state)+'">%B '+num(r.bb_percent_b)+'%</strong> · '+state(2)+'<span class="company">하 '+num(r.bb_lower)+' / 상 '+num(r.bb_upper)+'</span><span class="company">밴드폭 '+num(r.bb_width_pct)+'%</span></td><td class="analysis-volume"><strong class="'+cls(v?.obv_change20)+'">20일 Δ '+num(v?.obv_change20,0)+'</strong>'+'<span class="company">누적 '+num(v?.obv,0)+' · 순방향 '+num(v?.obv_flow20)+'%</span><span class="company">'+esc(proxy)+' · '+state(3)+'</span></td><td>'+num(f?.support?.price)+'<span class="company">'+(Number.isFinite(f?.support?.ratio)?num(f.support.ratio*100,1)+'% 선':'미확인')+'</span></td><td>'+num(f?.resistance?.price)+'<span class="company">'+(Number.isFinite(f?.resistance?.ratio)?num(f.resistance.ratio*100,1)+'% 선':'미확인')+'</span></td><td>'+num(f?.position_pct)+'%<span class="company">'+state(4)+'</span></td></tr>';
- }).join(''):'<tr><td colspan="12" class="empty">조건에 맞는 종목이 없습니다.</td></tr>';
- $('analysis-count').textContent=targets.length+'개 표시 / 지수 2개 + 상위 20개 주식 · 행 선택으로 공통 상세 창 열기';
- document.querySelectorAll('.analysis-table th').forEach(th=>{const active=Array.from(th.querySelectorAll('[data-analysis-sort]')).some(b=>b.dataset.analysisSort===analysisSortKey);th.setAttribute('aria-sort',active?(analysisAscending?'ascending':'descending'):'none');});
 }
 function detailMetricTable(r,index,fallback){
  const value=(v,unit='',digits=2)=>Number.isFinite(v)?num(v,digits)+(unit?' '+esc(unit):''):'—';
@@ -251,8 +258,6 @@ function technicalDetailHtml(r){
  const macd='<section class="indicator-card"><h3>추가 지표 · MACD(12,26,9)</h3><table class="detail-metrics"><tbody><tr><td>MACD</td><td>'+num(r.macd,4)+'</td></tr><tr><td>신호선</td><td>'+num(r.macd_signal,4)+'</td></tr><tr><td>히스토그램</td><td>'+num(r.macd_histogram,4)+'</td></tr></tbody></table><p>MACD = EMA12 − EMA26, 신호선 = MACD의 EMA9. 현재 선의 관계이며 당일 교차를 뜻하지 않습니다.</p></section>';
  return '<div class="shared-analysis"><article class="analysis-head"><h3 class="analysis-verdict-title '+signalClass(a?.verdict)+'">'+signalLabel(a?.verdict||'분석 자료 부족')+'</h3><p>'+esc(a?.summary||'확장 지표가 없습니다.')+'</p></article><section class="detail-changes"><h3>이전 저장 거래일 대비 신호</h3>'+changesHtml(r)+'</section><div class="analysis-grid">'+(Array.isArray(a?.cards)?a.cards:[]).map((card,i)=>'<section class="indicator-card'+(i===0?' moving-average-card':'')+'"><h3>'+esc(card.title)+'</h3><span class="analysis-state '+signalClass(card.state)+'">'+signalLabel(card.state)+'</span>'+detailMetricTable(r,i,card.value)+'<details class="detail-explanation"><summary>해석·세부 기준</summary><p>'+esc(card.meaning)+'</p>'+(i===4?fib:'')+'</details>'+'</section>').join('')+macd+'</div></div>';
 }
-$('analysis-search').addEventListener('input',renderAnalysis);
-document.querySelectorAll('[data-analysis-sort]').forEach(b=>b.addEventListener('click',()=>{analysisAscending=analysisSortKey===b.dataset.analysisSort?!analysisAscending:true;analysisSortKey=b.dataset.analysisSort;renderAnalysis();}));
 
 const chartLayers={sma:true,bb:true,fib:true};
 let detailRange=90;

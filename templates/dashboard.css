@@ -3404,3 +3404,27 @@ main {align-self:start;margin:0 auto;}
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.watch-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.watch-modes button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.watch-modes button[aria-selected="true"] {
+  border-color: #315b77;
+  background: #315b77;
+  color: #fff;
+}
