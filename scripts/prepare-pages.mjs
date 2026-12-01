@@ -66,7 +66,7 @@ export function publicAsiaData(input){
 }
 export function publicHtml(template,input){
  const data=publicData(input);
- const cleaned=template.replace(/<div class="side-note">[\s\S]*?<\/div><\/aside>/,'</aside>')
+ const cleaned=template.replace(/<div class="side-note">[\s\S]*?<\/div>(?=<a class="btn github-profile"|<\/aside>)/,'')
   .replaceAll('PERSONAL MARKET DESK','GLOBAL MARKET OVERVIEW')
   .replaceAll('수동 수집 · 일봉 기준','수집 데이터 · 일봉 기준')
   .replaceAll('스크립트 수동 실행','미국 매일 오전 7시 37분 목표 · 아시아 평일 오후 5시 30분 목표 · Actions')

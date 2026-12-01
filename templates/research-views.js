@@ -50,9 +50,6 @@ function renderReleaseNotes(){
  $('release-list').innerHTML=commits.map(c=>'<article class="release-entry"><header><span>'+esc(c.category)+'</span><time>'+esc(localTime(c.date))+'</time></header><h3>'+esc(c.title)+'</h3><a href="https://github.com/mtljm/investment-monitor/commit/'+c.sha+'" target="_blank" rel="noopener noreferrer">커밋 '+c.sha.slice(0,7)+'</a><details><summary>변경 파일 '+c.files.length+'개</summary><ul>'+c.files.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></details></article>').join('')||'<p>표시할 변경 이력이 없습니다.</p>';
 }
 function initResearch(){
- for(const id of ['value-search','value-sort'])$(id).addEventListener('input',renderValue);
- $('value-cards').addEventListener('click',e=>{const button=e.target.closest('[data-value-symbol]');if(button){valueSymbol=button.dataset.valueSymbol;renderValue();focusResearch('value-detail');}});
- for(const id of ['value-growth','value-multiple','value-margin'])$(id).addEventListener('input',renderValueScenario);
  for(const id of ['following-search','following-scope','following-state'])$(id).addEventListener('input',renderFollowing);
  $('following-cards').addEventListener('click',e=>{const button=e.target.closest('[data-following-symbol]');if(button){followingSymbol=button.dataset.followingSymbol;renderFollowing();focusResearch('following-detail');}});
  for(const id of ['plan-capital','plan-risk','plan-entry','plan-stop'])$(id).addEventListener('input',renderPositionPlan);

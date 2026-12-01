@@ -59,7 +59,6 @@ function renderCollectionStatus(){
 }
 function updateFreshness(){
  if(typeof READING_NOTES!=='undefined'&&!$('readings').hidden){$('data-notice').textContent='내 글 모음 · 대화에서 공유한 게시 글 '+READING_NOTES.items.length+'개 · 직접 등록 글은 이 브라우저 저장 · 원문 주장과 추가 검토를 구분합니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
- if(typeof renderValue==='function'&&!$('valuation').hidden)renderValue();
  if(typeof renderFollowing==='function'&&!$('following').hidden)renderFollowing();
  if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
  renderOverviewPulse();
@@ -162,7 +161,6 @@ $('export-btn').addEventListener('click',()=>{
 
 const views={
  readings:['내 글 모음, 차례대로.','공유한 글의 핵심 요약과 근거·추가 검토를 카드와 상세 화면으로 확인하세요.','READING NOTES / YOUR COLLECTION'],
- valuation:['가치분석, 숫자와 가정.','관찰 대형주의 재무 기간·이익·현금흐름을 비교하고 가격 가정의 민감도를 확인하세요.','FUNDAMENTALS / VALUATION'],
  following:['추세추종, 조건과 이탈 기준.','마감 일봉의 추세·돌파·거래량을 확인하고 보유를 가정한 위험 기준을 계산하세요.','TREND FOLLOWING / CLOSED DAILY'],
  asia:['아시아 시장, 한눈에.','주요 아시아 지수의 가격·추세·기준 시각을 확인하세요.','MARKET OVERVIEW / ASIA'],
  overview:['미국 시장, 한눈에.','시장 흐름과 주요 지표의 변화를 확인하세요.','MARKET OVERVIEW / UNITED STATES'],
