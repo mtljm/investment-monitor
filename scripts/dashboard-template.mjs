@@ -2,25 +2,6 @@ import {validateReadingNotes} from './reading-notes.mjs';
 import {validateThreeLow} from './three-low-config.mjs';
 import {readFile} from 'node:fs/promises';
 const templates=new URL('../templates/',import.meta.url);
-function validateWeights(input,now,allowZero=false){
- const symbols=new Set(['XLK','XLF','XLV','XLY','XLC','XLI','XLP','XLE','XLU','XLRE','XLB']);
- const timestamp=Date.parse(input?.asOf+'T00:00:00Z');
- if(!/^\d{4}-\d{2}-\d{2}$/.test(input?.asOf||'')||!Number.isFinite(timestamp)||new Date(timestamp).toISOString().slice(0,10)!==input.asOf||timestamp>now)throw Error('섹터 비중 기준일 오류');
- const url=new URL(input.source);
- if(url.protocol!=='https:'||(allowZero?url.href!=='https://indexes.nasdaq.com/docs/FS_NDX.pdf':url.hostname!=='www.ssga.com'))throw Error('섹터 비중 출처 오류');
- if(!Array.isArray(input.items)||input.items.length!==11)throw Error('섹터 비중은 11개가 필요합니다.');
- const items=input.items.map(row=>{
-  if(!Array.isArray(row)||row.length!==3)throw Error('섹터 비중 형식 오류');
-  const [symbol,label,weight]=row;
-  if(!symbols.delete(symbol)||typeof label!=='string'||!label.trim()||label.length>20||!Number.isFinite(weight)||(allowZero?weight<0:weight<=0)||weight>100)throw Error('섹터 비중 항목 오류');
-  return [symbol,label,weight];
- });
- const sum=items.reduce((n,row)=>n+row[2],0);
- if(Math.abs(sum-100)>.15)throw Error('섹터 비중 합계는 100%여야 합니다.');
- return {asOf:input.asOf,source:url.href,items:items.sort((a,b)=>b[2]-a[2])};
-}
-export function validateSectorWeights(input,now=Date.now()){return validateWeights(input,now);}
-export function validateNasdaqWeights(input,now=Date.now()){return validateWeights(input,now,true);}
 // Source files stay separate; all delivery formats remain self-contained HTML.
 export async function readDashboardTemplate(){
  const [html,css,...scripts]=await Promise.all(['dashboard.html','dashboard.css','dashboard-safety.js','market-temperature.js','trend-reversal.js','ma-alignment.js','market-participation.js','asia-market.js','three-low.js','overview-layout.js','research-models.js','research-views.js','reading-library.js','dashboard.js'].map(p=>readFile(new URL(p,templates),'utf8')));

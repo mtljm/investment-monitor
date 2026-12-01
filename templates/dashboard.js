@@ -35,7 +35,6 @@ function render(){
   const unit=r.symbol==='^TNX'?' bp':r.symbol==='^VIX'?' pt':'%';
   return '<article class="macro" data-symbol="'+esc(r.symbol)+'" tabindex="0" role="button" aria-label="'+esc(r.name)+' 시계열과 지표 상세" data-macro-symbol="'+esc(r.symbol)+'"><div><span class="label">'+esc(r.name)+(r.symbol==='BTC-USD'?' · BTC/USD':'')+'</span><div class="value">'+num(r.close)+'<span class="unit">'+esc(r.unit)+'</span></div></div><div class="change '+cls(v)+'">'+(Number.isFinite(v)?(v>0?'+':'')+num(v)+unit:'—')+'<span class="macro-basis">'+(r.symbol==='BTC-USD'?'UTC 일봉 대비 · 수집 시점 가격':'전일 대비')+'</span></div><div class="macro-history">'+chart(r)+'<div class="macro-metrics"><span>RSI 14 <b>'+num(r.rsi14)+'</b></span><span>SMA20 이격 <b class="'+cls(gap(r))+'">'+pct(gap(r))+'</b></span></div><span class="macro-open">최근 '+history(r).length+'개 일봉 · 그래프·지표 확대 ↗</span></div><small class="macro-stamp">'+(r.status==='ok'?'시세 '+esc(localTime(r.quote_time_utc||r.bar_time_utc)):'수집 실패')+'</small></article>';
  }).join('');
- renderCollectionStatus();
  renderTable();
  renderBriefing();
  renderAsia();
@@ -43,7 +42,8 @@ function render(){
 }
 function renderCollectionStatus(){
  const s=collectionStats(data);
- $('status').innerHTML='<div class="progress-row"><span>미국시장 수집 구성</span><span>'+collectionSummary()+'</span></div><div class="progress-row"><span>최신 거래일 확인 / 전체</span><span>'+s.current+' / '+s.total+'</span></div><div class="progress-row"><span>이전 자료 유지</span><span>'+s.retained+'개</span></div><div class="progress-row"><span>수집 실패 / 거래일 확인 / 판단 불가</span><span>'+s.error+' / '+s.stale+' / '+s.unknown+'</span></div><div class="progress-row"><span>갱신 방식</span><span>스크립트 수동 실행</span></div>';
+ const lastDay=data.rows.filter(r=>r.group==='대형주'&&r.status==='ok'&&r.bar_time_utc).map(r=>r.bar_time_utc.slice(0,10)).sort().at(-1);
+ $('status').innerHTML='<div class="progress-row"><span>최근 수집 거래일 · 미국 대형주</span><span>'+esc(lastDay||'미확인')+' · 수집 '+esc(localTime(data.collected_at_utc))+' · 매일 오전 7시 37분 목표</span></div><div class="progress-row"><span>수집 실패 / 거래일 확인 / 판단 불가</span><span>'+s.error+' / '+s.stale+' / '+s.unknown+'</span></div><div class="progress-row"><span>최신 거래일 확인 / 전체</span><span>'+s.current+' / '+s.total+'</span></div><div class="progress-row"><span>이전 자료 유지</span><span>'+s.retained+'개</span></div><div class="progress-row"><span>미국시장 수집 구성</span><span>'+collectionSummary()+'</span></div>';
  const financial=data.valuation?.rows||[];
  if(financial.length)$('status').innerHTML+='<div class="progress-row"><span>가치분석 재무 성공·캐시 / 전체</span><span>'+financial.filter(r=>['ok','cached'].includes(r.status)).length+' / '+financial.length+'</span></div><div class="progress-row"><span>재무 이전 자료 / 수집 실패</span><span>'+financial.filter(r=>r.status==='retained').length+' / '+financial.filter(r=>r.status==='error').length+'</span></div>';
 }
@@ -87,7 +87,7 @@ function visibleRows(){
 }
 function renderTable(){
  const rows=visibleRows();
- $('rows').innerHTML=rows.length?rows.map(r=>'<tr data-symbol="'+esc(r.symbol)+'" tabindex="0" aria-label="'+esc(r.name)+' 상세"><td><span class="symbol">'+esc(r.symbol)+'</span><span class="company">'+esc(r.name)+'</span>'+'</td><td>'+num(r.close)+'<span class="company">'+esc(r.unit)+'</span><span class="company high52-reading" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</span></td><td class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</td><td class="'+cls(r.change_5d_pct)+'">'+pct(r.change_5d_pct)+'</td><td class="'+cls(r.change_20d_pct)+'">'+pct(r.change_20d_pct)+'</td><td class="'+cls(gap(r))+'">'+pct(gap(r))+'</td><td>'+dollarAmount(dollarVolume(r))+'<span class="company">'+num(r.volume,0)+'주</span><span class="company">20일 평균 '+num(r.volume_ratio)+'×</span>'+'</td><td>'+badge(r)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">조건에 맞는 종목이 없습니다.</td></tr>';
+ $('rows').innerHTML=rows.length?rows.map(r=>'<tr data-symbol="'+esc(r.symbol)+'" tabindex="0" aria-label="'+esc(r.name)+' 상세"><td><span class="symbol">'+esc(r.symbol)+'</span><span class="company">'+esc(r.name)+'</span>'+'</td><td>'+num(r.close)+'<span class="company">'+esc(r.unit)+'</span><span class="company high52-reading" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</span></td><td class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</td><td class="'+cls(r.change_5d_pct)+'">'+pct(r.change_5d_pct)+'</td><td class="'+cls(r.change_20d_pct)+'">'+pct(r.change_20d_pct)+'</td><td class="'+cls(gap(r))+'">'+pct(gap(r))+'</td><td>'+dollarAmount(dollarVolume(r))+'<span class="company">'+num(r.volume,0)+'주</span><span class="company">20일 평균 '+num(r.volume_ratio)+'×</span>'+'</td><td>'+badge(r)+'<span class="watch-trend">'+(Number.isFinite(gap(r))?(gap(r)>=0?'SMA20 이상':'SMA20 아래'):'추세 확인 불가')+'</span></td></tr>').join(''):'<tr><td colspan="8" class="empty">조건에 맞는 종목이 없습니다.</td></tr>';
  $('count').textContent=rows.length+'개 표시 · 시가총액 상위 20개 기준';
 }
 function prepareDetailLayout(row){

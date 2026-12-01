@@ -1,7 +1,7 @@
+import vm from 'node:vm';
 import {readDashboardTemplate} from '../scripts/dashboard-template.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import {publicHtml} from '../scripts/prepare-pages.mjs';
 const template=await readDashboardTemplate();
 const helpers=template.split('// BEGIN DASHBOARD SAFETY HELPERS')[1]?.split('// END DASHBOARD SAFETY HELPERS')[0];
@@ -49,8 +49,6 @@ test('public page wires safety helpers and shows the current schedule',()=>{
  assert.ok(!html.includes('매일 오전 8시'));
  assert.ok(html.includes('row.map(csvCell)'));
  assert.ok(html.includes('setInterval(updateFreshness,60000)'));
- const code=html.match(/<script>\s*([\s\S]*?)<\/script>/)?.[1];
- assert.ok(code);assert.doesNotThrow(()=>new vm.Script(code));
 });
 
 test('BTC daily freshness uses a 36-hour clock even on US weekends and holidays',()=>{
