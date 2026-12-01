@@ -1,7 +1,6 @@
 'use strict';
 let data=JSON.parse(document.getElementById('monitor-data').textContent);
-let group='대형주',sortKey='snapshot_rank',ascending=true,stockLimit=20;
-try{const saved=Number(localStorage.getItem('investment-monitor-stock-limit'));if([20,50,100,200].includes(saved))stockLimit=saved;}catch{}
+let sortKey='snapshot_rank',ascending=true;
 const $=id=>document.getElementById(id),num=(v,d=2)=>Number.isFinite(v)?new Intl.NumberFormat('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v):'—';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cls=v=>Number.isFinite(v)?v>0?'positive':v<0?'negative':'neutral':'neutral';
@@ -27,16 +26,9 @@ function stale(r){return ['stale','unknown','retained'].includes(priceHealth(r))
 function badge(r){const h=priceHealth(r);return h==='retained'?'<span class="badge down">이전 자료 유지</span>':h==='error'?'<span class="badge down">수집 실패</span>':h==='unknown'?'<span class="badge down">거래일 판단 불가</span>':h==='stale'?'<span class="badge down">거래일 확인</span>':'<span class="badge">최신 확인</span>';}
 function localTime(s){if(!s)return '미확인';const d=new Date(s);return Number.isFinite(d.getTime())?d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:true})+' KST':'미확인';}
 function render(){
- const available=data.rows.filter(r=>r.group==='대형주'&&!r.watchlist_pinned).length;
- const pinned=data.rows.filter(r=>r.watchlist_pinned).length;
- if(stockLimit>available)stockLimit=[200,100,50,20].find(n=>n<=available)||20;
- $('stock-limit').value=String(stockLimit);
- $('scope-note').textContent=(available<200?'현재 배포는 상위 '+available+'개 데이터입니다. 50·100·200 메뉴는 유지하며, 해당 범위 데이터가 배포되면 사용할 수 있습니다.':'최대 200개 데이터가 포함되어 있습니다.')+(pinned?' 직접 추가 '+pinned+'개는 선택 범위와 함께 표시합니다.':'');
- [...$('stock-limit').options].forEach(o=>o.disabled=Number(o.value)>available);
-
  const rows=data.rows;
  updateFreshness();
- $('universe-date').textContent='대형주 목록 기준일 '+(data.universe_date||'미확인')+' · 미국 기업 시가총액 상위 '+available+'개 수집'+(pinned?' + 직접 추가 '+pinned+'개':'')+' · 순위 목록은 최대 200개';
+ $('universe-date').textContent='대형주 목록 기준일 '+(data.universe_date||'미확인');
  $('indices').innerHTML=rows.filter(r=>r.group==='지수').map(r=>'<article class="index-card" data-symbol="'+esc(r.symbol)+'" tabindex="0" role="button" aria-label="'+esc(r.name)+' 상세"><div class="card-title">'+esc(r.name)+'<span>'+esc(r.symbol)+'</span></div><div class="value">'+num(r.close)+'</div><div class="change '+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+' <span class="neutral">전일 대비</span></div>'+chart(r)+'<div class="high52-index" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</div><div class="stamp">'+esc((r.bar_time_utc||'미확인').slice(0,10))+' · '+(r.status==='ok'?'일봉': '수집 실패')+'</div></article>').join('');
  $('macros').innerHTML=rows.filter(r=>r.group==='시장지표').map(r=>{
   const v=r.symbol==='^TNX'?r.change*100:r.symbol==='^VIX'?r.change:r.change_1d_pct;
@@ -81,7 +73,14 @@ function dollarVolume(r){return Number.isFinite(r.ranking_dollar_volume)?r.ranki
 function collectionSummary(){const total=displayRows().length;return '기본 '+data.rows.length+'개 + 추가 ETF '+(total-data.rows.length)+'개 = 총 '+total+'개';}
 function visibleRows(){
  const q=$('search').value.trim().toLowerCase(),trend=$('trend').value;
- const rows=displayRows().filter(r=>(r.group!=='대형주'||r.watchlist_pinned||r.snapshot_rank<=stockLimit)&&(group==='all'||group==='ETF'&&r.group.endsWith('ETF')||r.group===group)&&(!q||(r.symbol+' '+r.name+' '+(r.concept_name||'')).toLowerCase().includes(q))&&(trend==='all'||trend==='error'&&priceHealth(r)!=='current'||trend==='up'&&gap(r)>0||trend==='down'&&gap(r)<0));
+ const rows=data.rows.filter(r=>{
+  if(r.group!=='대형주'||r.watchlist_pinned||!Number.isInteger(r.snapshot_rank)||r.snapshot_rank<1||r.snapshot_rank>20)return false;
+  if(q&&!(r.symbol+' '+r.name).toLowerCase().includes(q))return false;
+  if(trend==='error')return priceHealth(r)!=='current';
+  if(trend==='up')return gap(r)>0;
+  if(trend==='down')return gap(r)<0;
+  return true;
+ });
  return rows.sort((a,b)=>{
   const av=sortKey==='sma20_gap'?gap(a):sortKey==='dollar_volume'?dollarVolume(a):a[sortKey],bv=sortKey==='sma20_gap'?gap(b):sortKey==='dollar_volume'?dollarVolume(b):b[sortKey];
   if(av==null)return bv==null?0:1;if(bv==null)return -1;
@@ -90,10 +89,8 @@ function visibleRows(){
 }
 function renderTable(){
  const rows=visibleRows();
- $('rows').innerHTML=rows.length?rows.map(r=>'<tr data-symbol="'+esc(r.symbol)+'" tabindex="0" aria-label="'+esc(r.name)+' 상세"><td><span class="symbol">'+esc(r.symbol)+'</span><span class="company">'+esc(r.name)+'</span>'+(r.watchlist_pinned?'<span class="company">직접 추가</span>':'')+(r.concept_name?'<span class="company">'+esc(r.concept_name)+'</span>':'')+'</td><td>'+num(r.close)+'<span class="company">'+esc(r.unit)+'</span><span class="company high52-reading" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</span></td><td class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</td><td class="'+cls(r.change_5d_pct)+'">'+pct(r.change_5d_pct)+'</td><td class="'+cls(r.change_20d_pct)+'">'+pct(r.change_20d_pct)+'</td><td class="'+cls(gap(r))+'">'+pct(gap(r))+'</td><td>'+(['대형주','지수 ETF','섹터 ETF','거래량 ETF'].includes(r.group)?dollarAmount(dollarVolume(r))+'<span class="company">'+num(r.volume,0)+'주</span><span class="company">20일 평균 '+num(r.volume_ratio)+'×</span>':'—')+'</td><td>'+badge(r)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">조건에 맞는 종목이 없습니다.</td></tr>';
- $('count').textContent=rows.length+'개 표시 / 대형주 상위 '+stockLimit+'개 선택 · '+collectionSummary()+' · 목록 기준일 '+(data.universe_date||'미확인');
- const etfs=data.etf_watch,note=$('etf-watch-note');note.hidden=!['ETF','거래량 ETF','all'].includes(group);
- note.textContent=etfs?'비중복 후보 '+etfs.candidate_count+'개 중 최신 일봉 '+(etfs.volume_day||'미확인')+(etfs.ranking_method==='close_times_volume_usd'?' 추정 거래대금(종가 × 거래량, USD)':' 이전 거래량 자료 · 거래대금 순위 갱신 대기')+' 기준 최대 5개 · 동일 컨셉 1개 · '+(etfs.status==='ok'?'선정 확인됨':'갱신 실패 · 기존 자료/수집 상태 확인')+' · 마지막 성공 '+localTime(etfs.last_success_at_utc|| (etfs.status==='ok'?etfs.checked_at_utc:null))+' · 최근 시도 '+localTime(etfs.checked_at_utc)+' · 전체 ETF 시장 순위가 아니며, 보유종목의 완전 비중복을 뜻하지 않습니다.':'거래대금 ETF 선정 자료를 수집하면 표시됩니다.';
+ $('rows').innerHTML=rows.length?rows.map(r=>'<tr data-symbol="'+esc(r.symbol)+'" tabindex="0" aria-label="'+esc(r.name)+' 상세"><td><span class="symbol">'+esc(r.symbol)+'</span><span class="company">'+esc(r.name)+'</span>'+'</td><td>'+num(r.close)+'<span class="company">'+esc(r.unit)+'</span><span class="company high52-reading" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</span></td><td class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</td><td class="'+cls(r.change_5d_pct)+'">'+pct(r.change_5d_pct)+'</td><td class="'+cls(r.change_20d_pct)+'">'+pct(r.change_20d_pct)+'</td><td class="'+cls(gap(r))+'">'+pct(gap(r))+'</td><td>'+dollarAmount(dollarVolume(r))+'<span class="company">'+num(r.volume,0)+'주</span><span class="company">20일 평균 '+num(r.volume_ratio)+'×</span>'+'</td><td>'+badge(r)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">조건에 맞는 종목이 없습니다.</td></tr>';
+ $('count').textContent=rows.length+'개 표시 · 시가총액 상위 20개 기준';
 }
 function prepareDetailLayout(row){
  const alignment=indexMaAlignmentHtml(row);
@@ -144,9 +141,6 @@ function showDetail(symbol){
  $('detail').showModal();
 }
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
-document.querySelectorAll('[data-group]').forEach(b=>b.addEventListener('click',()=>{
- group=b.dataset.group;if(['ETF','거래량 ETF'].includes(group)){sortKey='dollar_volume';ascending=false;}document.querySelectorAll('[data-group]').forEach(t=>{t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b));});renderTable();
-}));
 document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{ascending=sortKey===b.dataset.sort?!ascending:false;sortKey=b.dataset.sort;renderTable();}));
 $('search').addEventListener('input',renderTable);$('trend').addEventListener('change',renderTable);
 document.addEventListener('click',e=>{const jump=e.target.closest('[data-detail-jump]');if(jump){jumpDetailSection(jump.dataset.detailJump);return;}const el=e.target.closest('[data-symbol]');if(el)showDetail(el.dataset.symbol);});
@@ -229,11 +223,6 @@ document.querySelectorAll('[data-view]').forEach((b,i)=>{b.addEventListener('cli
  if(e.key==='Home')next=0;if(e.key==='End')next=buttons.length-1;
  if(next!==null){e.preventDefault();activateView(buttons[next].dataset.view,true);}
 });});
-$('stock-limit').addEventListener('change',()=>{
- stockLimit=Number($('stock-limit').value);
- try{localStorage.setItem('investment-monitor-stock-limit',String(stockLimit));}catch{}
- renderTable();
-});
 function obvRow(r){return ['^GSPC','^NDX'].includes(r.symbol)?data.rows.find(v=>v.symbol===(r.symbol==='^GSPC'?'SPY':'QQQ')):r;}
 function signalClass(value){
  const text=String(value||'');
