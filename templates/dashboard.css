@@ -3379,3 +3379,28 @@ main {align-self:start;margin:0 auto;}
     scroll-margin-top: 80px;
   }
 }
+
+#overview-briefing {
+  margin-bottom: 16px;
+}
+
+#overview-briefing .brief-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#overview-briefing .brief-grid article {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#overview-briefing h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  #overview-briefing .brief-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

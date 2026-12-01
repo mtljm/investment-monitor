@@ -38,15 +38,31 @@ test('아시아 평일 17:30 예정·18:30 지연 경고와 주말·복구를 �
 test('주기적 갱신 검사에서 히트맵 상태도 갱신한다',async()=>{
  const js=await readFile(new URL('../templates/dashboard.js',import.meta.url),'utf8');
  const fn='function updateFreshness(){'+js.split('function updateFreshness(){')[1].split('function visibleRows(){')[0];
- let refreshed=0,pulse=0;const notice={parentElement:{setAttribute(){},classList:{toggle(){}}}};
- const ctx={$:id=>['asia','gurus','overview'].includes(id)?{hidden:true}:notice,data:{rows:[]},renderCollectionStatus(){},collectionStats:()=>({stale:0,unknown:0,error:0,retained:0}),renderSectors:()=>refreshed++,renderOverviewPulse:()=>pulse++,renderTemperature(){},collectionHealth:()=>({expectedDay:'2026-11-17'}),priceHealth(){},localTime:()=>''};
- vm.runInNewContext(fn+';updateFreshness();',ctx);assert.equal(refreshed,1);assert.equal(pulse,1);
+ let refreshed=0;const notice={parentElement:{setAttribute(){},classList:{toggle(){}}}};
+ const ctx={$:id=>['asia','gurus','overview'].includes(id)?{hidden:true}:notice,data:{rows:[]},renderCollectionStatus(){},collectionStats:()=>({stale:0,unknown:0,error:0,retained:0}),renderSectors:()=>refreshed++,renderTemperature(){},collectionHealth:()=>({expectedDay:'2026-11-17'}),priceHealth(){},localTime:()=>''};
+ vm.runInNewContext(fn+';updateFreshness();',ctx);assert.equal(refreshed,1);
 });
 
-test('핵심 요약은 최신 집계와 후보만 확인으로 표시하고 지연·날짜 불일치를 보류한다',async()=>{
- const source=await readFile(new URL('../templates/overview-layout.js',import.meta.url),'utf8');const el={innerHTML:''};let health={expectedDay:'2026-11-25',late:false,invalid:false};
- const ctx={$:()=>el,data:{market_breadth:{status:'ok',history:[{day:'2026-11-25'}]},leaders:{day:'2026-11-25',valid:199,expected:201,candidates:[{},{}]}},collectionHealth:()=>health,displayRows:()=>[],collectionSummary:()=>'',esc:String};
- vm.runInNewContext(source+';renderOverviewPulse();',ctx);assert.match(el.innerHTML,/집계 확인/);assert.match(el.innerHTML,/2개/);
- health.late=true;vm.runInNewContext('renderOverviewPulse();',ctx);assert.match(el.innerHTML,/확인 필요/);assert.match(el.innerHTML,/기준일 확인/);assert.ok(!el.innerHTML.includes('>2개<'));
- health.late=false;health.expectedDay='2026-11-26';vm.runInNewContext('renderOverviewPulse();',ctx);assert.match(el.innerHTML,/기준일 확인/);
+test('시장 브리핑은 온도와 지표 옆에 한 번 표시하고 지수 등락은 지수 카드에 맡긴다', async () => {
+ const html = await readFile(new URL('../templates/dashboard.html', import.meta.url), 'utf8');
+ const dashboard = await readFile(new URL('../templates/dashboard.js', import.meta.url), 'utf8');
+ const section = html.slice(html.indexOf('<section id="market-conditions"'), html.indexOf('<section id="next-session-monitor"'));
+ for (const id of ['overview-briefing', 'market-temperature', 'macros']) {
+  assert.ok(section.includes('id="' + id + '"'), id);
+  assert.equal(html.split('id="' + id + '"').length, 2);
+ }
+ assert.ok(!html.includes('id="overview-pulse"'));
+ assert.ok(!html.includes('id="technical-briefing"'));
+ const nodes = {'overview-briefing': {}};
+ const ctx = {
+  $: id => nodes[id],
+  data: {rows:[{changes:{baseline_day:'2026-11-27'}}],briefing:{rising:14,falling:6,tracked:20,compared:22,event_count:1,events:[{symbol:'NVDA',text:'상승 정렬 전환'}]}},
+  num: String, esc: String, eventHtml: e => e.text
+ };
+ vm.runInNewContext(dashboard.slice(dashboard.indexOf('function renderBriefing()'), dashboard.indexOf('function detailChart(')) + ';renderBriefing();', ctx);
+ const briefing = nodes['overview-briefing'].innerHTML;
+ assert.match(briefing, /상승 14.*하락 6/);
+ assert.match(briefing, /2026-11-27 대비/);
+ assert.match(briefing, /NVDA · 상승 정렬 전환/);
+ assert.doesNotMatch(briefing, /지수 방향|RSI 과열/);
 });

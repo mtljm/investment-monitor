@@ -61,7 +61,6 @@ function updateFreshness(){
  if(typeof READING_NOTES!=='undefined'&&!$('readings').hidden){$('data-notice').textContent='내 글 모음 · 대화에서 공유한 게시 글 '+READING_NOTES.items.length+'개 · 직접 등록 글은 이 브라우저 저장 · 원문 주장과 추가 검토를 구분합니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
  if(typeof renderFollowing==='function'&&!$('following').hidden)renderFollowing();
  if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
- renderOverviewPulse();
  renderCollectionStatus();
  if(!$('asia').hidden){asiaNotice();return;}
  if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();renderNextSession();}
@@ -275,11 +274,13 @@ function changesHtml(r,compact=false){
  return (events.length?events.slice(0,compact?2:10).map(eventHtml).join('')+(compact&&events.length>2?'<span class="company">외 '+(events.length-2)+'개 · 상세 보기</span>':''):'<span class="company">포착된 신호 변화 없음</span>')+'<span class="company">기준 '+esc(c.baseline_day)+' → '+esc(c.current_day)+'</span>';
 }
 function renderBriefing(){
- const b=data.briefing;
- const index=['^GSPC','^NDX'].map(symbol=>data.rows.find(r=>r.symbol===symbol)).filter(Boolean);
- const baseline=[...new Set(data.rows.map(r=>r.changes?.baseline_day).filter(Boolean))].sort();
- const html='<section class="daily-briefing" aria-label="오늘의 시장 브리핑"><div class="brief-title"><h2>오늘의 시장 브리핑</h2><small>최근 일봉 · 장중 값 포함 가능</small></div><div class="brief-grid"><article><span class="eyebrow">01 · 지수 방향</span><p>'+index.map(r=>'<strong>'+esc(analysisName(r))+' <span class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</span></strong>').join('<br>')+'</p></article><article><span class="eyebrow">02 · 상위 20개 확산</span><p>'+(b?'<span class="signal-up">▲ 상승 '+b.rising+'</span> / <span class="signal-down">▼ 하락 '+b.falling+'</span> · 유효 '+b.tracked+'개<br>정렬 ▲ '+b.uptrend+' / ▼ '+b.downtrend+' · <span class="signal-up">⚠ RSI 과열 '+b.hot+'</span> / <span class="signal-down">↘ RSI 과매도 '+b.oversold+'</span>':'브리핑 자료가 없습니다.')+'</p></article><article><span class="eyebrow">03 · 새 신호</span><p>'+(b?.compared?'<strong>'+b.compared+'개 대상 비교 · '+b.event_count+'개 변화</strong><br><small>이전 저장 거래일 '+esc(baseline.join(' / '))+' 대비</small>':b?'첫 기록을 저장합니다.<br><small>다음 거래일 데이터부터 신호 변화를 비교합니다.</small>':'이 보고서에는 비교 이력이 없습니다.')+'</p></article></div>'+(b?.events?.length?'<div class="brief-events">'+b.events.map(e=>eventHtml({...e,text:e.symbol+' · '+e.text})).join('')+'</div>':'')+'</section>';
- for(const id of ['overview-briefing','technical-briefing'])$(id).innerHTML=html;
+ const b = data.briefing;
+ const baseline = [...new Set(data.rows.map(r => r.changes?.baseline_day).filter(Boolean))].sort();
+ const breadth = b ? '<span class="signal-up">▲ 상승 ' + num(b.rising, 0) + '</span> / <span class="signal-down">▼ 하락 ' + num(b.falling, 0) + '</span> · 유효 ' + num(b.tracked, 0) + '개' : '브리핑 자료가 없습니다.';
+ const changes = b?.compared ? '<strong>' + num(b.compared, 0) + '개 비교 · ' + num(b.event_count, 0) + '개 변화</strong>' : '비교 이력이 없습니다.';
+ const dates = b?.compared && baseline.length ? '<br><small>이전 저장 거래일 ' + esc(baseline.join(' / ')) + ' 대비</small>' : '';
+ const events = (b?.events || []).map(e => eventHtml({...e, text: e.symbol + ' · ' + e.text})).join('');
+ $('overview-briefing').innerHTML = '<div class="brief-grid"><article><h3>대형주 상위 20개 등락</h3><p>' + breadth + '</p></article><article><h3>새 기술 신호</h3><p>' + changes + dates + '</p></article></div>' + (events ? '<div class="brief-events">' + events + '</div>' : '');
 }
 function detailChart(r){
  const mobile=matchMedia('(max-width:600px)').matches;
