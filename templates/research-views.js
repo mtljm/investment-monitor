@@ -28,12 +28,13 @@ function renderValueScenario(){
 function followingTargets(){return data.rows.filter(r=>['대형주','지수 ETF','지수'].includes(r.group));}
 function followingFor(row,asOf){const proxy={'^GSPC':'SPY','^NDX':'QQQ','^DJI':'DIA','^RUT':'IWM'};return followingReading(row,asOf,marketHolidays,data.rows.find(r=>r.symbol===proxy[row.symbol]));}
 function renderFollowing(){
- const korea=$('following-market').value==='KR';$('korea-screen-tools').hidden=!korea;
+ const korea=$('following-market').value==='KR';renderFollowingFilters(korea?'KR':'US',data.korea_screen?.config?.rules);$('korea-screen-tools').hidden=!korea;
  const control=$('following-scope');if(control.dataset.market!==(korea?'KR':'US')){control.dataset.market=korea?'KR':'US';control.innerHTML=korea?'<option value="all">한국 전체 대상</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option>':'<option value="대형주">관찰 대형주</option><option value="지수 ETF">지수 ETF</option><option value="지수">시장 지수</option><option value="all">미국 전체 대상</option>';followingSymbol=null;}
  if(korea){renderKoreanFollowing();return;}setPlanUnit('USD');
  const asOf=expectedMarketDay(),health=collectionHealth(data),q=$('following-search').value.toLowerCase().trim(),scope=$('following-scope').value,state=$('following-state').value;
  const all=followingTargets().map(row=>({row,reading:asOf&&!health.invalid&&!health.late?followingFor(row,asOf):{missing:true,state:'분석 보류',reason:'수집 시각과 최근 마감 거래일 확인 필요'}}));
- const filtered=all.filter(x=>(scope==='all'||x.row.group===scope)&&(!q||(x.row.symbol+' '+x.row.name).toLowerCase().includes(q))&&(state==='all'||state==='breakout'&&x.reading.state.startsWith('돌파')||state==='exit'&&x.reading.state==='이탈 점검'||state==='ready'&&!x.reading.missing&&x.reading.checks[0]&&x.reading.checks[1]));
+ const filtered=all.filter(x=>(scope==='all'||x.row.group===scope)&&(!q||(x.row.symbol+' '+x.row.name).toLowerCase().includes(q))&&(state==='all'||state==='breakout'&&x.reading.state.startsWith('돌파')||state==='exit'&&x.reading.state==='이탈 점검'||state==='ready'&&!x.reading.missing&&x.reading.checks[0]&&x.reading.checks[1])).filter(x=>followingConditionsPass(x.reading,selectedFollowingConditions('US')));
+ $('following-match-count').textContent='조건 일치 '+filtered.length+' / '+all.length+'개 · 검색·대상·상태 필터 포함';
  $('following-summary').textContent='마감 일봉 '+(asOf||'미확인')+' · 유효 '+all.filter(x=>!x.reading.missing).length+' / '+all.length+'개 · 돌파 확인 '+all.filter(x=>x.reading.state==='돌파 확인').length+'개 · 이탈 점검 '+all.filter(x=>x.reading.state==='이탈 점검').length+'개';
  if(!followingSymbol||!filtered.some(x=>x.row.symbol===followingSymbol))followingSymbol=filtered[0]?.row.symbol;
  $('following-cards').innerHTML=filtered.map(({row,reading:r})=>'<button type="button" class="research-choice '+(followingSymbol===row.symbol?'selected':'')+'" data-following-symbol="'+esc(row.symbol)+'" aria-label="'+esc(row.symbol)+' 추세추종 상세" aria-pressed="'+(followingSymbol===row.symbol)+'"><strong>'+esc(row.symbol)+'</strong><span>'+esc(row.name)+'</span><b>'+esc(r.state)+'</b><small>'+(r.missing?esc(r.reason):'60일 돌파선 '+num(r.high60)+' · 거래량 '+num(r.volumeRatio)+'×')+'</small></button>').join('')||'<p>조건에 맞는 종목이 없습니다.</p>';
@@ -54,6 +55,7 @@ function renderReleaseNotes(){
  $('release-list').innerHTML=commits.map(c=>'<article class="release-entry"><header><span>'+esc(c.category)+'</span><time>'+esc(localTime(c.date))+'</time></header><h3>'+esc(c.title)+'</h3><a href="https://github.com/mtljm/investment-monitor/commit/'+c.sha+'" target="_blank" rel="noopener noreferrer">커밋 '+c.sha.slice(0,7)+'</a><details><summary>변경 파일 '+c.files.length+'개</summary><ul>'+c.files.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></details></article>').join('')||'<p>표시할 변경 이력이 없습니다.</p>';
 }
 function initResearch(){
+ initFollowingFilters();
  $('following-market').addEventListener('change',()=>{renderFollowing();updateFreshness();});
  $('following-limit').addEventListener('change',renderFollowing);
  for(const id of ['following-search','following-scope','following-state'])$(id).addEventListener('input',renderFollowing);

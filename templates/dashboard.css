@@ -3445,3 +3445,5 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
 }
 
 #korea-screen-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}#korea-screen-meta{flex-basis:100%;margin:0}#following-market,#following-limit{max-width:100%;padding:9px}
+
+.following-condition-filter{min-width:0;margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:9px;background:#fff}.following-condition-filter legend{font-weight:700;padding:0 7px}.following-condition-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.following-condition{display:flex;align-items:flex-start;gap:9px;line-height:1.65;font-size:14px;cursor:pointer;min-width:0}.following-condition input{flex:0 0 auto;margin-top:5px;width:17px;height:17px;accent-color:#32627c}.following-condition-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:15px}@media(max-width:600px){.following-condition-options{grid-template-columns:minmax(0,1fr)}.following-condition-filter{padding:12px}.following-condition{padding:4px 0}}
