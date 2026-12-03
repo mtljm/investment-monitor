@@ -1,27 +1,32 @@
 const followingConditionSelections={KR:new Set(),US:new Set()};
+const followingMinimumCounts={KR:0,US:0};
 function followingConditionDefinitions(market,rules){
  const r=market==='KR'&&rules?rules:{medium:50,slow:200,slope_days:20,breakout_days:60,volume_days:20,volume_multiple:1.2,relative_days:20,relative_min_pct:0};
- const labels=['종가 > SMA'+r.medium+' > SMA'+r.slow,'SMA'+r.medium+'·'+r.slow+' 모두 '+r.slope_days+'거래일 전보다 상승','직전 '+r.breakout_days+'일 고가 돌파','직전 '+r.volume_days+'일 평균 거래량의 '+r.volume_multiple+'배 이상'];
+ const labels=['SMA'+r.medium+'·'+r.slow+' 모두 '+r.slope_days+'거래일 전보다 상승','직전 '+r.breakout_days+'일 고가 돌파','직전 '+r.volume_days+'일 평균 거래량의 '+r.volume_multiple+'배 이상'];
  if(market==='KR')labels.push('소속 지수 대비 '+r.relative_days+'일 '+r.relative_min_pct+'%p 이상');labels.push('20일 이평선(SMA20) 상향 돌파');return labels;
 }
-function followingCheckValues(reading){return [...(reading.checks||[]),typeof reading.sma20Cross==='boolean'?reading.sma20Cross:null];}
-function followingConditionsPass(reading,selected){
- if(!selected.length)return true;
- return reading?.missing===false&&Array.isArray(reading.checks)&&selected.every(i=>Number.isInteger(i)&&i>=0&&followingCheckValues(reading)[i]===true);
+function followingCheckValues(reading){return [...(reading.checks||[]).slice(1),typeof reading.sma20Cross==='boolean'?reading.sma20Cross:null];}
+function followingConditionsPass(reading,selected,minimum=0){
+ if(!selected.length&&minimum===0)return true;
+ if(reading?.missing!==false||!Array.isArray(reading.checks)||!Number.isInteger(minimum)||minimum<0)return false;
+ const values=followingCheckValues(reading);
+ return values.filter(v=>v===true).length>=minimum&&selected.every(i=>Number.isInteger(i)&&i>=0&&values[i]===true);
 }
 function selectedFollowingConditions(market){return [...followingConditionSelections[market]];}
 function renderFollowingFilters(market,rules){
- const labels=followingConditionDefinitions(market,rules),selected=selectedFollowingConditions(market),el=$('following-condition-options');
+ const labels=followingConditionDefinitions(market,rules),selected=selectedFollowingConditions(market),el=$('following-condition-options'),minimum=followingMinimumCounts[market],countControl=$('following-min-count');
+ if(countControl.dataset.market!==market){countControl.innerHTML='<option value="0">전체 · 개수 제한 없음</option>'+labels.map((_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'개 이상 충족</option>').join('');countControl.dataset.market=market;}countControl.value=String(minimum);
  const key=JSON.stringify({market,labels,selected});
  if(el.dataset.filterKey!==key){el.innerHTML=labels.map((label,i)=>'<label class="following-condition"><input type="checkbox" data-following-condition="'+i+'"'+(selected.includes(i)?' checked':'')+'><span>'+esc(label)+'</span></label>').join('');el.dataset.filterKey=key;}
- $('following-condition-count').textContent='선택 '+selected.length+'개 · 모두 충족하는 종목 표시';$('following-condition-reset').disabled=selected.length===0;
+ $('following-condition-count').textContent=(selected.length?'개별 선택 '+selected.length+'개 모두 충족':'개별 조건 제한 없음')+' · '+(minimum?minimum+'개 이상 충족':'개수 제한 없음');$('following-condition-reset').disabled=selected.length===0&&minimum===0;
 }
 function initFollowingFilters(){
+ $('following-min-count').addEventListener('change',()=>{const market=$('following-market').value,value=Number($('following-min-count').value),max=followingConditionDefinitions(market,data.korea_screen?.config?.rules).length;if(Number.isInteger(value)&&value>=0&&value<=max){followingMinimumCounts[market]=value;renderFollowing();}});
  $('following-condition-options').addEventListener('change',e=>{const input=e.target.closest('input[data-following-condition]');if(!input)return;const market=$('following-market').value,i=Number(input.dataset.followingCondition),count=followingConditionDefinitions(market,data.korea_screen?.config?.rules).length;if(!Number.isInteger(i)||i<0||i>=count)return;
   if(input.checked)followingConditionSelections[market].add(i);else followingConditionSelections[market].delete(i);
   renderFollowing();$('following-condition-options').querySelector('[data-following-condition="'+i+'"]').focus({preventScroll:true});
  });
- $('following-condition-reset').addEventListener('click',()=>{followingConditionSelections[$('following-market').value].clear();renderFollowing();});
+ $('following-condition-reset').addEventListener('click',()=>{const market=$('following-market').value;followingConditionSelections[market].clear();followingMinimumCounts[market]=0;renderFollowing();});
 }
 
 function followingStateTone(reading){
@@ -31,7 +36,7 @@ function followingStateTone(reading){
 }
 function followingStateBadge(reading){return '<span class="following-state tone-'+followingStateTone(reading)+'">'+esc(reading?.state||'분석 보류')+'</span>';}
 function followingCheckSummary(reading,market){
- const labels=['배열','기울기','돌파','거래량',...(market==='KR'?['상대강도']:[]),'20일선 돌파'];
+ const labels=['기울기','돌파','거래량',...(market==='KR'?['상대강도']:[]),'20일선 돌파'];
  if(reading.missing)return '<span class="following-check-summary is-missing">조건 판정 보류</span>';
  const values=followingCheckValues(reading),count=labels.filter((_,i)=>values[i]===true).length;
  return '<span class="following-check-summary"><span class="following-check-count">조건 '+count+' / '+labels.length+' 충족</span><span class="following-mini-checks">'+labels.map((label,i)=>'<span class="'+(values[i]===true?'met':'waiting')+'">'+(values[i]===true?'✓ ':values[i]===null?'? ':'− ')+label+'</span>').join('')+'</span></span>';

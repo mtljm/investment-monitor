@@ -10,7 +10,7 @@ function setPlanUnit(unit){
 function renderKoreanFollowing(){
  setPlanUnit('KRW');const screen=data.korea_screen,ready=koreaScreenReady(screen)&&data.korea_screen_update?.daily?.status!=='error',q=$('following-search').value.trim().toLowerCase(),scope=$('following-scope').value,state=$('following-state').value;
  const rows=(screen?.rows||[]).map(row=>({...row,reading:ready?row.reading:{missing:true,state:'분석 보류',reason:'한국 데이터 수집 시각 확인 필요'}}));
- const filtered=rows.filter(row=>(scope==='all'||row.market===scope)&&(!q||(row.symbol+' '+row.name).toLowerCase().includes(q))&&(state==='all'||state==='ready'&&!row.reading.missing&&row.reading.checks[0]&&row.reading.checks[1]||state==='breakout'&&row.reading.state.startsWith('돌파')||state==='exit'&&row.reading.state==='이탈 점검')).filter(row=>followingConditionsPass(row.reading,selectedFollowingConditions('KR')));
+ const filtered=rows.filter(row=>(scope==='all'||row.market===scope)&&(!q||(row.symbol+' '+row.name).toLowerCase().includes(q))&&(state==='all'||state==='ready'&&!row.reading.missing&&row.reading.checks[1]||state==='breakout'&&row.reading.state.startsWith('돌파')||state==='exit'&&row.reading.state==='이탈 점검')).filter(row=>followingConditionsPass(row.reading,selectedFollowingConditions('KR'),followingMinimumCounts.KR));
  $('following-match-count').textContent='조건 일치 '+filtered.length+' / '+rows.length+'개 · 검색·시장·상태 필터 포함';
  $('view-eyebrow').textContent='WATCHLIST / KOREA LIQUIDITY';$('import-btn').title='GitHub Actions → Run workflow → market: asia로 한국 스캐너를 갱신합니다.';
  const updates=data.korea_screen_update||{},weeklyFailed=updates.rebalance?.status==='error';

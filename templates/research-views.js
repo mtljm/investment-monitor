@@ -33,7 +33,7 @@ function renderFollowing(){
  if(korea){renderKoreanFollowing();return;}setPlanUnit('USD');
  const asOf=expectedMarketDay(),health=collectionHealth(data),q=$('following-search').value.toLowerCase().trim(),scope=$('following-scope').value,state=$('following-state').value;
  const all=followingTargets().map(row=>({row,reading:asOf&&!health.invalid&&!health.late?followingFor(row,asOf):{missing:true,state:'분석 보류',reason:'수집 시각과 최근 마감 거래일 확인 필요'}}));
- const filtered=all.filter(x=>(scope==='all'||x.row.group===scope)&&(!q||(x.row.symbol+' '+x.row.name).toLowerCase().includes(q))&&(state==='all'||state==='breakout'&&x.reading.state.startsWith('돌파')||state==='exit'&&x.reading.state==='이탈 점검'||state==='ready'&&!x.reading.missing&&x.reading.checks[0]&&x.reading.checks[1])).filter(x=>followingConditionsPass(x.reading,selectedFollowingConditions('US')));
+ const filtered=all.filter(x=>(scope==='all'||x.row.group===scope)&&(!q||(x.row.symbol+' '+x.row.name).toLowerCase().includes(q))&&(state==='all'||state==='breakout'&&x.reading.state.startsWith('돌파')||state==='exit'&&x.reading.state==='이탈 점검'||state==='ready'&&!x.reading.missing&&x.reading.checks[1])).filter(x=>followingConditionsPass(x.reading,selectedFollowingConditions('US'),followingMinimumCounts.US));
  $('following-match-count').textContent='조건 일치 '+filtered.length+' / '+all.length+'개 · 검색·대상·상태 필터 포함';
  $('following-summary').textContent='마감 일봉 '+(asOf||'미확인')+' · 유효 '+all.filter(x=>!x.reading.missing).length+' / '+all.length+'개 · 돌파 확인 '+all.filter(x=>x.reading.state==='돌파 확인').length+'개 · 이탈 점검 '+all.filter(x=>x.reading.state==='이탈 점검').length+'개';
  if(!followingSymbol||!filtered.some(x=>x.row.symbol===followingSymbol))followingSymbol=filtered[0]?.row.symbol;

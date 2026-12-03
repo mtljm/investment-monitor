@@ -40,9 +40,10 @@ function followingReading(row,asOf,holidays,proxy){
  }
  const volumeKnown=volumeBars.length===21&&volumeBars.every(b=>Number.isFinite(b?.volume)&&b.volume>=0),average=volumeKnown?volumeBars.slice(0,-1).reduce((n,b)=>n+b.volume,0)/20:0;
  const volumeRatio=volumeKnown&&average>0?volumeBars.at(-1).volume/average:null;
+ // checks[0] is retained for snapshot compatibility only; alignment is excluded from state and active filters.
  const checks=[close>last.sma50&&last.sma50>last.sma200,last.sma50>old.sma50&&last.sma200>old.sma200,close>high60,volumeRatio!==null&&volumeRatio>=1.2];
  const exitLine=Math.max(last.sma50,low20),breached=close<exitLine,extension=(close/last.sma20-1)*100;
- const state=breached?'이탈 점검':checks.every(Boolean)?extension>10?'돌파 · 이격 주의':'돌파 확인':checks[0]&&checks[1]&&checks[2]?'돌파 · 거래량 대기':checks[0]&&checks[1]?close>=high60*.95?'돌파 대기':'추세 유지':'추세 형성 대기';
+ const state=breached?'이탈 점검':checks.slice(1).every(Boolean)?extension>10?'돌파 · 이격 주의':'돌파 확인':checks[1]&&checks[2]?'돌파 · 거래량 대기':checks[1]?close>=high60*.95?'돌파 대기':'추세 유지':'추세 형성 대기';
  const trueRanges=bars.slice(-14).map((b,i)=>{const previous=bars[bars.length-15+i].close;return Math.max(b.high-b.low,Math.abs(b.high-previous),Math.abs(b.low-previous));});
  const atr=trueRanges.reduce((a,b)=>a+b,0)/14;
  const previous=bars.at(-2),sma20Cross=Number.isFinite(previous?.sma20)&&previous.sma20>0&&Number.isFinite(previous?.close)?previous.close<=previous.sma20&&close>last.sma20:null;

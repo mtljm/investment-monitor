@@ -69,3 +69,7 @@ test('US SMA20 cross is separate from the existing state and rejects missing pri
  row.history.at(-1).sma20=row.history.at(-1).close;assert.equal(model.followingReading(row,'2026-11-27',holidays).sma20Cross,false);
  delete row.history.at(-2).sma20;assert.equal(model.followingReading(row,'2026-11-27',holidays).sma20Cross,null);
 });
+
+test('US state and readiness do not require close > SMA50 > SMA200 alignment',()=>{
+ const row=stock(),last=row.history.at(-1);last.sma200=last.close+50;row.history.at(-21).sma200=last.sma200-1;const r=model.followingReading(row,'2026-11-27',holidays);assert.equal(r.checks[0],false);assert.equal(r.checks[1],true);assert.equal(r.state,'돌파 확인');
+});
