@@ -18,7 +18,7 @@ export function mergeMarketSnapshots(market,published,{us,asia,gurus}={}){
  checkFresh(us,published.data,'미국');
  if(market==='all'){checkFresh(asia,published.data.asia,'아시아');assertCompleteAsia(asia);}
  const context=dashboardContext(us,published.history);
- return {data:{...context.data,market_breadth:mergeBreadth(published.data.market_breadth,us.market_breadth),etf_watch:mergeEtfWatch(published.data.etf_watch,us.etf_watch),asia:market==='all'?asia:published.data.asia,...(gurus?{gurus:mergeGurus(published.data.gurus,gurus)}:published.data.gurus?{gurus:published.data.gurus}:{})},history:context.history};
+ return {data:{...context.data,...(published.data.korea_screen?{korea_screen:published.data.korea_screen}:{}),market_breadth:mergeBreadth(published.data.market_breadth,us.market_breadth),etf_watch:mergeEtfWatch(published.data.etf_watch,us.etf_watch),asia:market==='all'?asia:published.data.asia,...(gurus?{gurus:mergeGurus(published.data.gurus,gurus)}:published.data.gurus?{gurus:published.data.gurus}:{})},history:context.history};
 }
 export async function main(){
  const market=process.env.PUBLISH_MARKET;
@@ -27,6 +27,8 @@ export async function main(){
  const asia=['asia','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/asia-latest.json'),'utf8')):undefined;
  const gurus=market==='gurus'?JSON.parse(await readFile(resolve(root,'reports/gurus-latest.json'),'utf8')):undefined;
  const result=mergeMarketSnapshots(market,published,{us,asia,gurus});
+ if(['asia','all'].includes(market))result.data.korea_screen=JSON.parse(await readFile(resolve(root,'reports/korea-latest.json'),'utf8'));
+ else if(published.data.korea_screen)result.data.korea_screen=published.data.korea_screen;
  if(['us','all'].includes(market)||!result.data.valuation)result.data.valuation=await collectValuation(result.data.rows,published.data.valuation);
  result.data.release_notes=buildReleaseNotes({cwd:root});
  await writePublicSite(await readDashboardTemplate(),result.data,result.history);

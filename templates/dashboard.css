@@ -3443,3 +3443,5 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
  #overview .overview-snapshot button{line-height:1.35}
  #overview .overview-snapshot span{font-size:.8125rem}
 }
+
+#korea-screen-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}#korea-screen-meta{flex-basis:100%;margin:0}#following-market,#following-limit{max-width:100%;padding:9px}

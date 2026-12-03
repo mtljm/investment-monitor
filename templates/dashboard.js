@@ -48,6 +48,8 @@ function renderCollectionStatus(){
  if(financial.length)$('status').innerHTML+='<div class="progress-row"><span>가치분석 재무 성공·캐시 / 전체</span><span>'+financial.filter(r=>['ok','cached'].includes(r.status)).length+' / '+financial.length+'</span></div><div class="progress-row"><span>재무 이전 자료 / 수집 실패</span><span>'+financial.filter(r=>r.status==='retained').length+' / '+financial.filter(r=>r.status==='error').length+'</span></div>';
 }
 function updateFreshness(){
+ if(!$('watchlist').hidden&&!$('following').hidden&&$('following-market').value==='KR'){renderFollowing();return;}
+ if(!$('watchlist').hidden){$('view-eyebrow').textContent='WATCHLIST / US LARGE CAPS';$('import-btn').title='GitHub Actions → Run workflow → market: us로 미국 데이터를 갱신합니다.';}
  if(typeof READING_NOTES!=='undefined'&&!$('readings').hidden){$('data-notice').textContent='내 글 모음 · 대화에서 공유한 게시 글 '+READING_NOTES.items.length+'개 · 직접 등록 글은 이 브라우저 저장 · 원문 주장과 추가 검토를 구분합니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
  if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden)renderFollowing();
  if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
@@ -186,6 +188,7 @@ function selectWatchMode(id, focus = false) {
  }
  $('export-btn').hidden = $('watchlist').hidden || id !== 'watch-list';
  if (id === 'following') renderFollowing();
+ updateFreshness();
 }
 const watchModeTabs = [...document.querySelectorAll('[data-watch-mode]')];
 watchModeTabs.forEach((tab, index) => {

@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "universe": {"limit": 300, "liquidity_days": 20, "refresh_days": 7, "minimum_history": 220, "minimum_coverage": 0.98},
+  "rules": {"fast": 20, "medium": 50, "slow": 200, "slope_days": 20, "breakout_days": 60, "volume_days": 20, "volume_multiple": 1.2, "extension_pct": 10, "exit_low_days": 20, "atr_days": 14, "atr_multiple": 2, "relative_days": 20, "relative_min_pct": 0}
+}

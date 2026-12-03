@@ -28,6 +28,9 @@ function renderValueScenario(){
 function followingTargets(){return data.rows.filter(r=>['대형주','지수 ETF','지수'].includes(r.group));}
 function followingFor(row,asOf){const proxy={'^GSPC':'SPY','^NDX':'QQQ','^DJI':'DIA','^RUT':'IWM'};return followingReading(row,asOf,marketHolidays,data.rows.find(r=>r.symbol===proxy[row.symbol]));}
 function renderFollowing(){
+ const korea=$('following-market').value==='KR';$('korea-screen-tools').hidden=!korea;
+ const control=$('following-scope');if(control.dataset.market!==(korea?'KR':'US')){control.dataset.market=korea?'KR':'US';control.innerHTML=korea?'<option value="all">한국 전체 대상</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option>':'<option value="대형주">관찰 대형주</option><option value="지수 ETF">지수 ETF</option><option value="지수">시장 지수</option><option value="all">미국 전체 대상</option>';followingSymbol=null;}
+ if(korea){renderKoreanFollowing();return;}setPlanUnit('USD');
  const asOf=expectedMarketDay(),health=collectionHealth(data),q=$('following-search').value.toLowerCase().trim(),scope=$('following-scope').value,state=$('following-state').value;
  const all=followingTargets().map(row=>({row,reading:asOf&&!health.invalid&&!health.late?followingFor(row,asOf):{missing:true,state:'분석 보류',reason:'수집 시각과 최근 마감 거래일 확인 필요'}}));
  const filtered=all.filter(x=>(scope==='all'||x.row.group===scope)&&(!q||(x.row.symbol+' '+x.row.name).toLowerCase().includes(q))&&(state==='all'||state==='breakout'&&x.reading.state.startsWith('돌파')||state==='exit'&&x.reading.state==='이탈 점검'||state==='ready'&&!x.reading.missing&&x.reading.checks[0]&&x.reading.checks[1]));
@@ -43,15 +46,19 @@ function renderFollowing(){
  $('position-plan').hidden=!eligible;
  renderPositionPlan();
 }
-function renderPositionPlan(){const r=positionPlan(researchInput('plan-capital'),researchInput('plan-risk'),researchInput('plan-entry'),researchInput('plan-stop'));$('plan-result').innerHTML=r?'<p><strong>입력 조건 기준 '+num(r.shares,0)+'주</strong> · 투입액 '+num(r.cost)+' USD · 계획 손실 '+num(r.plannedRisk)+' USD</p><p>위험 예산 '+num(r.riskBudget)+' USD · 주당 위험 '+num(r.unitRisk)+' USD · 현금 한도 내 정수 수량</p>':'<p>진입가보다 낮은 양의 이탈 기준과 자본, 위험 비율(0% 초과~5%)을 입력하세요.</p>';}
+function renderPositionPlan(){const unit=$('following-market')?.value==='KR'?'KRW':'USD',r=positionPlan(researchInput('plan-capital'),researchInput('plan-risk'),researchInput('plan-entry'),researchInput('plan-stop'));$('plan-result').innerHTML=r?'<p><strong>입력 조건 기준 '+num(r.shares,0)+'주</strong> · 투입액 '+num(r.cost)+' '+unit+' · 계획 손실 '+num(r.plannedRisk)+' '+unit+'</p><p>위험 예산 '+num(r.riskBudget)+' '+unit+' · 주당 위험 '+num(r.unitRisk)+' '+unit+' · 현금 한도 내 정수 수량</p>':'<p>진입가보다 낮은 양의 이탈 기준과 자본, 위험 비율(0% 초과~5%)을 입력하세요.</p>';}
+
 function renderReleaseNotes(){
  const report=data.release_notes,filter=$('release-filter').value,commits=(report?.commits||[]).filter(c=>filter==='all'||c.category===filter);
  $('release-summary').textContent=(report?.status==='ok'?'게시 버전 '+report.sha.slice(0,7):'Git 이력 확인 불가')+' · 빌드 '+localTime(report?.built_at_utc)+' · 최근 최대 20개 커밋 · 배포 버전에 포함된 변경 이력';
  $('release-list').innerHTML=commits.map(c=>'<article class="release-entry"><header><span>'+esc(c.category)+'</span><time>'+esc(localTime(c.date))+'</time></header><h3>'+esc(c.title)+'</h3><a href="https://github.com/mtljm/investment-monitor/commit/'+c.sha+'" target="_blank" rel="noopener noreferrer">커밋 '+c.sha.slice(0,7)+'</a><details><summary>변경 파일 '+c.files.length+'개</summary><ul>'+c.files.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></details></article>').join('')||'<p>표시할 변경 이력이 없습니다.</p>';
 }
 function initResearch(){
+ $('following-market').addEventListener('change',()=>{renderFollowing();updateFreshness();});
+ $('following-limit').addEventListener('change',renderFollowing);
  for(const id of ['following-search','following-scope','following-state'])$(id).addEventListener('input',renderFollowing);
  $('following-cards').addEventListener('click',e=>{const button=e.target.closest('[data-following-symbol]');if(button){followingSymbol=button.dataset.followingSymbol;renderFollowing();focusResearch('following-detail');}});
  for(const id of ['plan-capital','plan-risk','plan-entry','plan-stop'])$(id).addEventListener('input',renderPositionPlan);
  $('release-filter').addEventListener('change',renderReleaseNotes);
 }
+

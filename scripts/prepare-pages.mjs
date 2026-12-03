@@ -1,3 +1,4 @@
+import {publicKoreaScreen} from './korea-public.mjs';
 import {publicValuation} from './valuation-data.mjs';
 import {publicReleaseNotes} from './release-notes.mjs';
 import {marketNumber,marketUtc,marketKst,normalizeDailyBars} from './data-normalization.mjs';
@@ -18,6 +19,7 @@ export function publicData(input){
  return {
   data_format_version:2,collected_at_utc:marketUtc(input.collected_at_utc),collected_at_kst:marketKst(input.collected_at_utc),
   universe_date:input.universe_date,
+  ...(input.korea_screen?{korea_screen:publicKoreaScreen(input.korea_screen)}:{}),
   ...(input.valuation?{valuation:publicValuation(input.valuation)}:{}),
   ...(input.release_notes?{release_notes:publicReleaseNotes(input.release_notes)}:{}),
   ...(input.market_breadth?{market_breadth:publicBreadth(input.market_breadth)}:{}),

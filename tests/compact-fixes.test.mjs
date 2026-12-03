@@ -75,14 +75,14 @@ test('추세추종은 관찰 종목의 탭이며 목록과 CSV를 함께 전환�
  assert.doesNotMatch(html, /id="nav-technical"|id="nav-following"|id="analysis-rows"/);
  assert.match(html, /id="detail-stats"><\/div><details[^>]*id="detail-method"/);
  const nodes = {watchlist: {hidden:false}, 'watch-list': {}, following: {}, 'export-btn': {}};
- let renders = 0;
+ let renders = 0, freshness = 0;
  const tabs = ['watch-list','following'].map(mode => ({
   dataset:{watchMode:mode},
   setAttribute(name,value){this[name] = value;}
  }));
  const code = js.slice(js.indexOf('function selectWatchMode'), js.indexOf('const watchModeTabs'));
  const select = vm.runInNewContext(code + ';selectWatchMode', {
-  $: id => nodes[id], watchModeTabs:tabs, renderFollowing:()=>renders++
+  $: id => nodes[id], watchModeTabs:tabs, renderFollowing:()=>renders++, updateFreshness:()=>freshness++
  });
  select('following');
  assert.equal(nodes['watch-list'].hidden,true);
@@ -92,5 +92,5 @@ test('추세추종은 관찰 종목의 탭이며 목록과 CSV를 함께 전환�
  assert.equal(renders,1);
  select('watch-list');
  assert.equal(nodes.following.hidden,true);
- assert.equal(nodes['export-btn'].hidden,false);
+ assert.equal(nodes['export-btn'].hidden,false);assert.equal(freshness,2);
 });

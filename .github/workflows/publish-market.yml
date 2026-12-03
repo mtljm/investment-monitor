@@ -16,7 +16,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     outputs:
       snapshot_hash: ${{  steps.site.outputs.snapshot_hash  }}
     steps:
@@ -37,6 +37,10 @@ jobs:
         if: inputs.market == 'asia' || inputs.market == 'all'
         timeout-minutes: 3
         run: node scripts/collect-asia.mjs
+      - name: 한국 유동성 및 일봉 추세 스캐너
+        if: inputs.market == 'asia' || inputs.market == 'all'
+        timeout-minutes: 10
+        run: node scripts/korea-screen.mjs
       - name: 선택 시장만 병합하고 나머지는 최신 게시 자료 유지
         id: site
         env:
