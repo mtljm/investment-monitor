@@ -48,7 +48,7 @@ function renderFollowing(){
  $('position-plan').hidden=!eligible;
  renderPositionPlan();
 }
-function renderPositionPlan(){const unit=$('following-market')?.value==='KR'?'KRW':'USD',r=positionPlan(researchInput('plan-capital'),researchInput('plan-risk'),researchInput('plan-entry'),researchInput('plan-stop'));$('plan-result').innerHTML=r?'<p><strong>입력 조건 기준 '+num(r.shares,0)+'주</strong> · 투입액 '+num(r.cost)+' '+unit+' · 계획 손실 '+num(r.plannedRisk)+' '+unit+'</p><p>위험 예산 '+num(r.riskBudget)+' '+unit+' · 주당 위험 '+num(r.unitRisk)+' '+unit+' · 현금 한도 내 정수 수량</p>':'<p>진입가보다 낮은 양의 손절가과 자본, 위험 비율(0% 초과~5%)을 입력하세요.</p>';}
+function renderPositionPlan(){const unit=$('following-market')?.value==='KR'?'KRW':'USD',r=positionPlan(researchInput('plan-capital'),researchInput('plan-risk'),researchInput('plan-entry'),researchInput('plan-stop'));$('plan-result').innerHTML=r?'<p><strong>입력 조건 기준 '+num(r.shares,0)+'주</strong> · 투입액 '+num(r.cost)+' '+unit+' · 계획 손실 '+num(r.plannedRisk)+' '+unit+'</p><p>위험 예산 '+num(r.riskBudget)+' '+unit+' · 주당 위험 '+num(r.unitRisk)+' '+unit+' · 현금 한도 내 정수 수량</p>':'<p>진입가보다 낮은 양의 손절가와 자본, 위험 비율(0% 초과~5%)을 입력하세요.</p>';}
 
 function renderReleaseNotes(){
  const report=data.release_notes,filter=$('release-filter').value,commits=(report?.commits||[]).filter(c=>filter==='all'||c.category===filter);
