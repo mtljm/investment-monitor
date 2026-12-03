@@ -23,6 +23,16 @@ test('SMA20 stays final and unknown values do not count',()=>{
 test('Recovery period switches between the existing daily cross and the three-session recovery flag',()=>{
  const r={missing:false,baseStable:false,checks:[true,true,true,false,false],sma20Cross:false,sma20Recovery:true};assert.equal(model.followingConditionsPass(r,[3],1,3),true);assert.equal(model.followingConditionsPass(r,[3],1,1),false);assert.equal(model.followingRecoveryWindows.KR,3);assert.equal(model.followingRecoveryWindows.US,3);assert.equal(model.followingExtensionCaps.KR,'all');
 });
-test('SMA20 upper cap includes equality and below-MA closes, excludes unknown data only when active',()=>{
- const r={day:'2026-12-02',close:105,fast:100};assert.equal(model.followingExtensionPass(r,'KR',{fast:20},'5'),true);assert.equal(model.followingExtensionPass({...r,close:106},'KR',{fast:20},'5'),false);assert.equal(model.followingExtensionPass({...r,close:90},'KR',{fast:20},'3'),true);assert.equal(model.followingExtensionPass({missing:true},'KR',null,'3'),false);assert.equal(model.followingExtensionPass({missing:true},'KR',null,'all'),true);
+test('SMA20 3% choice includes -2% through +3% for both markets and rejects either excessive gap',()=>{
+ for(const market of ['KR','US']){
+  const r={day:'2026-12-02',close:100,fast:100,sma20:100},pass=close=>model.followingExtensionPass({...r,close},market,{fast:20},'3');
+  for(const close of [98,99,100,102,103])assert.equal(pass(close),true,market+' '+close);
+  for(const close of [80,97.999999,103.000001,110])assert.equal(pass(close),false,market+' '+close);
+  assert.equal(model.followingExtensionPass({missing:true},market,null,'3'),false);
+  assert.equal(model.followingExtensionPass({...r,sma20:null,fast:null},market,{fast:20},'3'),false);
+  assert.equal(model.followingExtensionPass({missing:true},market,null,'all'),true);
+  assert.equal(model.followingExtensionPass({...r,close:105},market,{fast:20},'5'),true);
+  assert.equal(model.followingExtensionPass({...r,close:106},market,{fast:20},'5'),false);
+  assert.equal(model.followingExtensionPass({...r,close:90},market,{fast:20},'5'),true);
+ }
 });

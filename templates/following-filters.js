@@ -53,7 +53,7 @@ function followingCheckList(reading,labels,market){
 }
 
 function followingObservationReading(reading,row,market){return row?principleReading(reading,row,market):reading?.missing?reading:{...reading,state:reading?.stage||'관찰 계산 대기'};}
-function followingExtensionPass(reading,market,rules,cap){if(cap==='all')return true;const d=followingDistance(reading,market,rules);return !!d&&d.value<=Number(cap)+1e-9;}
+function followingExtensionPass(reading,market,rules,cap){if(cap==='all')return true;const d=followingDistance(reading,market,rules);return !!d&&d.value<=Number(cap)+1e-9&&(cap!=='3'||d.value>=-2-1e-9);}
 function followingBaseDetail(reading,unit){
  if(typeof reading.baseStable!=='boolean')return '<p class="research-meta">저점 안정 계산은 데이터 갱신 후 확인됩니다.</p>';
  const money=v=>num(v,unit==='KRW'?0:2)+(unit==='KRW'?'원':' '+esc(unit));
