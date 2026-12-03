@@ -22,3 +22,19 @@ function initFollowingFilters(){
  });
  $('following-condition-reset').addEventListener('click',()=>{followingConditionSelections[$('following-market').value].clear();renderFollowing();});
 }
+
+function followingStateTone(reading){
+ if(reading?.missing)return 'muted';
+ const state=reading?.state||'';
+ return state==='이탈 점검'?'danger':state.includes('주의')?'caution':state==='돌파 확인'?'positive':state==='추세 유지'||state==='돌파 대기'||state==='돌파 · 거래량 대기'?'trend':'neutral';
+}
+function followingStateBadge(reading){return '<span class="following-state tone-'+followingStateTone(reading)+'">'+esc(reading?.state||'분석 보류')+'</span>';}
+function followingCheckSummary(reading,market){
+ const labels=['배열','기울기','돌파','거래량',...(market==='KR'?['상대강도']:[])];
+ if(reading.missing)return '<span class="following-check-summary is-missing">조건 판정 보류</span>';
+ const count=labels.filter((_,i)=>reading.checks?.[i]===true).length;
+ return '<span class="following-check-summary"><span class="following-check-count">조건 '+count+' / '+labels.length+' 충족</span><span class="following-mini-checks">'+labels.map((label,i)=>'<span class="'+(reading.checks?.[i]===true?'met':'waiting')+'">'+(reading.checks?.[i]===true?'✓ ':'− ')+label+'</span>').join('')+'</span></span>';
+}
+function followingCheckList(reading,labels){
+ return '<h3>추세 조건 확인</h3><ul class="research-checks following-check-list">'+labels.map((label,i)=>'<li class="'+(reading.checks[i]===true?'met':'waiting')+'"><b>'+(reading.checks[i]===true?'✓ 충족':'− 대기')+'</b><span>'+esc(label)+'</span></li>').join('')+'</ul>';
+}
