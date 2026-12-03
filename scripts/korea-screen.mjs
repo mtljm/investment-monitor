@@ -41,7 +41,8 @@ export function analyzeKorea(bars,benchmark,r,day){
  const exitLine=Math.max(medium,low20),breached=close<exitLine,extension=(close/fast-1)*100;
  const tr=b.slice(-r.atr_days).map((v,i)=>Math.max(v.high-v.low,Math.abs(v.high-b[b.length-r.atr_days-1+i].close),Math.abs(v.low-b[b.length-r.atr_days-1+i].close))),atr=average(tr);
  const state=breached?'이탈 점검':checks.every(Boolean)?extension>r.extension_pct?'돌파 · 이격 주의':'돌파 확인':checks[0]&&checks[1]&&checks[2]?'돌파 · 추가 확인 대기':checks[0]&&checks[1]?'추세 유지':'추세 형성 대기';
- return {missing:false,day,state,close,checks,high60,low20,fast,medium,slow,relative20,volumeRatio,exitLine,breached,extension,atr,atrLine:Math.max(0,close-r.atr_multiple*atr),riskPct:exitLine<close?(close-exitLine)/close*100:null};
+ const sma20Cross=b.at(-2).close<=sma(20,1)&&close>sma(20);
+ return {missing:false,day,state,close,checks,sma20Cross,high60,low20,fast,medium,slow,relative20,volumeRatio,exitLine,breached,extension,atr,atrLine:Math.max(0,close-r.atr_multiple*atr),riskPct:exitLine<close?(close-exitLine)/close*100:null};
 }
 async function get(url,json=false){const r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('공개 시세 HTTP '+r.status);return json?r.json():r.text();}
 async function listings(){

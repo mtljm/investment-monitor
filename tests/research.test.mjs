@@ -62,3 +62,10 @@ test('가치분석 검색 결과가 없으면 이전 종목 시나리오를 숨�
  vm.runInNewContext(fn+';renderValue();',context);assert.match(nodes['value-detail'].innerHTML,/검색 조건/);assert.equal(nodes['value-scenario'].hidden,true);
 });
 test('Git 이력은 배포 SHA·실제 파일 목록을 적재하고 Git 없는 환경을 구분한다',()=>{const sha='a'.repeat(40),notes=buildReleaseNotes({now:new Date('2026-11-30T09:00:00Z'),run:args=>args[0]==='log'?sha+'\t2026-11-30T08:00:00Z\tAdd valuation\n':'templates/a.js\nscripts/b.mjs\n'});assert.equal(notes.sha,sha);assert.equal(notes.commits[0].files.length,2);assert.equal(notes.commits[0].category,'가치 분석');assert.equal(buildReleaseNotes({run:()=>{throw Error();}}).status,'unavailable');assert.equal(changedMarket(['scripts/valuation-data.mjs']),'us');});
+
+test('US SMA20 cross is separate from the existing state and rejects missing prior SMA20',()=>{
+ const row=stock(),base=model.followingReading(row,'2026-11-27',holidays);assert.equal(base.sma20Cross,false);
+ row.history.at(-2).sma20=row.history.at(-2).close;let r=model.followingReading(row,'2026-11-27',holidays);assert.equal(r.sma20Cross,true);assert.equal(r.state,base.state);assert.deepEqual(r.checks,base.checks);
+ row.history.at(-1).sma20=row.history.at(-1).close;assert.equal(model.followingReading(row,'2026-11-27',holidays).sma20Cross,false);
+ delete row.history.at(-2).sma20;assert.equal(model.followingReading(row,'2026-11-27',holidays).sma20Cross,null);
+});

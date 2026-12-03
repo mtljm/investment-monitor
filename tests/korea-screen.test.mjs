@@ -29,3 +29,13 @@ test('Korean public snapshot is bounded, preserves leading zeros and stays isola
 test('Korean UI freshness uses its own timestamp rather than US collection time',async()=>{
  const source=await readFile(new URL('../templates/korea-following.js',import.meta.url),'utf8');const ready=vm.runInNewContext(source+';koreaScreenReady');const screen={status:'ok',rows:[{}],collected_at_utc:'2026-12-03T08:30:00Z'};assert.ok(ready(screen,Date.parse('2026-12-03T09:00:00Z')));assert.ok(!ready(screen,Date.parse('2026-12-08T09:00:00Z')));assert.ok(!ready(screen,Date.parse('2026-12-03T00:00:00Z')));
 });
+
+test('SMA20 cross requires a new crossing, includes prior equality, excludes current equality and future bars',()=>{
+ const b=series(0),bench=series(0),day=b.at(-1).day;
+ b.at(-2).close=100;b.at(-1).close=102;const crossed=analyzeKorea(b,bench,config.rules,day);assert.equal(crossed.sma20Cross,true);
+ b.push({...b.at(-1),day:'2026-03-01',close:90});assert.equal(analyzeKorea(b,bench,config.rules,day).sma20Cross,true);b.pop();
+ b.at(-2).close=101;assert.equal(analyzeKorea(b,bench,config.rules,day).sma20Cross,true);
+ b.at(-1).close=101;assert.equal(analyzeKorea(b,bench,config.rules,day).sma20Cross,false);
+ b.at(-2).close=102;b.at(-1).close=103;assert.equal(analyzeKorea(b,bench,config.rules,day).sma20Cross,false);
+ assert.equal(crossed.checks.length,5);
+});
