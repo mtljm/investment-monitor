@@ -1,3 +1,4 @@
+import {publicTimeframes} from './trend-public.mjs';
 import {publicKoreaScreen,publicKoreaUpdate} from './korea-public.mjs';
 import {publicValuation} from './valuation-data.mjs';
 import {publicReleaseNotes} from './release-notes.mjs';
@@ -19,6 +20,7 @@ export function publicData(input){
  return {
   data_format_version:2,collected_at_utc:marketUtc(input.collected_at_utc),collected_at_kst:marketKst(input.collected_at_utc),
   universe_date:input.universe_date,
+  ...(input.timeframes?{timeframes:publicTimeframes(input.timeframes)}:{}),
   ...(input.korea_screen_update?{korea_screen_update:publicKoreaUpdate(input.korea_screen_update)}:{}),
   ...(input.korea_screen?{korea_screen:publicKoreaScreen(input.korea_screen)}:{}),
   ...(input.valuation?{valuation:publicValuation(input.valuation)}:{}),

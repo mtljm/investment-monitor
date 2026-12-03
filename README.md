@@ -74,3 +74,5 @@ node scripts/render-dashboard.mjs  # 기존 JSON으로 HTML 재생성
 가치분석·추세추종 화면과 배포 Git 변경 이력: [산식·데이터 범위·검증](docs/value-and-following.md).
 
 내 글 모음은 공유 글을 등록 순서의 카드·상세 화면으로 제공합니다. 게시 글은 `config/reading-notes.json`, 직접 추가 글은 브라우저 저장과 JSON 백업을 사용합니다. 구루·IB 화면 및 13F 예약 갱신은 제거했습니다.
+
+추세추종의 주 판정은 완전 배열 후 수렴·확산 초입, 일봉·1시간·4시간 일치, 가격·거래량과 지지저항, 수익 발생 후 파라볼릭 추적을 사용합니다. [6원칙의 수치 기준·시간봉·추적선](docs/trend-principles.md)을 참고하세요.

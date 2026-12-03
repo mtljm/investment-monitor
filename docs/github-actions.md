@@ -7,7 +7,7 @@
 | [01 시장 · 수동 및 화면 갱신](https://github.com/mtljm/investment-monitor/actions/workflows/daily-pages.yml) | `daily-pages.yml` | Codex가 수동 실행 요청 / 관련 소스 push / Run workflow | 선택 시장 갱신 또는 화면만 배포 |
 | [02 파일 · 미국 20종목 다운로드](https://github.com/mtljm/investment-monitor/actions/workflows/market-monitor.yml) | `market-monitor.yml` | 수동 | HTML·데이터 아티팩트 생성. 사이트 배포 없음 |
 | [03 알림 · Telegram](https://github.com/mtljm/investment-monitor/actions/workflows/daily-telegram.yml) | `daily-telegram.yml` | 수동 | 검증·연결 확인·실제 전송 중 선택 |
-| 99 내부 · 공통 수집 및 배포 | `publish-market.yml` | 다른 워크플로에서 호출 | 검증 → 선택 수집 → 병합 → Pages 게시 → 공개 자료 확인 |
+| 99 내부 · 공통 수집 및 배포 | `publish-market.yml` | 다른 워크플로에서 호출 | 검증 → 선택 일봉·시간봉 수집 → 병합 → Pages 게시 → 공개 자료 확인 |
 
 ## 시장·화면 갱신 선택
 
@@ -52,3 +52,5 @@ GitHub cron을 다시 활성화하려면 먼저 같은 대상의 Codex 예약을
 ## 한국 스캐너 일일·주간 실행
 
 평일 17:30 아시아 갱신은 한국 기존 대상의 일봉만 수집합니다. 토요일 10:30에는 `korea-rebalance`로 전체 목록 재선정을 실행합니다. 한국 실패 시 이전 자료와 원래 시각을 유지하고 아시아 지수 배포는 계속합니다. 전체 워크플로 성공과 별도로 한국 단계와 게시된 `korea_screen_update`를 확인합니다. [설정·실패 처리](korea-screen.md)를 참고하세요.
+
+선택 시장의 실제 1시간·4시간 신호는 별도 단계로 수집합니다. 해당 단계 실패는 일봉 게시를 중단하지 않으며 시간축은 미확인으로 표시합니다. [6원칙·시간봉 정의](trend-principles.md)를 참고하세요.

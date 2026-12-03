@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {trendSignal,parabolicSeries,timeframeAgreement,trailingPosition} from '../scripts/trend-principles.mjs';
+import {hourlyFrames,collectTimeframes} from '../scripts/collect-trend-timeframes.mjs';
+import {publicTrendSignal,publicTimeframes,mergeTimeframes} from '../scripts/trend-public.mjs';
+import {publicData} from '../scripts/prepare-pages.mjs';
+const t=Date.parse('2026-01-01T00:00:00Z')/1000;
+function setup(short=false){
+ const bars=Array.from({length:80},(_,i)=>({time:t+i*86400,close:100,high:101,low:99,volume:100,sma20:104,sma50:100,sma200:96}));
+ for(const [i,width] of [[76,4.8],[77,4.5],[78,4.2]])Object.assign(bars[i],{sma20:100+width/2,sma50:100,sma200:100-width/2});
+ Object.assign(bars[79],{close:104,high:105,low:103,volume:130,sma20:103,sma50:101,sma200:98});
+ return short?bars.map(b=>({...b,close:200-b.close,high:200-b.low,low:200-b.high,sma20:200-b.sma20,sma50:200-b.sma50,sma200:200-b.sma200})):bars;
+}
+test('An aligned compression then early expansion needs price, volume and room, in both directions',()=>{
+ for(const short of [false,true]){const s=trendSignal(setup(short));assert.equal(s.entry,true);assert.equal(s.direction,short?'short':'long');assert.equal(s.expansionAge,1);assert.equal(s.volumeStrong,true);assert.equal(s.levelClear,true);}
+ const extended=setup();for(let i=0;i<2;i++){extended.push({...extended.at(-1),time:extended.at(-1).time+86400,close:106+2*i,high:107+2*i,low:105+2*i,sma20:104+2*i,sma200:97-i});assert.equal(trendSignal(extended).entry,true);assert.equal(trendSignal(extended).expansionAge,i+2);}
+ const a=setup();a.at(-1).sma50=104;assert.equal(trendSignal(a).alignment,'mixed');assert.equal(trendSignal(a).entry,false);
+ a.at(-1).sma50=a.at(-1).sma20;assert.equal(trendSignal(a).entry,false);
+});
+test('A strong breakout without the ordered compression sequence is not an entry',()=>{
+ for(const mutate of [b=>b[75].sma50=110,b=>b[77].sma20=104,b=>b[78].sma200=null,b=>b.at(-1).volume=119,b=>b.at(-1).volume=null,b=>{b.at(-1).close=100.5;b.at(-1).low=100;},b=>b[70].high=104.5]){
+  const b=setup();mutate(b);assert.equal(trendSignal(b).entry,false);
+ }
+ const flat=setup();for(let i=75;i<79;i++)Object.assign(flat[i],{sma20:102.1,sma50:100,sma200:97.9});assert.equal(trendSignal(flat).entry,false);
+ const b=setup();for(let i=0;i<3;i++)b.push({...b.at(-1),time:b.at(-1).time+86400,close:105+i,high:106+i,low:104+i,sma20:104+i,sma200:97-i});assert.equal(trendSignal(b).entry,false);
+});
+test('Invalid prices and shuffled or duplicate timestamps cannot yield a signal',()=>{
+ for(const mutate of [b=>b.at(-1).high=1,b=>b.at(-1).time=b.at(-2).time,b=>b.reverse()]){const b=setup();mutate(b);assert.equal(trendSignal(b).status,'unknown');}
+ assert.equal(trendSignal([]).entry,false);
+});
+test('Agreement counts actual directional entries, never missing data, mixed arrays or opposite signals',()=>{
+ const long=trendSignal(setup()),short=trendSignal(setup(true));
+ assert.equal(timeframeAgreement(long,long,long).matches,3);assert.equal(timeframeAgreement(long,long,null).matches,2);
+ assert.equal(timeframeAgreement(long,null,null).known,1);assert.equal(timeframeAgreement(long,short,long).entry,false);
+ assert.equal(timeframeAgreement({...long,entry:false,alignment:'mixed'},long,long).matches,0);
+});
+test('Parabolic SAR clamps against the two prior lows and reverses without future bars',()=>{
+ const b=[[10,8,9],[12,9,11],[13,10,12],[14,11,13],[11,7,8]].map(([high,low,close],i)=>({time:t+i*86400,high,low,close}));
+ const p=parabolicSeries(b);assert.equal(p[2].sar,8);assert.ok(Math.abs(p[3].sar-8.2)<1e-9);assert.equal(p[4].sarSide,'short');assert.equal(p[4].sar,14);
+ assert.deepEqual(parabolicSeries(b.slice(0,4)),p.slice(0,4));
+});
+const trail=(closes,stops)=>closes.map((close,i)=>({time:t+i*86400,close,high:close+.5,low:close-.5,sar:stops[i],sarSide:'long'}));
+test('PSAR activates only after profit, ratchets without loosening and applies the old stop first',()=>{
+ const b=trail([100,99,102,104,103],[95,95,98,97,99]);const day='2026-01-01';
+ assert.equal(trailingPosition(b.slice(0,2),100,day).status,'waiting');
+ const r=trailingPosition(b,100,day);assert.equal(r.activatedAt,b[2].time);assert.deepEqual(r.points.map(p=>p.stop),[98,98,99]);
+ const hit=[...b,{time:t+5*86400,close:105,low:98,high:106,sar:104,sarSide:'long'}];assert.equal(trailingPosition(hit,100,day).status,'exited');assert.equal(trailingPosition(hit,100,day).stop,99);
+ assert.equal(trailingPosition(b,100,'2025-12-01').status,'unknown');assert.equal(trailingPosition(b,100,day,'long',101).status,'unknown');
+ const short=b.map(v=>({...v,close:200-v.close,high:200-v.low,low:200-v.high,sar:200-v.sar,sarSide:'short'}));assert.deepEqual(trailingPosition(short,100,day,'short').points.map(p=>p.stop),[102,102,101]);
+});
+function payload(){const start=Date.parse('2026-12-03T14:30:00Z')/1000;return {chart:{result:[{meta:{symbol:'A',dataGranularity:'1h',exchangeTimezoneName:'America/New_York',tradingPeriods:[[{start,end:start+23400}]]},timestamp:Array.from({length:7},(_,i)=>start+i*3600),indicators:{quote:[{close:[100,101,102,103,104,105,106],high:[101,102,103,104,105,106,107],low:[99,100,101,102,103,104,105],volume:[10,10,10,10,10,10,5]}]}}]}};}
+test('Four-hour candles are four actual consecutive regular hours, never overnight or partial session bars',()=>{
+ const p=payload(),f=hourlyFrames(p,'A','2026-12-03',Date.parse('2026-12-03T22:00:00Z'));assert.equal(f.hourly.length,7);assert.equal(f.fourHour.length,1);assert.equal(f.fourHour[0].close,103);assert.equal(f.fourHour[0].volume,40);
+ assert.equal(hourlyFrames(p,'A','2026-12-03',Date.parse('2026-12-03T17:29:59Z')).fourHour.length,0);
+ assert.equal(hourlyFrames(p,'A','2026-12-02',Date.parse('2026-12-03T22:00:00Z')).hourly.length,0);
+ const gap=payload();gap.chart.result[0].indicators.quote[0].close[1]=null;const out=hourlyFrames(gap,'A','2026-12-03',Date.parse('2026-12-03T22:00:00Z'));assert.equal(out.fourHour.length,0);assert.equal(out.hourlyComplete,false);
+ assert.throws(()=>hourlyFrames(p,'B','2026-12-03'));delete p.chart.result[0].meta.tradingPeriods;assert.throws(()=>hourlyFrames(p,'A','2026-12-03'));
+});
+test('An intraday fetch failure stays unknown and cannot break the daily report',async()=>{
+ const r=await collectTimeframes([{key:'KR:005930',providerSymbol:'005930.KS',day:'2026-12-03'}],{get:async()=>{throw Error('HTTP 429');}});
+ assert.equal(r.rows[0].hourly.status,'unknown');assert.equal(r.rows[0].fourHour.entry,false);
+});
+const report=(key)=>({version:1,rows:[{key,day:'2026-12-03',collected_at_utc:'2026-12-03T12:00:00Z',hourly:trendSignal(setup()),fourHour:trendSignal(setup())}]});
+test('Publication keeps markets isolated and strips unknown nested fields and contradictory entries',()=>{
+ const us=report('US:A'),kr=report('KR:005930');assert.equal(mergeTimeframes(kr,us,'us').rows.length,2);assert.equal(mergeTimeframes(kr,null,'us').rows.length,1);assert.equal(mergeTimeframes(us,null,'us').rows.length,0);
+ assert.throws(()=>mergeTimeframes(kr,kr,'us'));const dirty=report('US:A');dirty.rows[0].hourly.secret='SECRET';assert.ok(!JSON.stringify(publicTimeframes(dirty)).includes('SECRET'));
+ assert.equal(publicTrendSignal({...trendSignal(setup()),alignment:'mixed'}).entry,false);assert.equal(publicData({rows:[],timeframes:us}).timeframes.rows[0].key,'US:A');
+});
+test('The UI rejects same-day timeframes collected before the matching daily snapshot',async()=>{
+ const source=await readFile(new URL('../templates/following-principles.js',import.meta.url),'utf8'),reading={missing:false,day:'2026-12-03',entryPrinciples:trendSignal(setup())},row={symbol:'005930'},sample=report('KR:005930').rows[0];
+ const data={korea_screen:{collected_at_utc:'2026-12-03T12:01:00Z'},timeframes:{rows:[sample]}};
+ const model=vm.runInNewContext(source+';principleReading',{data,timeframeAgreement,Date});assert.equal(model(reading,row,'KR').agreement.known,1);
+ sample.collected_at_utc='2026-12-03T12:02:00Z';assert.equal(model(reading,row,'KR').agreement.matches,3);sample.day='2026-12-02';assert.equal(model(reading,row,'KR').agreement.matches,1);
+});

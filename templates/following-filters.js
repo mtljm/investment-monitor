@@ -36,6 +36,7 @@ function initFollowingFilters(){
 
 function followingStateTone(reading){
  if(reading?.missing)return 'muted';
+ if(reading?.entryPrinciples)return reading.agreement?.entry?'positive':reading.entryPrinciples.alignment==='mixed'||reading.agreement?.conflict?'caution':'neutral';
  const state=reading?.stage||'관찰 계산 대기';
  return state==='이탈 점검'?'danger':state.includes('주의')?'caution':state.includes('20일선 회복')?'positive':state.includes('저점 안정')||state==='20일선 위 유지'?'trend':'neutral';
 }
@@ -51,7 +52,7 @@ function followingCheckList(reading,labels,market){
  return '<h3>추세 조건 확인</h3><ul class="research-checks following-check-list">'+labels.map((label,i)=>'<li class="'+(values[i]===true?'met':'waiting')+'"><b>'+(values[i]===true?'✓ 충족':values[i]===null?'? 미확인':'− 대기')+'</b><span>'+esc(label)+'</span></li>').join('')+'</ul>';
 }
 
-function followingObservationReading(reading){return reading?.missing?reading:{...reading,state:reading?.stage||'관찰 계산 대기'};}
+function followingObservationReading(reading,row,market){return row?principleReading(reading,row,market):reading?.missing?reading:{...reading,state:reading?.stage||'관찰 계산 대기'};}
 function followingExtensionPass(reading,market,rules,cap){if(cap==='all')return true;const d=followingDistance(reading,market,rules);return !!d&&d.value<=Number(cap)+1e-9;}
 function followingBaseDetail(reading,unit){
  if(typeof reading.baseStable!=='boolean')return '<p class="research-meta">저점 안정 계산은 데이터 갱신 후 확인됩니다.</p>';

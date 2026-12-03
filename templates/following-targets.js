@@ -59,5 +59,5 @@ function followingAlignmentDisplay(reading,market,rules,detail=false){
  const plan=followingMaPlan(reading,market,rules),levels=plan?[...plan.levels].sort((a,b)=>a.period-b.period):[];
  const order=levels.map(v=>'SMA'+v.period).join(value==='regular'?' > ':value==='inverse'?' < ':' · ');
  const badge='<span class="following-alignment is-'+value+'">'+label+'</span>';
- return detail?'<section class="following-alignment-detail"><h3>이평선 배열</h3>'+badge+'<p>'+esc(order||'동일 기준일의 이평선 값 확인 필요')+(value==='mixed'?' · 순서가 섞였거나 같은 값 포함':'')+'</p><p class="research-meta">완료 일봉의 단기·중기·장기 이평선 위치를 비교합니다. 배열은 조건 충족 개수에 포함하지 않고 별도로 조회합니다.</p></section>':badge;
+ return detail?'<section class="following-alignment-detail"><h3>이평선 배열</h3>'+badge+'<p>'+esc(order||'동일 기준일의 이평선 값 확인 필요')+(value==='mixed'?' · 순서가 섞였거나 같은 값 포함':'')+'</p><p class="research-meta">완료 일봉의 단기·중기·장기 이평선 위치를 비교합니다. 6원칙 판정은 SMA20·50·200의 완전 정배열 또는 역배열을 필수로 확인하고, 혼조나 같은 값이 있으면 진입을 보류합니다. 보조 체크 개수와는 별개입니다.</p></section>':badge;
 }

@@ -1,3 +1,4 @@
+import {mergeTimeframes} from './trend-public.mjs';
 import {applyKoreaCollection} from './korea-update.mjs';
 import {collectValuation} from './valuation-data.mjs';
 import {buildReleaseNotes} from './release-notes.mjs';
@@ -20,7 +21,7 @@ export function mergeMarketSnapshots(market,published,{us,asia,gurus}={}){
  checkFresh(us,published.data,'미국');
  if(market==='all'){checkFresh(asia,published.data.asia,'아시아');assertCompleteAsia(asia);}
  const context=dashboardContext(us,published.history);
- return {data:{...context.data,...(published.data.korea_screen?{korea_screen:published.data.korea_screen}:{}),market_breadth:mergeBreadth(published.data.market_breadth,us.market_breadth),etf_watch:mergeEtfWatch(published.data.etf_watch,us.etf_watch),asia:market==='all'?asia:published.data.asia,...(gurus?{gurus:mergeGurus(published.data.gurus,gurus)}:published.data.gurus?{gurus:published.data.gurus}:{})},history:context.history};
+ return {data:{...context.data,...(published.data.timeframes?{timeframes:published.data.timeframes}:{}),...(published.data.korea_screen?{korea_screen:published.data.korea_screen}:{}),market_breadth:mergeBreadth(published.data.market_breadth,us.market_breadth),etf_watch:mergeEtfWatch(published.data.etf_watch,us.etf_watch),asia:market==='all'?asia:published.data.asia,...(gurus?{gurus:mergeGurus(published.data.gurus,gurus)}:published.data.gurus?{gurus:published.data.gurus}:{})},history:context.history};
 }
 export async function main(){
  const market=process.env.PUBLISH_MARKET;
@@ -42,6 +43,7 @@ export async function main(){
   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,'\n한국 스캐너: '+message+'\n');
  }
  if(['us','all'].includes(market)||(!result.data.valuation&&market!=='korea-rebalance'))result.data.valuation=await collectValuation(result.data.rows,published.data.valuation);
+ if(market!=='reuse'){let incoming;if(process.env.TIMEFRAME_COLLECTION_OUTCOME==='success'){try{incoming=JSON.parse(await readFile(resolve(root,'reports/timeframes-latest.json'),'utf8'));}catch{}}result.data.timeframes=mergeTimeframes(published.data.timeframes,incoming,market);}
  result.data.release_notes=buildReleaseNotes({cwd:root});
  await writePublicSite(await readDashboardTemplate(),result.data,result.history);
  const snapshot=await readFile(resolve(root,'public-site/latest.json'));

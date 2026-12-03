@@ -1,3 +1,4 @@
+import {trendSignal,trendBars,parabolicSeries} from './trend-principles.mjs';
 import {baseFormation,sma20Observation,observationStage} from './base-observation.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';import {resolve} from 'node:path';
@@ -29,7 +30,7 @@ export function eligibleKoreaStock(row,market){
 }
 const average=values=>values.reduce((s,v)=>s+v,0)/values.length;
 export function liquidityEstimate(bars,n,day){const b=bars.filter(b=>b.day<=day).slice(-n);return b.length===n&&b.at(-1).day===day?average(b.map(b=>b.close*b.volume)):null;}
-export function analyzeKorea(bars,benchmark,r,day){
+export function analyzeKorea(bars,benchmark,r,day,withPrinciples=true){
  const missing=reason=>({missing:true,state:'분석 보류',reason});const b=bars.filter(b=>b.day<=day),bench=benchmark.filter(b=>b.day<=day);const n=Math.max(65,r.slow+r.slope_days,r.breakout_days+1,r.volume_days+1,r.exit_low_days+1,r.atr_days+1,r.relative_days+1);
  if(b.length<n||b.at(-1)?.day!==day||bench.at(-1)?.day!==day)return missing('최근 한국 기준일·이력 부족');
  const days=new Set(b.map(b=>b.day));if(bench.slice(-65).some(b=>!days.has(b.day)))return missing('기준지수 거래일 대비 일봉 누락');
@@ -44,7 +45,8 @@ export function analyzeKorea(bars,benchmark,r,day){
  const tr=b.slice(-r.atr_days).map((v,i)=>Math.max(v.high-v.low,Math.abs(v.high-b[b.length-r.atr_days-1+i].close),Math.abs(v.low-b[b.length-r.atr_days-1+i].close))),atr=average(tr);
  const state=breached?'이탈 점검':checks.slice(2).every(Boolean)?extension>r.extension_pct?'돌파 · 이격 주의':'돌파 확인':checks[2]?'돌파 · 추가 확인 대기':fast>medium&&medium>slow?'추세 유지':'추세 형성 대기';
  const observation={...baseFormation(b),...sma20Observation(b.slice(-4).map((v,i)=>({...v,sma20:sma(20,3-i)})))};observation.stage=observationStage(observation);
- return {missing:false,day,state,close,checks,sma20:sma(20),...observation,high60,low20,fast,medium,slow,relative20,volumeRatio,exitLine,breached,extension,atr,atrLine:Math.max(0,close-r.atr_multiple*atr),riskPct:exitLine<close?(close-exitLine)/close*100:null};
+ const principleBars=withPrinciples?trendBars(b):[];
+ return {...(withPrinciples?{entryPrinciples:trendSignal(principleBars),trendTrail:parabolicSeries(principleBars).slice(-30)}:{}),missing:false,day,state,close,checks,sma20:sma(20),...observation,high60,low20,fast,medium,slow,relative20,volumeRatio,exitLine,breached,extension,atr,atrLine:Math.max(0,close-r.atr_multiple*atr),riskPct:exitLine<close?(close-exitLine)/close*100:null};
 }
 async function get(url,json=false){const r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('공개 시세 HTTP '+r.status);return json?r.json():r.text();}
 async function listings(){
@@ -85,7 +87,7 @@ export async function collectKorea(config,previous,mode='daily'){
  const eligible=items.map(item=>({item,history:collected.get(item.symbol)})).filter(x=>x.history?.length>=Math.max(c.universe.minimum_history,c.rules.slow+c.rules.slope_days)&&x.history.at(-1).day===day).map(x=>({...x,liquidity:liquidityEstimate(x.history,c.universe.liquidity_days,day)})).filter(x=>Number.isFinite(x.liquidity)&&x.liquidity>0).sort((a,b)=>b.liquidity-a.liquidity||a.item.symbol.localeCompare(b.item.symbol));
  const selected=rebuild?eligible.slice(0,c.universe.limit):eligible;
  if(selected.length<c.universe.limit*.95)throw Error('한국 유효 대상 부족: '+selected.length);
- const rows=selected.map(({item,history,liquidity},i)=>({...item,unit:'KRW',status:'ok',liquidity_rank:i+1,liquidity_estimate_krw:liquidity,reading:analyzeKorea(history,benchmarks[item.market],c.rules,day),recent:history.slice(-10).map(b=>({day:b.day,...analyzeKorea(history,benchmarks[item.market],c.rules,b.day)}))}));
+ const rows=selected.map(({item,history,liquidity},i)=>({...item,unit:'KRW',status:'ok',liquidity_rank:i+1,liquidity_estimate_krw:liquidity,reading:analyzeKorea(history,benchmarks[item.market],c.rules,day),recent:history.slice(-10).map(b=>({day:b.day,...analyzeKorea(history,benchmarks[item.market],c.rules,b.day,false)}))}));
  return {version:1,status:'ok',collected_at_utc:new Date().toISOString(),day,universe_at_utc:rebuild?new Date().toISOString():previous.universe_at_utc,config:c,listed_eligible:rebuild?list.length:previous.listed_eligible,scanned:items.length,request_errors:errors,liquidity_estimate:true,rows};
 }
 export async function main(){const config=JSON.parse(await readFile(resolve(root,'config/korea-screen.json'),'utf8'));const {readPublishedSnapshot}=await import('./reuse-pages.mjs');const previous=(await readPublishedSnapshot(process.env.PAGES_BASE_URL||'https://mtljm.github.io/investment-monitor/')).data.korea_screen;

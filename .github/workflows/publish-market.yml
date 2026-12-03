@@ -16,7 +16,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       snapshot_hash: ${{  steps.site.outputs.snapshot_hash  }}
     steps:
@@ -45,10 +45,21 @@ jobs:
         env:
           KOREA_SCAN_MODE: ${{ inputs.market == 'korea-rebalance' && 'rebalance' || 'daily' }}
         run: node scripts/korea-screen.mjs
+      - name: 실제 1시간·4시간 신호 수집
+        id: timeframes
+        if: inputs.market != 'reuse'
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          PUBLISH_MARKET: ${{ inputs.market }}
+          KOREA_COLLECTION_OUTCOME: ${{ steps.korea.outcome }}
+          PAGES_BASE_URL: https://mtljm.github.io/investment-monitor/
+        run: node scripts/collect-trend-timeframes.mjs
       - name: 선택 시장만 병합하고 나머지는 최신 게시 자료 유지
         id: site
         env:
           KOREA_COLLECTION_OUTCOME: ${{ steps.korea.outcome }}
+          TIMEFRAME_COLLECTION_OUTCOME: ${{ steps.timeframes.outcome }}
           PUBLISH_MARKET: ${{  inputs.market  }}
           PAGES_BASE_URL: https://mtljm.github.io/investment-monitor/
         run: node scripts/build-market-site.mjs
