@@ -4,7 +4,7 @@ function koreaScreenReady(screen,now=Date.now()){
 }
 function setPlanUnit(unit){
  const box=$('position-plan');if(box.dataset.currency===unit)return;box.dataset.currency=unit;
- for(const [id,title] of [['plan-capital','자본'],['plan-entry','가정 진입가'],['plan-stop','가정 이탈 기준']])$(id).parentElement.firstChild.textContent=title+' ('+unit+')';
+ for(const [id,title] of [['plan-capital','자본'],['plan-entry','가정 진입가'],['plan-stop','가정 손절가']])$(id).parentElement.firstChild.textContent=title+' ('+unit+')';
  $('plan-capital').value=unit==='KRW'?'10000000':'10000';box.querySelector('p').textContent=unit+' 종목의 위험 예산과 가정 수량입니다. 자본·진입·이탈 기준을 직접 입력하며 주문과 연결되지 않습니다.';plannedSymbol=null;
 }
 function renderKoreanFollowing(){
@@ -27,5 +27,5 @@ function renderKoreanFollowing(){
  const labels=r?followingConditionDefinitions('KR',r,followingRecoveryWindows.KR):[];
  $('following-detail').innerHTML='<header class="research-detail-head"><div><h2>'+esc(selected.name)+' · '+esc(selected.symbol)+'</h2><p class="following-detail-status">'+followingStateBadge(v)+'<span>'+esc(screen.day)+' · KRW</span></p></div><a class="btn" href="https://m.stock.naver.com/domestic/stock/'+encodeURIComponent(selected.symbol)+'/total" target="_blank" rel="noopener noreferrer">가격 차트 ↗</a></header>'+(v.missing?'<p>'+esc(v.reason)+'</p>':principleDetail(v,'KRW')+followingAlignmentDisplay(v,'KR',r,true)+followingMaDetail(v,'KR',r,'KRW')+followingCheckList(v,labels,'KR')+followingBaseDetail(v,'KRW')+'<dl class="research-metrics">'+researchMetric('기준 종가',num(v.close,0)+'원')+researchMetric('이탈 관찰선',num(v.exitLine,0)+'원','SMA'+r.medium+'와 직전 '+r.exit_low_days+'일 저가 중 높은 값')+researchMetric('거래량 / 평균',num(v.volumeRatio)+'×')+researchMetric('지수 대비 '+r.relative_days+'일',num(v.relative20)+'%p',selected.market+' 가격지수 대비')+researchMetric('ATR'+r.atr_days,num(v.atr),'단순 TR 평균 · '+r.atr_multiple+'ATR 참고선 '+num(v.atrLine)+'원')+researchMetric('관찰선까지 거리',(Number.isFinite(v.riskPct)?num(v.riskPct)+'%':'—'))+'</dl><h3>최근 완료 10거래일 보조 관찰 이력</h3><p class="research-meta">왼쪽부터 과거 → 최근 · 상태 변화로 추세를 확인합니다.</p><div class="following-history">'+(selected.recent||[]).map(h=>'<div class="tone-'+followingStateTone(h)+'"><time>'+esc(h.day)+'</time><strong>'+esc(h.stage||'관찰 계산 대기')+'</strong></div>').join('')+'</div>');
  preparePrincipleTrail(v,selected,'KR');
- const eligible=!v.missing&&v.agreement?.entry&&v.entryPrinciples?.direction==='long'&&v.exitLine<v.close;if(plannedSymbol!==selected.symbol){$('plan-entry').value=eligible?v.close:'';$('plan-stop').value=eligible?v.exitLine:'';plannedSymbol=selected.symbol;}$('position-plan').hidden=!eligible;renderPositionPlan();
+ const eligible=!v.missing&&v.agreement?.entry&&v.entryPrinciples?.direction==='long'&&v.entryPrinciples?.stopLine<v.close;if(plannedSymbol!==selected.symbol){$('plan-entry').value=eligible?v.close:'';$('plan-stop').value=eligible?v.entryPrinciples.stopLine.toFixed(2):'';plannedSymbol=selected.symbol;}$('position-plan').hidden=!eligible;renderPositionPlan();
 }

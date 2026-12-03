@@ -1,5 +1,13 @@
 // Shared by collection and the browser. Numeric thresholds are explicit working assumptions.
-export const trendRules={fast:20,medium:50,slow:200,compressionPct:5,compressionBars:3,expansionBars:3,expansionGrowthPct:0.2,priceMovePct:1,volumeMultiple:1.2,levelBufferPct:1,minRewardRisk:1.5,levelLookback:60};
+export const trendSignalVersion=2;
+export const trendRules={fast:20,medium:50,slow:200,compressionPct:5,compressionBars:3,expansionBars:3,expansionGrowthPct:0.2,priceMovePct:1,volumeMultiple:1.2,levelBufferPct:1,minRewardRisk:1.5,levelLookback:60,exitLookback:20,stopBufferPct:2};
+export function trendRiskPlan(close,medium,priorLow,priorHigh,direction,bufferPct=2){
+ const empty={trendExitLine:null,stopLine:null,risk:null,trendIntact:null,stopBufferPct:bufferPct};
+ if(!['long','short'].includes(direction)||![close,medium,priorLow,priorHigh,bufferPct].every(Number.isFinite)||[close,medium,priorLow,priorHigh].some(v=>v<=0)||priorLow>priorHigh||bufferPct<=0||bufferPct>=100)return empty;
+ const long=direction==='long',trendExitLine=long?Math.max(medium,priorLow):Math.min(medium,priorHigh),stopLine=trendExitLine*(1+(long?-bufferPct:bufferPct)/100);
+ const distance=long?close-stopLine:stopLine-close;
+ return {trendExitLine,stopLine,risk:distance>0?distance:null,trendIntact:long?close>=trendExitLine:close<=trendExitLine,stopBufferPct:bufferPct};
+}
 export function trendBars(input,rules=trendRules){
  const sums=[0];return input.map((b,i)=>{sums.push(sums.at(-1)+b.close);const out={...b};for(const p of [rules.fast,rules.medium,rules.slow]){const key='sma'+p;if(!Number.isFinite(out[key]))out[key]=i+1>=p?(sums[i+1]-sums[i+1-p])/p:null;}return out;});
 }
@@ -16,7 +24,7 @@ export function parabolicSeries(bars,step=.02,max=.2){
  }return out;
 }
 export function trendSignal(input,rules=trendRules){
- const unknown=reason=>({version:1,status:'unknown',alignment:'unknown',direction:'none',entry:false,reason});
+ const unknown=reason=>({version:trendSignalVersion,status:'unknown',alignment:'unknown',direction:'none',entry:false,reason});
  if(!Array.isArray(input)||input.length<rules.levelLookback+1)return unknown('완료 봉·지지저항 이력 부족');
  if(input.some((b,i)=>!Number.isFinite(b.time)||i>0&&b.time<=input[i-1].time||![b.close,b.high,b.low].every(Number.isFinite)||b.close<=0||b.low<=0||b.high<b.close||b.low>b.close))return unknown('봉 순서·가격 자료 오류');
  const bars=trendBars(input,rules),last=bars.at(-1),keys=[rules.fast,rules.medium,rules.slow].map(p=>'sma'+p);
@@ -39,17 +47,18 @@ export function trendSignal(input,rules=trendRules){
  const prior=bars.slice(-rules.levelLookback-1,-1),levels=[Math.min(...prior.map(b=>b.low)),Math.max(...prior.map(b=>b.high)),...keys.map(k=>last[k])];
  const support=Math.max(...levels.filter(x=>x<last.close)),resistance=Math.min(...levels.filter(x=>x>last.close));
  const s=Number.isFinite(support)?support:null,r=Number.isFinite(resistance)?resistance:null;
- const obstacle=sign>0?r:s,risk=sign>0?s===null?null:last.close-s:r===null?null:r-last.close,reward=obstacle===null?null:Math.abs(obstacle-last.close),rewardRisk=risk>0&&reward!==null?reward/risk:null;
- const levelClear=!!sign&&!levels.some(x=>Math.abs(x-last.close)/last.close*100<1e-9)&&(obstacle===null||reward/last.close*100>=rules.levelBufferPct)&&(rewardRisk===null||rewardRisk>=rules.minRewardRisk);
+ const exitBars=bars.slice(-rules.exitLookback-1,-1),riskPlan=trendRiskPlan(last.close,last[keys[1]],Math.min(...exitBars.map(b=>b.low)),Math.max(...exitBars.map(b=>b.high)),direction,rules.stopBufferPct);
+ const obstacle=sign>0?r:s,reward=sign&&obstacle!==null?Math.abs(obstacle-last.close):null,rewardRisk=riskPlan.risk>0&&reward!==null?reward/riskPlan.risk:null;
+ const levelClear=!!sign&&riskPlan.trendIntact===true&&riskPlan.risk>0&&!levels.some(x=>Math.abs(x-last.close)/last.close*100<1e-9)&&(obstacle===null||reward/last.close*100>=rules.levelBufferPct)&&(rewardRisk===null||rewardRisk>=rules.minRewardRisk-1e-9);
  const entry=!!sign&&expansionAge!==null&&priceStrong&&volumeStrong===true&&levelClear;
  const reason=direction==='none'?'혼조 배열 · 진입 보류':expansionAge===null?'수렴 후 확산 초입 대기':!priceStrong?'강한 방향성 가격 대기':volumeStrong!==true?volumeStrong===null?'거래량 미확인':'거래량 확인 대기':!levelClear?'지지저항 여유 부족 · 진입 보류':sign>0?'상승 진입 후보':'하락 방향 후보';
- return {version:1,status:'ok',alignment,direction,entry,reason,asOf:last.time,spreadPct,expansionAge,priceStrong,volumeStrong,volumeRatio,changePct,support:s,resistance:r,rewardRisk,levelClear};
+ return {version:trendSignalVersion,status:'ok',alignment,direction,entry,reason,asOf:last.time,spreadPct,expansionAge,priceStrong,volumeStrong,volumeRatio,changePct,support:s,resistance:r,...riskPlan,reward,rewardRisk,levelClear};
 }
 export function timeframeAgreement(daily,hourly,fourHour){
- const signals=[daily,hourly,fourHour],known=signals.filter(s=>s?.status==='ok').length;
- const matches=daily?.entry?signals.filter(s=>s?.status==='ok'&&s.entry&&s.direction===daily.direction).length:0;
- const conflict=!!daily?.entry&&signals.slice(1).some(s=>s?.status==='ok'&&s.entry&&s.direction!==daily.direction);
- return {matches,known,conflict,entry:!!daily?.entry&&!conflict,label:conflict?'시간봉 방향 충돌 · 진입 보류':!daily?.entry?daily?.reason||'판정 자료 미확인':matches===3?'3개 시간축 일치 · 강한 후보':matches===2?'2개 시간축 일치 · 강화 후보':'일봉 후보 · 시간봉 '+(known<3?'미확인':'확인 대기')};
+ const current=s=>s?.version===trendSignalVersion&&s.status==='ok',signals=[daily,hourly,fourHour],known=signals.filter(current).length,base=current(daily)?daily:null;
+ const matches=base?.entry?signals.filter(s=>current(s)&&s.entry&&s.direction===base.direction).length:0;
+ const conflict=!!base?.entry&&signals.slice(1).some(s=>current(s)&&s.entry&&s.direction!==base.direction);
+ return {matches,known,conflict,entry:!!base?.entry&&!conflict,label:!base?daily?.version===trendSignalVersion?daily.reason||'판정 자료 미확인':'손절 기준 갱신 대기':conflict?'시간봉 방향 충돌 · 진입 보류':!base.entry?base.reason:matches===3?'3개 시간축 일치 · 강한 후보':matches===2?'2개 시간축 일치 · 강화 후보':'일봉 후보 · 시간봉 '+(known<3?'미확인':'확인 대기')};
 }
 export function trailingPosition(series,entry,entryDay,side='long',initialStop=null){
  if(!['long','short'].includes(side)||!Number.isFinite(entry)||entry<=0||!/^\d{4}-\d{2}-\d{2}$/.test(entryDay||'')||!Array.isArray(series)||!series.length)return {status:'unknown',reason:'진입가·진입일·방향을 입력하세요.'};

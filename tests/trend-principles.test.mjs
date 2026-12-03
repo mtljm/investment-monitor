@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-import {trendSignal,parabolicSeries,timeframeAgreement,trailingPosition} from '../scripts/trend-principles.mjs';
+import {trendSignal,trendRiskPlan,trendSignalVersion,parabolicSeries,timeframeAgreement,trailingPosition} from '../scripts/trend-principles.mjs';
 import {hourlyFrames,collectTimeframes} from '../scripts/collect-trend-timeframes.mjs';
 import {publicTrendSignal,publicTimeframes,mergeTimeframes} from '../scripts/trend-public.mjs';
 import {publicData} from '../scripts/prepare-pages.mjs';
@@ -84,4 +84,37 @@ test('The UI rejects same-day timeframes collected before the matching daily sna
 test('A verified late opening reanchors four-hour candles without inventing the missing first hour',()=>{
  const p=payload(),c=p.chart.result[0],start=Date.parse('2026-11-19T00:00:00Z')/1000;c.meta.symbol='005930.KS';c.meta.exchangeTimezoneName='Asia/Seoul';c.meta.tradingPeriods=[[{start,end:start+21600}]];c.timestamp=Array.from({length:6},(_,i)=>start+i*3600);for(const key of ['close','high','low','volume'])c.indicators.quote[0][key]=c.indicators.quote[0][key].slice(0,6);for(const key of ['close','high','low','volume'])c.indicators.quote[0][key][0]=null;
  const f=hourlyFrames(p,'005930.KS','2026-11-19',Date.parse('2026-11-19T12:00:00Z'));assert.equal(f.fourHour.length,1);assert.equal(f.fourHour[0].time,start+3600);assert.equal(f.fourHourComplete,true);assert.equal(f.hourly.length,5);
+});
+
+test('Risk uses the trend exit line plus a two-percent stop buffer in either direction',()=>{
+ const long=trendRiskPlan(100,98,95,110,'long'),short=trendRiskPlan(100,102,90,110,'short');
+ assert.equal(long.trendExitLine,98);assert.ok(Math.abs(long.stopLine-96.04)<1e-9);assert.ok(Math.abs(long.risk-3.96)<1e-9);
+ assert.equal(short.trendExitLine,102);assert.ok(Math.abs(short.stopLine-104.04)<1e-9);assert.ok(Math.abs(short.risk-4.04)<1e-9);
+ assert.equal(trendRiskPlan(100,95,97,110,'long').trendExitLine,97);assert.equal(trendRiskPlan(100,105,90,103,'short').trendExitLine,103);
+ assert.equal(trendRiskPlan(97,98,95,110,'long').trendIntact,false);assert.equal(trendRiskPlan(95,98,94,110,'long').risk,null);
+ assert.equal(trendRiskPlan(103,102,90,110,'short').trendIntact,false);assert.equal(trendRiskPlan(105,102,90,110,'short').risk,null);
+ for(const side of ['none','invalid'])assert.equal(trendRiskPlan(100,98,95,110,side).risk,null);assert.equal(trendRiskPlan(100,null,95,110,'long').stopLine,null);
+});
+test('Entry reward/risk uses the buffered stop instead of the nearest support and includes the 1.5 boundary',()=>{
+ for(const short of [false,true]){
+  const bars=setup(short);if(short)bars[70].low=90;else bars[70].high=110;
+  const s=trendSignal(bars);assert.equal(s.entry,false);assert.ok(s.rewardRisk<1.5);assert.ok(s.risk>4);assert.equal(s.stopBufferPct,2);
+ }
+ const bars=setup(),base=trendSignal(bars),target=104+base.risk*1.5;bars[70].high=target;
+ assert.equal(trendSignal(bars).entry,true);bars[70].high=target-.00001;assert.equal(trendSignal(bars).entry,false);
+});
+test('Public stop fields survive serialization and legacy risk signals cannot count as current confirmations',()=>{
+ const s=trendSignal(setup()),published=publicTrendSignal(s);assert.equal(published.version,trendSignalVersion);
+ for(const key of ['trendExitLine','stopLine','stopBufferPct','risk','reward','rewardRisk','trendIntact'])assert.equal(published[key],s[key]);
+ const legacy={...s,version:1};assert.equal(publicTrendSignal(legacy).entry,false);assert.equal(publicTrendSignal(legacy).status,'unknown');
+ assert.equal(timeframeAgreement(s,legacy,legacy).matches,1);assert.equal(timeframeAgreement(legacy,s,s).entry,false);
+ assert.match(timeframeAgreement(legacy,s,s).label,/손절 기준 갱신 대기/);
+});
+test('Displayed equations use the buffered stop, not the support, as their risk denominator',async()=>{
+ const source=await readFile(new URL('../templates/following-principles.js',import.meta.url),'utf8');
+ const render=vm.runInNewContext(source+';principleRewardRiskMetrics',{num:n=>Number.isFinite(n)?n.toFixed(2):'—',researchMetric:(label,value,note)=>JSON.stringify({label,value,note})});
+ const long=render({close:100,entryPrinciples:{direction:'long',support:98,resistance:106,...trendRiskPlan(100,98,95,110,'long')}},'USD');
+ assert.match(long,/98.00 USD × \(1 − 2.00%\) = 96.04 USD/);assert.match(long,/기준 종가 100.00 USD − 손절가 96.04 USD = 3.96 USD/);assert.match(long,/보상 6.00 USD ÷ 위험 3.96 USD = 1.52배/);
+ const short=render({close:100,entryPrinciples:{direction:'short',support:94,resistance:102,...trendRiskPlan(100,102,90,110,'short')}},'KRW');
+ assert.match(short,/102.00 원 × \(1 \+ 2.00%\) = 104.04 원/);assert.match(short,/손절가 104.04 원 − 기준 종가 100.00 원 = 4.04 원/);
 });

@@ -1,9 +1,11 @@
+import {trendSignalVersion} from './trend-principles.mjs';
 export function publicTrendSignal(s){
- if(s?.version!==1||!['ok','unknown'].includes(s.status))return null;
- const result={version:1,status:s.status,alignment:['regular','inverse','mixed'].includes(s.alignment)?s.alignment:'unknown',direction:['long','short'].includes(s.direction)?s.direction:'none',reason:String(s.reason||'판정 자료 미확인').slice(0,120)};
- for(const k of ['asOf','spreadPct','expansionAge','volumeRatio','changePct','support','resistance','rewardRisk'])result[k]=Number.isFinite(s[k])?s[k]:null;
- for(const k of ['priceStrong','volumeStrong','levelClear'])result[k]=typeof s[k]==='boolean'?s[k]:null;
- result.entry=s.entry===true&&result.status==='ok'&&((result.alignment==='regular'&&result.direction==='long')||(result.alignment==='inverse'&&result.direction==='short'))&&Number.isInteger(result.expansionAge)&&result.expansionAge>=1&&result.expansionAge<=3&&result.priceStrong===true&&result.volumeStrong===true&&result.levelClear===true;
+ if(![1,trendSignalVersion].includes(s?.version)||!['ok','unknown'].includes(s.status))return null;
+ const current=s.version===trendSignalVersion;
+ const result={version:s.version,status:current?s.status:'unknown',alignment:['regular','inverse','mixed'].includes(s.alignment)?s.alignment:'unknown',direction:['long','short'].includes(s.direction)?s.direction:'none',reason:current?String(s.reason||'판정 자료 미확인').slice(0,120):'손절 기준 갱신 대기'};
+ for(const k of ['asOf','spreadPct','expansionAge','volumeRatio','changePct','support','resistance','rewardRisk','trendExitLine','stopLine','risk','reward','stopBufferPct'])result[k]=Number.isFinite(s[k])?s[k]:null;
+ for(const k of ['priceStrong','volumeStrong','levelClear','trendIntact'])result[k]=typeof s[k]==='boolean'?s[k]:null;
+ result.entry=current&&s.entry===true&&result.status==='ok'&&((result.alignment==='regular'&&result.direction==='long')||(result.alignment==='inverse'&&result.direction==='short'))&&Number.isInteger(result.expansionAge)&&result.expansionAge>=1&&result.expansionAge<=3&&result.priceStrong===true&&result.volumeStrong===true&&result.levelClear===true&&result.trendIntact===true&&result.stopLine>0&&result.risk>0;
  return result;
 }
 export function publicTrendTrail(input){

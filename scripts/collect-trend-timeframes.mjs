@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {fetchMarketJson} from './fetch-market.mjs';
 import {readPublishedSnapshot} from './reuse-pages.mjs';
-import {trendSignal} from './trend-principles.mjs';
+import {trendSignal,trendSignalVersion} from './trend-principles.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const sessionStarts=JSON.parse(readFileSync(new URL('../config/intraday-sessions.json',import.meta.url),'utf8')).starts;
 const exchangeFormatters=new Map();
@@ -41,7 +41,7 @@ export async function collectTimeframes(items,{get=fetchMarketJson,now=Date.now(
  const raw=new Map(),output=[];let next=0;const deadline=Date.now()+7*60000;
  await Promise.all(Array.from({length:4},async()=>{while(next<items.length){const item=items[next++];try{if(Date.now()>deadline)throw Error('시간봉 수집 시간 제한');const body=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(item.providerSymbol)+'?range=1y&interval=60m&includePrePost=false');raw.set(item.key,{frames:hourlyFrames(body,item.providerSymbol,item.day,now)});}catch{raw.set(item.key,{error:true});}}}));
  for(const item of items){
-  const unknown=reason=>({version:1,status:'unknown',alignment:'unknown',direction:'none',entry:false,reason});
+  const unknown=reason=>({version:trendSignalVersion,status:'unknown',alignment:'unknown',direction:'none',entry:false,reason});
   const found=raw.get(item.key),f=found?.frames;
   const evaluate=(name,complete)=>{if(!f||!complete)return unknown('완료 시간봉 누락·기준일 불일치 또는 수집 실패');let bars=f[name];
    if(item.proxyKey){const proxy=raw.get(item.proxyKey)?.frames?.[name],byTime=new Map((proxy||[]).map(b=>[b.time,b.volume]));bars=bars.map(b=>({...b,volume:byTime.get(b.time)??null}));}
