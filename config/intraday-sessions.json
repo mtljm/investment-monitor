@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "starts": [
+    {
+      "timezone": "Asia/Seoul",
+      "day": "2026-11-19",
+      "start_utc": "2026-11-19T01:00:00Z",
+      "source": "https://www.kakaopaysec.com/customer/notice/dynamicBoardPageDetail.do?id=7618"
+    }
+  ]
+}

@@ -1,19 +1,27 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {fetchMarketJson} from './fetch-market.mjs';
 import {readPublishedSnapshot} from './reuse-pages.mjs';
 import {trendSignal} from './trend-principles.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
-export function exchangeDay(time,timezone){return new Intl.DateTimeFormat('sv-SE',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(time*1000));}
+const sessionStarts=JSON.parse(readFileSync(new URL('../config/intraday-sessions.json',import.meta.url),'utf8')).starts;
+const exchangeFormatters=new Map();
+export function exchangeDay(time,timezone){if(!exchangeFormatters.has(timezone))exchangeFormatters.set(timezone,new Intl.DateTimeFormat('sv-SE',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}));return exchangeFormatters.get(timezone).format(new Date(time*1000));}
 export function hourlyFrames(body,symbol,targetDay,now=Date.now()){
  const c=body?.chart?.result?.[0],q=c?.indicators?.quote?.[0];
  if(body?.chart?.error||c?.meta?.symbol!==symbol||!['60m','1h'].includes(c.meta.dataGranularity)||!q)throw Error('시간봉 종목·주기 응답 오류');
- const timezone=c.meta.exchangeTimezoneName,sessions=(Array.isArray(c.meta.tradingPeriods)?c.meta.tradingPeriods:[]).flat(Infinity).filter(s=>Number.isFinite(s?.start)&&Number.isFinite(s?.end)&&s.end>s.start);
+ const timezone=c.meta.exchangeTimezoneName,sessions=(Array.isArray(c.meta.tradingPeriods)?c.meta.tradingPeriods:[]).flat(Infinity).filter(s=>Number.isFinite(s?.start)&&Number.isFinite(s?.end)&&s.end>s.start).map(s=>{
+  const override=sessionStarts.find(o=>o.timezone===timezone&&o.day===exchangeDay(s.start,timezone));if(!override)return s;
+  const start=Date.parse(override.start_utc)/1000;if(!Number.isFinite(start)||start<s.start||start>=s.end)throw Error('특별 개장 시각 설정 오류');
+  // Verified start correction only: do not invent prices or extend the provider's data coverage.
+  return {...s,start};
+ });
  if(!timezone||!sessions.length)throw Error('정규장 시간 자료 없음');
  const times=new Map(),hourly=[];
  for(let i=0;i<(c.timestamp||[]).length;i++){
-  const time=c.timestamp[i],session=sessions.find(s=>time>=s.start&&time<s.end);if(!session||Math.min(time+3600,session.end)>now/1000||exchangeDay(time,timezone)>targetDay)continue;
+  const time=c.timestamp[i],session=sessions.find(s=>time>=s.start&&time<s.end);if(!session||time+3600>Math.min(session.end,now/1000)||exchangeDay(time,timezone)>targetDay)continue;
   if(!Number.isFinite(time)||(time-session.start)%3600!==0||times.has(time))throw Error('시간봉 중복·정규장 시각 오류');
   const b={time,close:q.close?.[i],high:q.high?.[i],low:q.low?.[i],volume:q.volume?.[i]};
   if(![b.close,b.high,b.low].every(Number.isFinite)||b.close<=0||b.low<=0||b.high<b.close||b.low>b.close)continue;
@@ -23,7 +31,7 @@ export function hourlyFrames(body,symbol,targetDay,now=Date.now()){
  const fourHour=[],expectedHour=[],expectedFour=[];
  for(const s of sessions){
   if(exchangeDay(s.start,timezone)>targetDay)continue;
-  for(let t=s.start;t<s.end&&Math.min(t+3600,s.end)<=now/1000;t+=3600)expectedHour.push(t);
+  for(let t=s.start;t+3600<=Math.min(s.end,now/1000);t+=3600)expectedHour.push(t);
   for(let t=s.start;t+14400<=Math.min(s.end,now/1000);t+=14400){expectedFour.push(t);const b=[0,1,2,3].map(i=>times.get(t+i*3600));if(b.every(Boolean))fourHour.push({time:t,close:b[3].close,high:Math.max(...b.map(v=>v.high)),low:Math.min(...b.map(v=>v.low)),volume:b.every(v=>Number.isFinite(v.volume)&&v.volume>=0)?b.reduce((sum,v)=>sum+v.volume,0):null});}
  }
  const complete=(bs,expected)=>{const seen=new Set(bs.map(b=>b.time));return expected.sort((a,b)=>a-b).slice(-65).every(t=>seen.has(t))&&bs.length>0&&exchangeDay(bs.at(-1).time,timezone)===targetDay;};

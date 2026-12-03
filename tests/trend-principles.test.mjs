@@ -52,7 +52,7 @@ test('PSAR activates only after profit, ratchets without loosening and applies t
 });
 function payload(){const start=Date.parse('2026-12-03T14:30:00Z')/1000;return {chart:{result:[{meta:{symbol:'A',dataGranularity:'1h',exchangeTimezoneName:'America/New_York',tradingPeriods:[[{start,end:start+23400}]]},timestamp:Array.from({length:7},(_,i)=>start+i*3600),indicators:{quote:[{close:[100,101,102,103,104,105,106],high:[101,102,103,104,105,106,107],low:[99,100,101,102,103,104,105],volume:[10,10,10,10,10,10,5]}]}}]}};}
 test('Four-hour candles are four actual consecutive regular hours, never overnight or partial session bars',()=>{
- const p=payload(),f=hourlyFrames(p,'A','2026-12-03',Date.parse('2026-12-03T22:00:00Z'));assert.equal(f.hourly.length,7);assert.equal(f.fourHour.length,1);assert.equal(f.fourHour[0].close,103);assert.equal(f.fourHour[0].volume,40);
+ const p=payload(),f=hourlyFrames(p,'A','2026-12-03',Date.parse('2026-12-03T22:00:00Z'));assert.equal(f.hourly.length,6);assert.equal(f.fourHour.length,1);assert.equal(f.fourHour[0].close,103);assert.equal(f.fourHour[0].volume,40);
  assert.equal(hourlyFrames(p,'A','2026-12-03',Date.parse('2026-12-03T17:29:59Z')).fourHour.length,0);
  assert.equal(hourlyFrames(p,'A','2026-12-02',Date.parse('2026-12-03T22:00:00Z')).hourly.length,0);
  const gap=payload();gap.chart.result[0].indicators.quote[0].close[1]=null;const out=hourlyFrames(gap,'A','2026-12-03',Date.parse('2026-12-03T22:00:00Z'));assert.equal(out.fourHour.length,0);assert.equal(out.hourlyComplete,false);
@@ -61,6 +61,12 @@ test('Four-hour candles are four actual consecutive regular hours, never overnig
 test('An intraday fetch failure stays unknown and cannot break the daily report',async()=>{
  const r=await collectTimeframes([{key:'KR:005930',providerSymbol:'005930.KS',day:'2026-12-03'}],{get:async()=>{throw Error('HTTP 429');}});
  assert.equal(r.rows[0].hourly.status,'unknown');assert.equal(r.rows[0].fourHour.entry,false);
+});
+test('A short session does not require a synthetic half-hour candle, while missing full hours still block it',()=>{
+ const p=payload(),c=p.chart.result[0];c.meta.tradingPeriods[0][0].end=c.timestamp[0]+12600;
+ for(const key of ['close','high','low','volume'])c.indicators.quote[0][key][3]=null;
+ let f=hourlyFrames(p,'A','2026-12-03',Date.parse('2026-12-03T22:00:00Z'));assert.equal(f.hourly.length,3);assert.equal(f.hourlyComplete,true);assert.equal(f.fourHourComplete,false);
+ c.indicators.quote[0].close[1]=null;f=hourlyFrames(p,'A','2026-12-03',Date.parse('2026-12-03T22:00:00Z'));assert.equal(f.hourlyComplete,false);
 });
 const report=(key)=>({version:1,rows:[{key,day:'2026-12-03',collected_at_utc:'2026-12-03T12:00:00Z',hourly:trendSignal(setup()),fourHour:trendSignal(setup())}]});
 test('Publication keeps markets isolated and strips unknown nested fields and contradictory entries',()=>{
@@ -73,4 +79,9 @@ test('The UI rejects same-day timeframes collected before the matching daily sna
  const data={korea_screen:{collected_at_utc:'2026-12-03T12:01:00Z'},timeframes:{rows:[sample]}};
  const model=vm.runInNewContext(source+';principleReading',{data,timeframeAgreement,Date});assert.equal(model(reading,row,'KR').agreement.known,1);
  sample.collected_at_utc='2026-12-03T12:02:00Z';assert.equal(model(reading,row,'KR').agreement.matches,3);sample.day='2026-12-02';assert.equal(model(reading,row,'KR').agreement.matches,1);
+});
+
+test('A verified late opening reanchors four-hour candles without inventing the missing first hour',()=>{
+ const p=payload(),c=p.chart.result[0],start=Date.parse('2026-11-19T00:00:00Z')/1000;c.meta.symbol='005930.KS';c.meta.exchangeTimezoneName='Asia/Seoul';c.meta.tradingPeriods=[[{start,end:start+21600}]];c.timestamp=Array.from({length:6},(_,i)=>start+i*3600);for(const key of ['close','high','low','volume'])c.indicators.quote[0][key]=c.indicators.quote[0][key].slice(0,6);for(const key of ['close','high','low','volume'])c.indicators.quote[0][key][0]=null;
+ const f=hourlyFrames(p,'005930.KS','2026-11-19',Date.parse('2026-11-19T12:00:00Z'));assert.equal(f.fourHour.length,1);assert.equal(f.fourHour[0].time,start+3600);assert.equal(f.fourHourComplete,true);assert.equal(f.hourly.length,5);
 });
