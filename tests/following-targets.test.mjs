@@ -28,7 +28,7 @@ test('Close-to-MA distance is signed and uses the MA denominator, independently 
 });
 test('SMA20 distance uses the completed bar date and matching MA, without mutating the reading',()=>{
  const reading={day:'2026-12-02',close:120,fast:100,extension:999,state:'이탈 점검'},before=structuredClone(reading),kr=followingDistance(reading,'KR',{fast:20,extension_pct:15});assert.equal(kr.day,'2026-12-02');assert.ok(Math.abs(kr.value-20)<1e-10);assert.equal(kr.expanded,true);assert.deepEqual(reading,before);
- assert.equal(followingDistance(reading,'KR',{fast:10}),null);assert.equal(followingDistance({...reading,missing:true},'KR'),null);assert.equal(followingDistance({...reading,day:undefined},'KR'),null);
+ assert.equal(followingDistance(reading,'KR',{fast:10}),null);assert.ok(Math.abs(followingDistance({...reading,sma20:100},'KR',{fast:10}).value-20)<1e-10);assert.equal(followingDistance({...reading,missing:true},'KR'),null);assert.equal(followingDistance({...reading,day:undefined},'KR'),null);
  const us=followingDistance({day:'2026-12-01',close:90,sma20:100,fast:50},'US');assert.equal(us.day,'2026-12-01');assert.ok(Math.abs(us.value+10)<1e-10);assert.equal(us.expanded,false);
 });
 test('Expansion flag respects the existing threshold, equality and ordinary positive distances',()=>{

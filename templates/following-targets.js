@@ -30,7 +30,7 @@ function movingAverageDistance(close,ma){
 }
 function followingDistance(reading,market,rules){
  if(!reading||reading.missing||!/^\d{4}-\d{2}-\d{2}$/.test(reading.day||''))return null;
- const ma=market==='KR'?(!rules||rules.fast===20?reading.fast:null):reading.sma20,value=movingAverageDistance(reading.close,ma);
+ const ma=market==='KR'?(Number.isFinite(reading.sma20)&&reading.sma20>0?reading.sma20:!rules||rules.fast===20?reading.fast:null):reading.sma20,value=movingAverageDistance(reading.close,ma);
  if(value===null)return null;
  const threshold=market==='KR'&&Number.isFinite(rules?.extension_pct)&&rules.extension_pct>0?rules.extension_pct:10;
  return {value,ma,close:reading.close,day:reading.day,threshold,expanded:value>threshold+1e-9};

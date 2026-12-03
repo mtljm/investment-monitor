@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
 import {parseFinancialSeries,collectValuation,publicValuation} from '../scripts/valuation-data.mjs';import {buildReleaseNotes,publicReleaseNotes} from '../scripts/release-notes.mjs';import {publicData} from '../scripts/prepare-pages.mjs';import {changedMarket} from '../scripts/pages-mode.mjs';
 const source=(await readFile(new URL('../templates/research-models.js',import.meta.url),'utf8')).split('// RESEARCH_MODELS_START')[1].split('// RESEARCH_MODELS_END')[0];
-const model=vm.runInNewContext(source+';({valuationReading,earningsScenario,followingReading,positionPlan})');
+const observationSource=(await readFile(new URL('../scripts/base-observation.mjs',import.meta.url),'utf8')).replaceAll('export function','function');
+const model=vm.runInNewContext(observationSource+'\n'+source+';({valuationReading,earningsScenario,followingReading,positionPlan})');
 const period=(day,values,kind='12M')=>({day,kind,currency:'USD',values});
 const finances={status:'ok',symbol:'A',collected_at_utc:'2026-11-30T08:00:00Z',periods:[period('2025-09-30',{annualTotalRevenue:100,annualStockholdersEquity:40,annualCommonStockEquity:40,annualDilutedEPS:2}),period('2026-09-30',{annualTotalRevenue:120,annualNetIncome:12,annualNetIncomeCommonStockholders:12,annualStockholdersEquity:60,annualCommonStockEquity:60,annualTotalDebt:30,annualOperatingCashFlow:20,annualCapitalExpenditure:-5,annualDilutedEPS:3})]};
 test('같은 연간 기간·평균 자본·설비투자 부호를 맞추고 EPS 기간을 구분한다',()=>{
@@ -76,4 +77,8 @@ test('US state and readiness do not require close > SMA50 > SMA200 alignment',()
 
 test('US breakout no longer requires the former 20-session SMA slope',()=>{
  const row=stock();row.history.at(-21).sma50=row.history.at(-1).sma50+1;const reading=model.followingReading(row,'2026-11-27',holidays);assert.equal(reading.checks[1],false);assert.equal(reading.state,'돌파 확인');
+});
+
+test('US base/recovery fields are independent of volume and survive observation history calculations',()=>{
+ const row=stock();row.history.at(-1).close-=2;row.history.at(-1).high=row.history.at(-1).close+1;const r=model.followingReading(row,'2026-11-27',holidays);assert.equal(r.baseStable,true);assert.equal(r.sma20Recovery,false);assert.equal(r.stage,'저점 안정 후보');row.history.at(-1).volume=1;const quiet=model.followingReading(row,'2026-11-27',holidays);assert.equal(quiet.checks[3],false);assert.equal(quiet.baseStable,true);assert.equal(quiet.stage,r.stage);
 });
