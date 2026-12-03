@@ -37,11 +37,11 @@ export function analyzeKorea(bars,benchmark,r,day){
  const volumeAvg=average(b.slice(-r.volume_days-1,-1).map(b=>b.volume));if(volumeAvg<=0||last.volume<=0)return missing('거래량 부족·거래 상태 확인');
  const refDay=b.at(-r.relative_days-1).day,ref=bench.find(x=>x.day===refDay);if(!ref||ref.close<=0)return missing('상대강도 기준지수 날짜 부족');
  const relative20=(close/b.at(-r.relative_days-1).close-bench.at(-1).close/ref.close)*100,volumeRatio=last.volume/volumeAvg;
- // checks[0] is retained for snapshot compatibility only; alignment is excluded from state and active filters.
+ // checks[0..1] are retained for snapshot compatibility only; old alignment and slope are excluded from active conditions.
  const checks=[close>medium&&medium>slow,medium>sma(r.medium,r.slope_days)&&slow>sma(r.slow,r.slope_days),close>high60,volumeRatio>=r.volume_multiple,relative20>=r.relative_min_pct];
  const exitLine=Math.max(medium,low20),breached=close<exitLine,extension=(close/fast-1)*100;
  const tr=b.slice(-r.atr_days).map((v,i)=>Math.max(v.high-v.low,Math.abs(v.high-b[b.length-r.atr_days-1+i].close),Math.abs(v.low-b[b.length-r.atr_days-1+i].close))),atr=average(tr);
- const state=breached?'이탈 점검':checks.slice(1).every(Boolean)?extension>r.extension_pct?'돌파 · 이격 주의':'돌파 확인':checks[1]&&checks[2]?'돌파 · 추가 확인 대기':checks[1]?'추세 유지':'추세 형성 대기';
+ const state=breached?'이탈 점검':checks.slice(2).every(Boolean)?extension>r.extension_pct?'돌파 · 이격 주의':'돌파 확인':checks[2]?'돌파 · 추가 확인 대기':fast>medium&&medium>slow?'추세 유지':'추세 형성 대기';
  const sma20Cross=b.at(-2).close<=sma(20,1)&&close>sma(20);
  return {missing:false,day,state,close,checks,sma20Cross,high60,low20,fast,medium,slow,relative20,volumeRatio,exitLine,breached,extension,atr,atrLine:Math.max(0,close-r.atr_multiple*atr),riskPct:exitLine<close?(close-exitLine)/close*100:null};
 }

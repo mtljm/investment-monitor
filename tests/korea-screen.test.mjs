@@ -43,3 +43,7 @@ test('SMA20 cross requires a new crossing, includes prior equality, excludes cur
 test('Korean state does not require the former close > medium > slow alignment',()=>{
  const b=series(0).map((v,i)=>{const close=i>=220?100+i-220:i>=100?300:100;return {...v,close,open:close,high:close+1,low:close-1};});b.at(-1).close+=10;b.at(-1).high+=10;const reading=analyzeKorea(b,series(0),config.rules,b.at(-1).day);assert.equal(reading.missing,false);assert.equal(reading.checks[0],false);assert.equal(reading.checks[1],true);assert.equal(reading.state,'돌파 · 이격 주의');
 });
+
+test('Korean breakout no longer requires the former SMA slope',()=>{
+ const b=series(0).map((v,i)=>{const close=i<290?200:150;return {...v,open:close,close,high:close+1,low:close-1};});b.at(-1).close=250;b.at(-1).high=251;const r=analyzeKorea(b,series(0),config.rules,b.at(-1).day);assert.equal(r.checks[1],false);assert.equal(r.state,'돌파 · 이격 주의');
+});

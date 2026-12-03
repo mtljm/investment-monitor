@@ -46,3 +46,18 @@ function followingDistanceDetail(reading,market,rules,unit){
  const money=v=>num(v,unit==='KRW'?0:2)+(unit==='KRW'?'원':' '+esc(unit));
  return '<section class="following-distance-panel'+(d.expanded?' is-expanded':'')+'" aria-label="완료 종가 기준 SMA20 이격률"><h3>종가의 SMA20 이격</h3><p class="following-distance-date">'+esc(d.day)+' 완료 일봉 · 장중 가격 제외</p><strong class="following-distance-value">'+pct(d.value)+'</strong><p class="following-distance-position">'+(d.value>0?'20일선 위':d.value<0?'20일선 아래':'20일선과 동일')+(d.expanded?' · '+num(d.threshold,0)+'% 초과 · 차익실현 압력 관찰':'')+'</p><dl class="following-distance-prices"><div><dt>기준 종가</dt><dd>'+money(d.close)+'</dd></div><div><dt>같은 날 SMA20</dt><dd>'+money(d.ma)+'</dd></div></dl><p class="research-meta">이격률 = (기준 종가 ÷ SMA20 − 1) × 100. +는 이평선 위, −는 이평선 아래입니다. 목표수익률과 분모가 다릅니다. 차익실현 압력을 살펴보는 관찰값이며 자동 매도 조건에 포함하지 않습니다.</p></section>';
 }
+
+function followingMaAlignment(reading,market,rules){
+ const plan=followingMaPlan(reading,market,rules);
+ if(!plan)return 'unknown';
+ const levels=[...plan.levels].sort((a,b)=>a.period-b.period),[fast,medium,slow]=levels.map(v=>v.price);
+ return fast>medium&&medium>slow?'regular':fast<medium&&medium<slow?'inverse':'mixed';
+}
+function followingAlignmentPass(reading,market,rules,selection){return selection==='all'||followingMaAlignment(reading,market,rules)===selection;}
+function followingAlignmentDisplay(reading,market,rules,detail=false){
+ const value=followingMaAlignment(reading,market,rules),label={regular:'정배열',inverse:'역배열',mixed:'혼합 배열',unknown:'배열 확인 보류'}[value];
+ const plan=followingMaPlan(reading,market,rules),levels=plan?[...plan.levels].sort((a,b)=>a.period-b.period):[];
+ const order=levels.map(v=>'SMA'+v.period).join(value==='regular'?' > ':value==='inverse'?' < ':' · ');
+ const badge='<span class="following-alignment is-'+value+'">'+label+'</span>';
+ return detail?'<section class="following-alignment-detail"><h3>이평선 배열</h3>'+badge+'<p>'+esc(order||'동일 기준일의 이평선 값 확인 필요')+(value==='mixed'?' · 순서가 섞였거나 같은 값 포함':'')+'</p><p class="research-meta">완료 일봉의 단기·중기·장기 이평선 위치를 비교합니다. 배열은 조건 충족 개수에 포함하지 않고 별도로 조회합니다.</p></section>':badge;
+}

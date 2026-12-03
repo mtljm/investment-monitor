@@ -73,3 +73,7 @@ test('US SMA20 cross is separate from the existing state and rejects missing pri
 test('US state and readiness do not require close > SMA50 > SMA200 alignment',()=>{
  const row=stock(),last=row.history.at(-1);last.sma200=last.close+50;row.history.at(-21).sma200=last.sma200-1;const r=model.followingReading(row,'2026-11-27',holidays);assert.equal(r.checks[0],false);assert.equal(r.checks[1],true);assert.equal(r.state,'돌파 확인');
 });
+
+test('US breakout no longer requires the former 20-session SMA slope',()=>{
+ const row=stock();row.history.at(-21).sma50=row.history.at(-1).sma50+1;const reading=model.followingReading(row,'2026-11-27',holidays);assert.equal(reading.checks[1],false);assert.equal(reading.state,'돌파 확인');
+});

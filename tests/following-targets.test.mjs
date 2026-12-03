@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';
 const source=await readFile(new URL('../templates/following-targets.js',import.meta.url),'utf8');
-const {movingAverageTarget,followingMaPlan,movingAverageDistance,followingDistance}=vm.runInNewContext(source+';({movingAverageTarget,followingMaPlan,movingAverageDistance,followingDistance})');
+const {movingAverageTarget,followingMaPlan,movingAverageDistance,followingDistance,followingMaAlignment,followingAlignmentPass}=vm.runInNewContext(source+';({movingAverageTarget,followingMaPlan,movingAverageDistance,followingDistance,followingMaAlignment,followingAlignmentPass})');
 const levels=[{period:20,price:100},{period:50,price:120},{period:200,price:150}];
 test('Nearest higher MA determines the target; MA gaps use the lower MA rather than current price',()=>{
  const before=structuredClone(levels),plan=movingAverageTarget(105,levels);
@@ -34,4 +34,14 @@ test('SMA20 distance uses the completed bar date and matching MA, without mutati
 test('Expansion flag respects the existing threshold, equality and ordinary positive distances',()=>{
  const reading={day:'2026-12-02',close:110,sma20:100};assert.equal(followingDistance(reading,'US').expanded,false);assert.equal(followingDistance({...reading,close:111},'US').expanded,true);assert.equal(followingDistance({...reading,close:105},'US').expanded,false);
  assert.equal(followingDistance({day:'2026-12-02',close:115,fast:100},'KR',{fast:20,extension_pct:15}).expanded,false);
+});
+
+test('MA alignment uses SMA prices rather than close or old slope flags; equal lines are mixed',()=>{
+ const base={close:80,day:'2026-12-02',checks:[false,false],sma20:120,sma50:110,sma200:100};assert.equal(followingMaAlignment(base,'US'),'regular');assert.equal(followingMaAlignment({...base,sma20:90},'US'),'mixed');assert.equal(followingMaAlignment({...base,sma20:90,sma50:95},'US'),'inverse');assert.equal(followingMaAlignment({...base,sma20:110},'US'),'mixed');assert.equal(followingMaAlignment({...base,close:200},'US'),'regular');
+});
+test('Alignment missing data is explicit; Korean configured periods and US values stay separate',()=>{
+ assert.equal(followingMaAlignment({missing:true},'KR'),'unknown');assert.equal(followingMaAlignment({close:100,sma20:120,sma50:110},'US'),'unknown');assert.equal(followingMaAlignment({close:100,fast:120,medium:110,slow:100},'KR',{fast:10,medium:40,slow:150}),'regular');
+});
+test('Alignment choices compose with count filters and all includes unavailable readings',()=>{
+ const r={close:100,sma20:90,sma50:95,sma200:110};assert.equal(followingAlignmentPass(r,'US',null,'inverse'),true);assert.equal(followingAlignmentPass(r,'US',null,'regular'),false);assert.equal(followingAlignmentPass({missing:true},'US',null,'all'),true);assert.equal(followingAlignmentPass({missing:true},'US',null,'unknown'),true);assert.equal(followingAlignmentPass({missing:true},'US',null,'regular'),false);
 });
