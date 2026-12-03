@@ -74,7 +74,7 @@ export async function collectKorea(config,previous,mode='daily'){
  if(mode==='daily'&&!previous?.rows?.length)throw Error('초기 대상 없음: korea-rebalance를 먼저 실행하세요.');
  const c=validateKoreaConfig(config),cutoff=closedKoreaDay(),benchmarks={KOSPI:await bars('KOSPI',cutoff),KOSDAQ:await bars('KOSDAQ',cutoff)};
  const day=benchmarks.KOSPI.at(-1)?.day;if(!day||day!==benchmarks.KOSDAQ.at(-1)?.day||Date.parse(cutoff)-Date.parse(day)>7*86400000)throw Error('한국 기준지수 최신일 확인 필요');
- const list=await listings(),{items,rebuild}=selectKoreaScanItems(list,previous,mode,c);if(!items.length)throw Error('한국 분석 대상 없음');
+ const list=mode==='rebalance'?await listings():previous.rows.map(({symbol,name,market})=>({symbol,name,market})),{items,rebuild}=selectKoreaScanItems(list,previous,mode,c);if(!items.length)throw Error('한국 분석 대상 없음');
  console.log('한국 '+mode+' 수집 대상 '+items.length+'개');
  const collected=new Map();let errors=0,index=0,done=0;const deadline=Date.now()+8*60000;
  await Promise.all(Array.from({length:4},async()=>{while(index<items.length){if(Date.now()>deadline)throw Error('한국 수집 시간 제한');const item=items[index++];try{const history=await bars(item.symbol,cutoff);collected.set(item.symbol,history);}catch(e){errors++;if(errors<=8)console.log('한국 제외 '+item.symbol+' · '+e.message);}done++;if(done%200===0)console.log('한국 일봉 '+done+'/'+items.length+' · 요청 실패 '+errors);await pause(100);}}));
@@ -83,7 +83,7 @@ export async function collectKorea(config,previous,mode='daily'){
  const selected=rebuild?eligible.slice(0,c.universe.limit):eligible;
  if(selected.length<c.universe.limit*.95)throw Error('한국 유효 대상 부족: '+selected.length);
  const rows=selected.map(({item,history,liquidity},i)=>({...item,unit:'KRW',status:'ok',liquidity_rank:i+1,liquidity_estimate_krw:liquidity,reading:analyzeKorea(history,benchmarks[item.market],c.rules,day),recent:history.slice(-10).map(b=>({day:b.day,...analyzeKorea(history,benchmarks[item.market],c.rules,b.day)}))}));
- return {version:1,status:'ok',collected_at_utc:new Date().toISOString(),day,universe_at_utc:rebuild?new Date().toISOString():previous.universe_at_utc,config:c,listed_eligible:list.length,scanned:items.length,request_errors:errors,liquidity_estimate:true,rows};
+ return {version:1,status:'ok',collected_at_utc:new Date().toISOString(),day,universe_at_utc:rebuild?new Date().toISOString():previous.universe_at_utc,config:c,listed_eligible:rebuild?list.length:previous.listed_eligible,scanned:items.length,request_errors:errors,liquidity_estimate:true,rows};
 }
 export async function main(){const config=JSON.parse(await readFile(resolve(root,'config/korea-screen.json'),'utf8'));const {readPublishedSnapshot}=await import('./reuse-pages.mjs');const previous=(await readPublishedSnapshot(process.env.PAGES_BASE_URL||'https://mtljm.github.io/investment-monitor/')).data.korea_screen;
  const data=await collectKorea(config,previous,process.env.KOREA_SCAN_MODE||'daily');await mkdir(resolve(root,'reports'),{recursive:true});await writeFile(resolve(root,'reports/korea-latest.json'),JSON.stringify(data));console.log('한국 스캐너 '+data.rows.length+'개 · '+data.day+' · 분석 유효 '+data.rows.filter(r=>!r.reading.missing).length);}
