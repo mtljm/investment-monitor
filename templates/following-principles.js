@@ -34,7 +34,8 @@ function renderPrincipleTrail(){
  if(!principleTrailContext)return;
  const {bars,unit}=principleTrailContext,raw=$('trail-stop').value.trim(),result=trailingPosition(bars,researchInput('trail-entry'),$('trail-day').value,$('trail-side').value,raw===''?null:Number(raw));
  let html='<p><strong>'+esc(result.reason)+'</strong></p>';
- if(Number.isFinite(result.stop))html+='<p>다음 봉 추적 기준 '+num(result.stop,unit==='KRW'?0:2)+' '+esc(unit)+(result.activatedAt?' · 파라볼릭 활성화 '+esc(localTime(new Date(result.activatedAt*1000).toISOString())):' · 초기 이탈선')+'</p>';
+ if(Number.isFinite(result.stop))html+='<p>'+(result.status==='exited'?'접촉한 이탈 기준 ':'다음 봉 추적 기준 ')+num(result.stop,unit==='KRW'?0:2)+' '+esc(unit)+(result.activatedAt?' · 파라볼릭 활성화 '+esc(localTime(new Date(result.activatedAt*1000).toISOString())):' · 초기 이탈선')+'</p>';
+ if(result.exitAt)html+='<p>청산 점검 봉 '+esc(localTime(new Date(result.exitAt*1000).toISOString()))+' · 이 시점 이후 추적 종료</p>';
  if(Number.isFinite(result.profitPct))html+='<p>최신 완료 종가의 가정 평가손익 '+pct(result.profitPct)+'</p>';
  const points=result.points||[];
  if(points.length){const lo=Math.min(...points.flatMap(p=>[p.close,p.stop]))*.995,hi=Math.max(...points.flatMap(p=>[p.close,p.stop]))*1.005,x=i=>20+i*660/Math.max(1,points.length-1),y=v=>180-(v-lo)/(hi-lo)*160;
