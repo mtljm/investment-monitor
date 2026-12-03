@@ -20,13 +20,13 @@ export function pagesMode(event,files=[],refresh=true){
 }
 const batchSchedules=JSON.parse(readFileSync(new URL('../config/batch-schedules.json',import.meta.url),'utf8'));
 export function scheduledMarket(cron){
- const matches=['us','asia'].filter(key=>batchSchedules[key]?.cron===cron);
+ const matches=['us','asia','korea-rebalance'].filter(key=>batchSchedules[key]?.cron===cron);
  if(matches.length!==1)throw Error('알 수 없거나 중복된 예약 cron: '+cron);
  return matches[0];
 }
 export function publishMarket(event,files=[],requested='reuse',cron=''){
  const market=event==='schedule'?scheduledMarket(cron):event==='push'?changedMarket(files):event==='workflow_dispatch'?requested:null;
- if(!['us','asia','all','reuse'].includes(market))throw Error('지원하지 않는 업데이트 대상 또는 이벤트');
+ if(!['us','asia','all','reuse','korea-rebalance'].includes(market))throw Error('지원하지 않는 업데이트 대상 또는 이벤트');
  return market;
 }
 export async function main(){

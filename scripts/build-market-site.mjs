@@ -1,3 +1,4 @@
+import {applyKoreaCollection} from './korea-update.mjs';
 import {collectValuation} from './valuation-data.mjs';
 import {buildReleaseNotes} from './release-notes.mjs';
 import {mergeBreadth} from './market-confirmation.mjs';
@@ -10,9 +11,10 @@ import {readPublishedSnapshot} from './reuse-pages.mjs';import {dashboardContext
 const root=fileURLToPath(new URL('../',import.meta.url));
 function checkFresh(incoming,old,label){const at=Date.parse(incoming?.collected_at_utc);if(!Number.isFinite(at)||!Array.isArray(incoming.rows)||!incoming.rows.length)throw Error(label+' 새 보고서 오류');if(Number.isFinite(Date.parse(old?.collected_at_utc))&&at<Date.parse(old.collected_at_utc))throw Error(label+' 게시 자료보다 오래된 수집 결과');}
 export function mergeMarketSnapshots(market,published,{us,asia,gurus}={}){
- if(!['us','asia','all','reuse','gurus'].includes(market))throw Error('지원하지 않는 업데이트 대상');
+ if(!['us','asia','all','reuse','gurus','korea-rebalance'].includes(market))throw Error('지원하지 않는 업데이트 대상');
  if(!published?.data||!published.history)throw Error('최신 게시 스냅샷 필요');
  if(market==='reuse')return published;
+ if(market==='korea-rebalance')return {data:{...published.data},history:published.history};
  if(market==='gurus')return {data:{...published.data,gurus:mergeGurus(published.data.gurus,gurus)},history:published.history};
  if(market==='asia'){checkFresh(asia,published.data.asia,'아시아');assertCompleteAsia(asia);return {data:{...published.data,asia},history:published.history};}
  checkFresh(us,published.data,'미국');
@@ -27,9 +29,19 @@ export async function main(){
  const asia=['asia','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/asia-latest.json'),'utf8')):undefined;
  const gurus=market==='gurus'?JSON.parse(await readFile(resolve(root,'reports/gurus-latest.json'),'utf8')):undefined;
  const result=mergeMarketSnapshots(market,published,{us,asia,gurus});
- if(['asia','all'].includes(market))result.data.korea_screen=JSON.parse(await readFile(resolve(root,'reports/korea-latest.json'),'utf8'));
- else if(published.data.korea_screen)result.data.korea_screen=published.data.korea_screen;
- if(['us','all'].includes(market)||!result.data.valuation)result.data.valuation=await collectValuation(result.data.rows,published.data.valuation);
+
+ if(published.data.korea_screen)result.data.korea_screen=published.data.korea_screen;
+ if(published.data.korea_screen_update)result.data.korea_screen_update=published.data.korea_screen_update;
+ if(['asia','all','korea-rebalance'].includes(market)){
+  let incoming;try{incoming=JSON.parse(await readFile(resolve(root,'reports/korea-latest.json'),'utf8'));}catch{}
+  const mode=market==='korea-rebalance'?'rebalance':'daily';
+  const korea=applyKoreaCollection(published.data.korea_screen,published.data.korea_screen_update,incoming,process.env.KOREA_COLLECTION_OUTCOME,mode);
+  if(korea.screen)result.data.korea_screen=korea.screen;else delete result.data.korea_screen;
+  result.data.korea_screen_update=korea.update;
+  const message=korea.update[mode].note;console.log((korea.failed?'::warning::':'')+message);
+  if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,'\n한국 스캐너: '+message+'\n');
+ }
+ if(['us','all'].includes(market)||(!result.data.valuation&&market!=='korea-rebalance'))result.data.valuation=await collectValuation(result.data.rows,published.data.valuation);
  result.data.release_notes=buildReleaseNotes({cwd:root});
  await writePublicSite(await readDashboardTemplate(),result.data,result.history);
  const snapshot=await readFile(resolve(root,'public-site/latest.json'));

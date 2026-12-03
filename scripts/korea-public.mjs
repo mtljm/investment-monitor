@@ -8,3 +8,10 @@ export function publicKoreaScreen(input){
  const counts={};for(const k of ['listed_eligible','scanned','request_errors']){if(!Number.isInteger(input[k])||input[k]<0||input[k]>10000)throw Error('한국 수집 구성 오류');counts[k]=input[k];}
  return {version:1,status:'ok',collected_at_utc:new Date(input.collected_at_utc).toISOString(),universe_at_utc:new Date(input.universe_at_utc).toISOString(),day:input.day,config,liquidity_estimate:true,...counts,rows};
 }
+
+export function publicKoreaUpdate(input){
+ const output={};for(const mode of ['daily','rebalance']){const entry=input?.[mode];if(!entry)continue;
+ if(!['ok','error'].includes(entry.status)||!Number.isFinite(Date.parse(entry.checked_at_utc)))throw Error('한국 갱신 상태 오류');
+ output[mode]={status:entry.status,checked_at_utc:new Date(entry.checked_at_utc).toISOString(),note:String(entry.note||'').slice(0,120)};
+ }return output;
+}

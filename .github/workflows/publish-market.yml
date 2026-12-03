@@ -37,13 +37,18 @@ jobs:
         if: inputs.market == 'asia' || inputs.market == 'all'
         timeout-minutes: 3
         run: node scripts/collect-asia.mjs
-      - name: 한국 유동성 및 일봉 추세 스캐너
-        if: inputs.market == 'asia' || inputs.market == 'all'
+      - name: 한국 일일 갱신 또는 주간 재선정
+        id: korea
+        if: inputs.market == 'asia' || inputs.market == 'all' || inputs.market == 'korea-rebalance'
+        continue-on-error: true
         timeout-minutes: 10
+        env:
+          KOREA_SCAN_MODE: ${{ inputs.market == 'korea-rebalance' && 'rebalance' || 'daily' }}
         run: node scripts/korea-screen.mjs
       - name: 선택 시장만 병합하고 나머지는 최신 게시 자료 유지
         id: site
         env:
+          KOREA_COLLECTION_OUTCOME: ${{ steps.korea.outcome }}
           PUBLISH_MARKET: ${{  inputs.market  }}
           PAGES_BASE_URL: https://mtljm.github.io/investment-monitor/
         run: node scripts/build-market-site.mjs

@@ -6,11 +6,12 @@ on:
       market:
         description: 업데이트 대상 (reuse는 미국·아시아 자료 유지)
         type: choice
-        options: [us, asia, all, reuse]
+        options: [us, asia, all, reuse, korea-rebalance]
         default: reuse
   schedule:
     - cron: '37 22 * * *' # 미국: 매일 07:37 KST
     - cron: '30 8 * * 1-5' # 아시아: 평일 17:30 KST
+    - cron: '30 1 * * 6' # 한국 전체 재선정: 토요일 10:30 KST
   push:
     branches: [main]
     paths:

@@ -8,14 +8,15 @@ function setPlanUnit(unit){
  $('plan-capital').value=unit==='KRW'?'10000000':'10000';box.querySelector('p').textContent=unit+' 종목의 위험 예산과 가정 수량입니다. 자본·진입·이탈 기준을 직접 입력하며 주문과 연결되지 않습니다.';plannedSymbol=null;
 }
 function renderKoreanFollowing(){
- setPlanUnit('KRW');const screen=data.korea_screen,ready=koreaScreenReady(screen),q=$('following-search').value.trim().toLowerCase(),scope=$('following-scope').value,state=$('following-state').value;
+ setPlanUnit('KRW');const screen=data.korea_screen,ready=koreaScreenReady(screen)&&data.korea_screen_update?.daily?.status!=='error',q=$('following-search').value.trim().toLowerCase(),scope=$('following-scope').value,state=$('following-state').value;
  const rows=(screen?.rows||[]).map(row=>({...row,reading:ready?row.reading:{missing:true,state:'분석 보류',reason:'한국 데이터 수집 시각 확인 필요'}}));
  const filtered=rows.filter(row=>(scope==='all'||row.market===scope)&&(!q||(row.symbol+' '+row.name).toLowerCase().includes(q))&&(state==='all'||state==='ready'&&!row.reading.missing&&row.reading.checks[0]&&row.reading.checks[1]||state==='breakout'&&row.reading.state.startsWith('돌파')||state==='exit'&&row.reading.state==='이탈 점검'));
  $('view-eyebrow').textContent='WATCHLIST / KOREA LIQUIDITY';$('import-btn').title='GitHub Actions → Run workflow → market: asia로 한국 스캐너를 갱신합니다.';
- const notice=$('data-notice');notice.textContent=screen?'한국 스캐너 · 수집 '+localTime(screen.collected_at_utc)+' · 기준지수의 최근 완료 일봉 '+screen.day+' · '+(ready?'기준일 일치 종목 분석':'갱신 시각 확인 필요'):'한국 스캐너 수집 대기 · 아시아장 배치에서 갱신합니다.';notice.parentElement.setAttribute('role',ready?'status':'alert');notice.parentElement.classList.toggle('collection-warning',!ready);
+ const updates=data.korea_screen_update||{},weeklyFailed=updates.rebalance?.status==='error';
+ const notice=$('data-notice');notice.textContent=screen?'한국 스캐너 · 수집 '+localTime(screen.collected_at_utc)+' · 기준지수의 최근 완료 일봉 '+screen.day+' · '+(ready?'기준일 일치 종목 분석':'갱신 시각 확인 필요'):'한국 스캐너 수집 대기 · 아시아장 배치에서 갱신합니다.';if(updates.daily?.status==='error')notice.textContent+=' · '+updates.daily.note;if(weeklyFailed)notice.textContent+=' · '+updates.rebalance.note;notice.parentElement.setAttribute('role',ready&&!weeklyFailed?'status':'alert');notice.parentElement.classList.toggle('collection-warning',!ready||weeklyFailed);
  const c=screen?.config,r=c?.rules;
  $('following-summary').textContent=screen?'한국 마감 일봉 '+screen.day+' · 유효 '+rows.filter(r=>!r.reading.missing).length+' / '+rows.length+'개 · 후보 목록 선정 '+localTime(screen.universe_at_utc)+' · '+(ready?'수집 '+localTime(screen.collected_at_utc):'갱신 확인 필요'):'한국 스캐너 수집 대기 · 아시아장 갱신 실행 후 표시됩니다.';
- $('korea-screen-meta').textContent=screen?'네이버증권 일봉 · 목록 '+screen.listed_eligible+'개에서 선정 · '+c.universe.liquidity_days+'일 평균 추정 거래대금(종가×거래량) · 목록 재선정 '+c.universe.refresh_days+'일 주기 · 표시 순서는 선정 대상 내 유동성순 · 분석 제외는 상태로 구분':'구성지수 편입 여부와 무관한 유동성 기반 대상입니다.';
+ $('korea-screen-meta').textContent=screen?'네이버증권 일봉 · 목록 '+screen.listed_eligible+'개에서 선정 · '+c.universe.liquidity_days+'일 평균 추정 거래대금(종가×거래량) · 목록 재선정 토요일 10:30 KST · 표시 순서는 선정 대상 내 유동성순 · 분석 제외는 상태로 구분':'구성지수 편입 여부와 무관한 유동성 기반 대상입니다.';
  const limit=Number($('following-limit').value);$('korea-screen-count').textContent='검색 결과 '+filtered.length+'개 · 표시 '+Math.min(limit,filtered.length)+'개';
  if(!followingSymbol||!filtered.some(r=>r.symbol===followingSymbol))followingSymbol=filtered[0]?.symbol;
  let shown=filtered.slice(0,limit);const selected=filtered.find(r=>r.symbol===followingSymbol);if(selected&&!shown.includes(selected))shown=[...shown.slice(0,limit-1),selected];
