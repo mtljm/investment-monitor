@@ -46,7 +46,7 @@ function followingReading(row,asOf,holidays,proxy){
  const trueRanges=bars.slice(-14).map((b,i)=>{const previous=bars[bars.length-15+i].close;return Math.max(b.high-b.low,Math.abs(b.high-previous),Math.abs(b.low-previous));});
  const atr=trueRanges.reduce((a,b)=>a+b,0)/14;
  const previous=bars.at(-2),sma20Cross=Number.isFinite(previous?.sma20)&&previous.sma20>0&&Number.isFinite(previous?.close)?previous.close<=previous.sma20&&close>last.sma20:null;
- return {symbol:row.symbol,name:row.name,missing:false,day:asOf,close,checks,sma20Cross,state,high60,low20,sma50:last.sma50,sma200:last.sma200,volumeRatio,volumeSource,extension,exitLine,breached,riskPct:!breached&&exitLine<close?(close-exitLine)/close*100:null,atr,atrLine:Math.max(0,close-2*atr)};
+ return {symbol:row.symbol,name:row.name,missing:false,day:asOf,close,checks,sma20Cross,state,high60,low20,sma20:last.sma20,sma50:last.sma50,sma200:last.sma200,volumeRatio,volumeSource,extension,exitLine,breached,riskPct:!breached&&exitLine<close?(close-exitLine)/close*100:null,atr,atrLine:Math.max(0,close-2*atr)};
 }
 function positionPlan(capital,riskPercent,entry,stop){
  if(![capital,riskPercent,entry,stop].every(Number.isFinite)||capital<=0||riskPercent<=0||riskPercent>5||entry<=0||stop<=0||stop>=entry)return null;

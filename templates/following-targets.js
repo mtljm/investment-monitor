@@ -1,0 +1,25 @@
+function movingAverageTarget(close,levels){
+ if(!Number.isFinite(close)||close<=0||!Array.isArray(levels)||levels.length!==3||levels.some(v=>!Number.isInteger(v.period)||v.period<=0||!Number.isFinite(v.price)||v.price<=0)||new Set(levels.map(v=>v.period)).size!==3)return null;
+ const sorted=levels.map(v=>({...v,returnPct:(v.price/close-1)*100})).sort((a,b)=>a.price-b.price||a.period-b.period);
+ const next=sorted.find(v=>v.price>close),target=next?{price:next.price,returnPct:next.returnPct,periods:sorted.filter(v=>v.price===next.price).map(v=>v.period)}:null;
+ const gaps=sorted.slice(1).map((v,i)=>({from:sorted[i].period,to:v.period,amount:v.price-sorted[i].price,pct:(v.price/sorted[i].price-1)*100}));
+ return {close,levels:sorted,target,gaps};
+}
+function followingMaPlan(reading,market,rules){
+ if(!reading||reading.missing)return null;
+ const r=rules||{fast:20,medium:50,slow:200};
+ return movingAverageTarget(reading.close,market==='KR'?[{period:r.fast,price:reading.fast},{period:r.medium,price:reading.medium},{period:r.slow,price:reading.slow}]:[{period:20,price:reading.sma20},{period:50,price:reading.sma50},{period:200,price:reading.sma200}]);
+}
+function followingMaSummary(reading,market,rules){
+ const plan=followingMaPlan(reading,market,rules);
+ if(!plan)return '<small class="following-ma-summary">이평선 목표 계산 보류</small>';
+ if(!plan.target)return '<small class="following-ma-summary">현재가 위의 이평선 없음</small>';
+ return '<small class="following-ma-summary">다음 '+plan.target.periods.map(p=>'SMA'+p).join(' · ')+' · 가정 목표 <b>'+pct(plan.target.returnPct)+'</b></small>';
+}
+function followingMaDetail(reading,market,rules,unit){
+ const plan=followingMaPlan(reading,market,rules),start='<section class="following-ma-plan" aria-label="이평선 저항 가정과 목표수익률"><h3>다음 이평선까지의 목표수익률</h3>';
+ if(!plan)return start+'<p>동일 기준일의 종가와 이평선 값이 부족해 목표 계산을 보류합니다.</p></section>';
+ const money=v=>num(v,unit==='KRW'?0:2)+(unit==='KRW'?'원':' '+esc(unit));
+ const target=plan.target,heading=target?'<div class="following-ma-target"><div><span>다음 저항 가정 · '+target.periods.map(p=>'SMA'+p).join(' · ')+'</span><strong>'+money(target.price)+'</strong></div><div><span>기준 종가 대비 목표수익률</span><strong>'+pct(target.returnPct)+'</strong></div></div>':'<p class="following-ma-empty">현재가가 모든 이평선 이상입니다. 위쪽 이평선이 없어 이 방식의 목표수익률을 정하지 않습니다.</p>';
+ return start+heading+'<p class="research-meta">기준 종가 '+money(plan.close)+' · 목표수익률 = (다음 이평선 ÷ 기준 종가 − 1) × 100. 이평선에 도달하면 저항이 생길 수 있다고 가정하며, 수집 시점의 이평선 값을 고정한 참고치입니다. 이평선은 매일 변하며 저항·수익을 보장하지 않습니다.</p><div class="following-ma-tables"><table><caption>이평선 위치 · 가격이 낮은 순서</caption><thead><tr><th scope="col">기준선</th><th scope="col">가격</th><th scope="col">종가 대비</th></tr></thead><tbody>'+plan.levels.map(v=>'<tr'+(target&&v.price===target.price?' class="is-target"':'')+'><th scope="row">SMA'+v.period+(target&&v.price===target.price?'<small>다음 저항 가정</small>':'')+'</th><td>'+money(v.price)+'</td><td>'+pct(v.returnPct)+'</td></tr>').join('')+'</tbody></table><table><caption>인접 이평선 간 갭 · 낮은 선 대비</caption><thead><tr><th scope="col">구간</th><th scope="col">가격 차이</th><th scope="col">갭</th></tr></thead><tbody>'+plan.gaps.map(v=>'<tr><th scope="row">SMA'+v.from+' → SMA'+v.to+'</th><td>'+money(v.amount)+'</td><td>'+num(v.pct)+'%</td></tr>').join('')+'</tbody></table></div></section>';
+}
