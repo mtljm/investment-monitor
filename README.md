@@ -13,15 +13,15 @@
 - **매일 한국시간 오전 7시 37분 목표**로 GitHub Pages 시장 화면 갱신
 
 배포는 상위 20개 데이터를 포함하며, 50·100·200 선택 메뉴는 해당 범위 JSON을 불러올 때 사용할 수 있습니다.
-Pages 정기 실행은 대형주 20개를 포함한 **43개 항목**입니다.
-GitHub 예약 실행은 지연·누락될 수 있으며, 휴장일에는 최근 거래일 자료를 사용합니다.
+Pages 정기 실행은 대형주 20개와 직접 추가한 버크셔 B를 포함한 **44개 항목**입니다.
+Codex 예약 작업이 기존 수집·배포 워크플로를 시작합니다. 예약과 실행 대기는 지연될 수 있으며, 휴장일에는 최근 거래일 자료를 사용합니다.
 보유 자산·계좌 연동과 자동 매매는 아직 구현하지 않았습니다.
 
 ## 사용하기
 
 휴대폰 또는 PC에서 **[시장 대시보드 열기](https://mtljm.github.io/investment-monitor/)** 를 누르세요.
 설치·압축 해제·로그인이 필요 없습니다. 화면의 수집 시각을 확인하세요.
-수동 갱신은 GitHub Actions의 **01 시장 · 예약 및 화면 갱신 → Run workflow**에서 실행합니다.
+수동 갱신은 GitHub Actions의 **01 시장 · 수동 및 화면 갱신 → Run workflow**에서 실행합니다.
 
 Node.js 22 이상에서 직접 실행할 수도 있습니다.
 
@@ -33,7 +33,7 @@ node scripts/render-dashboard.mjs  # 기존 JSON으로 HTML 재생성
 
 페이지 새로고침은 시세를 수집하지 않습니다. 수집 스크립트를 실행하거나 새 JSON을 불러오세요.
 
-화면 소스(HTML·CSS·화면 JS) 수정은 기존 게시 데이터를 재사용해 배포합니다. 미국·아시아 정기 배치는 각각 해당 시장만 수집합니다. 화면 배포 수동 실행은 기본 `reuse`이며, `us / asia / gurus / all`을 선택하면 지정한 시장을 수집합니다. 자세한 구조는 [Pages 운영](docs/github-pages.md)을 참고하세요.
+화면 소스(HTML·CSS·화면 JS) 수정은 기존 게시 데이터를 재사용해 배포합니다. 미국·아시아 정기 배치는 각각 해당 시장만 수집합니다. 화면 배포 수동 실행은 기본 `reuse`이며, `us / asia / all / korea-rebalance`를 선택하면 지정한 시장을 수집합니다. 자세한 구조는 [Pages 운영](docs/github-pages.md)을 참고하세요.
 
 ## 안내
 
@@ -58,11 +58,12 @@ node scripts/render-dashboard.mjs  # 기존 JSON으로 HTML 재생성
 
 ## 시장별 배치
 
-- 01 시장 · 예약 및 화면 갱신 (us): `daily-pages.yml`, 매일 07:37 KST (`37 22 * * *`). 미국만 수집하고 게시된 아시아 자료는 유지합니다.
-- 01 시장 · 예약 및 화면 갱신 (asia): `daily-pages.yml`, 평일 17:30 KST (`30 8 * * 1-5`). 아시아만 수집하고 미국 자료·수집 시각·비교 이력은 유지합니다. 각 시장 휴장일에는 최근 자료일 수 있습니다.
-- 01 시장 · 예약 및 화면 갱신: `daily-pages.yml`에서 `us / asia / gurus / all / reuse`를 선택합니다. 기본 `reuse`는 시세 수집 없이 화면만 게시합니다. 기존 `refresh_data` 체크박스는 시장 선택으로 대체했습니다.
+- Codex 예약 작업이 미국은 매일 07:37 KST에 `market=us`, 아시아·한국 일일 갱신은 평일 17:30 KST에 `market=asia`, 한국 전체 재선정은 토요일 10:30 KST에 `market=korea-rebalance`로 `daily-pages.yml`을 직접 시작합니다.
+- GitHub의 `schedule` 트리거는 중복 실행을 막기 위해 제거했습니다. 수집·배포는 기존 GitHub Actions 실행기와 공통 게시기를 사용합니다. 소스 push에 따른 자동 화면 배포와 Run workflow 수동 실행은 유지합니다.
+- 수동 선택은 `us / asia / all / reuse / korea-rebalance`입니다. 기본 `reuse`는 시세를 수집하지 않고 화면만 게시합니다.
 - 공통 게시 `publish-market.yml`의 단일 잠금으로 수집·최신 스냅샷 읽기·배포·공개 데이터 확인을 직렬화합니다. 실행 중 작업은 취소하지 않습니다. GitHub concurrency 특성상 대기 실행이 여러 개 쌓이면 이전 대기 실행이 대체될 수 있습니다.
-- 시각 변경 시 `config/batch-schedules.json`과 통합 워크플로의 cron을 함께 수정합니다. 테스트가 두 설정의 일치를 검사합니다. GitHub 예약 실행은 지연·누락될 수 있으며 분리만으로 기존 예약 미생성 문제가 해결됐다고 볼 수는 없습니다.
+- 예약 변경은 Codex 자동화와 `config/batch-schedules.json`의 목표 시각을 함께 수정합니다. JSON의 `cron`은 기존 UTC 기준 기록이며 활성 GitHub 예약이 아닙니다. 저장소 설정만 수정해도 Codex 예약이 자동 변경되지는 않습니다. Codex 예약과 Actions 대기 모두 지연될 수 있으며 정확한 정시 시작을 보장하지 않습니다.
+- Codex 작업은 실제 실행 ID, 수집·배포 결과와 공개 스냅샷을 확인하고 일시적인 실패만 최대 1회 재시도합니다. 한국 단계의 실패는 전체 워크플로 성공과 별도로 확인합니다.
 
 관찰종목 대형주에는 시가총액 상위 선택 범위와 함께 버크셔 해서웨이 B(BRK-B)를 직접 추가합니다. config/monitor.json의 watchlist_additions를 사용하며 순위 목록을 갱신해도 유지됩니다.
 

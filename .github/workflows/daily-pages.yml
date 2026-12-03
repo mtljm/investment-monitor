@@ -1,4 +1,4 @@
-name: 01 시장 · 예약 및 화면 갱신
+name: 01 시장 · 수동 및 화면 갱신
 run-name: 01 시장 · ${{ github.event_name }} · ${{ inputs.market || github.event.schedule || 'auto' }}
 on:
   workflow_dispatch:
@@ -8,10 +8,7 @@ on:
         type: choice
         options: [us, asia, all, reuse, korea-rebalance]
         default: reuse
-  schedule:
-    - cron: '37 22 * * *' # 미국: 매일 07:37 KST
-    - cron: '30 8 * * 1-5' # 아시아: 평일 17:30 KST
-    - cron: '30 1 * * 6' # 한국 전체 재선정: 토요일 10:30 KST
+  # Scheduled starts are owned by Codex automations; keep manual/push publishing.
   push:
     branches: [main]
     paths:
