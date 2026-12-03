@@ -3515,3 +3515,21 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
 @media(max-width:600px){#following .following-ma-tables tr>th,#following .following-ma-tables tr>td{padding-left:5px}}
 
 #following .following-count-control{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0;font-size:14px;font-weight:700}#following-min-count{max-width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font:inherit}@media(max-width:600px){#following-min-count{width:100%;font-size:16px}}
+
+#following .following-distance-summary{display:flex;flex-direction:column;gap:4px;width:100%;padding:10px 0 4px;border-top:1px solid var(--line);font-size:13px;color:#41596b}
+#following .following-distance-summary>span{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+#following .following-distance-summary b{font-size:17px;color:#275a80;font-variant-numeric:tabular-nums}
+#following .following-distance-summary>small{font-size:11px;line-height:1.6;color:#65717d}
+#following .following-distance-summary.is-expanded b{color:#875400}
+#following .following-distance-panel{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:9px;background:#f5f9fc;min-width:0}
+#following .following-distance-panel.is-expanded{background:#fff8e9;border-color:#e7c98f}
+#following .following-distance-panel h3{margin:0 0 8px}
+#following .following-distance-date{font-size:13px;color:#526574;margin:0 0 14px;line-height:1.7}
+#following .following-distance-value{display:block;font-size:32px;line-height:1.4;color:#275a80;font-variant-numeric:tabular-nums}
+#following .is-expanded .following-distance-value{color:#875400}
+#following .following-distance-position{font-size:14px;font-weight:700;line-height:1.8;margin:6px 0 14px}
+#following .following-distance-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+#following .following-distance-prices>div{min-width:0;padding:12px;background:#fff;border:1px solid var(--line);border-radius:6px}
+#following .following-distance-prices dt{font-size:12px;color:#526574;margin-bottom:7px}
+#following .following-distance-prices dd{margin:0;font-size:18px;font-weight:700;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:600px){#following .following-distance-panel{padding:12px}#following .following-distance-prices{grid-template-columns:minmax(0,1fr)}}
