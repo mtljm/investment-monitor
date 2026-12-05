@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';
 const source=await readFile(new URL('../templates/following-filters.js',import.meta.url),'utf8');
 const targetSource=await readFile(new URL('../templates/following-targets.js',import.meta.url),'utf8');
-const model=vm.runInNewContext(targetSource+'\n'+source+';({followingConditionDefinitions,followingConditionsPass,followingCheckValues,selectedFollowingConditions,followingConditionSelections,followingMinimumCounts,followingAlignmentSelections,followingRecoveryWindows,followingExtensionCaps,followingExtensionPass})');
+const model=vm.runInNewContext(targetSource+'\n'+source+';({followingConditionDefinitions,followingConditionsPass,followingStateMatches,followingCheckValues,selectedFollowingConditions,followingConditionSelections,followingMinimumCounts,followingAlignmentSelections,followingRecoveryWindows,followingExtensionCaps,followingExtensionPass})');
 test('Former close alignment and slope are both excluded from checkbox values and fulfilled counts',()=>{
  const pass=model.followingConditionsPass,reading={missing:false,checks:[false,false,true,false,true],sma20Cross:true,sma20Recovery:true,baseStable:true};assert.deepEqual([...model.followingCheckValues(reading)],[true,false,true,true]);assert.equal(pass(reading,[],3),true);assert.equal(pass({...reading,checks:[true,true,true,false,true]},[],4),false);assert.equal(pass(reading,[0,2],3),true);assert.equal(pass(reading,[1],3),false);
 });

@@ -3641,3 +3641,21 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
  #watch-list .panel-top select {max-width:130px}
  .reading-intro .tools select {max-width:140px}
 }
+#following .following-filter-groups {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:10px;margin:8px 0}
+#following .following-filter-group {min-width:0;margin:0;padding:8px 10px 10px;border:1px solid var(--line);border-radius:7px}
+#following .following-filter-group legend {padding:0 4px;font-size:13px;font-weight:700}
+#following .following-filter-group>label {display:grid;gap:3px;margin:0 0 8px;font-size:13px;font-weight:650}
+#following .following-filter-group>label:last-child {margin-bottom:0}
+#following .following-filter-group>label[hidden] {display:none}
+#following .following-filter-group select {min-width:0;width:100%;padding:6px 8px;min-height:36px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);font:inherit;font-weight:400}
+#following .following-filter-group .following-condition-options {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:4px 0 0}
+#following .following-filter-group .following-condition {min-height:32px;padding:5px 7px;font-size:12px}
+#following .following-filter-rule {margin:4px 0 8px;color:var(--muted);font-size:12px}
+#following .following-applied {display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 2px}
+#following .following-applied[hidden] {display:none}
+#following .following-applied span {padding:3px 7px;border-radius:4px;background:#eaf1f6;color:#34546b;font-size:12px}
+@media(max-width:760px){
+ #following .following-filter-groups {grid-template-columns:minmax(0,1fr)}
+ #following .following-filter-group select {font-size:16px;min-height:42px}
+ #following .following-filter-group .following-condition {min-height:40px}
+}

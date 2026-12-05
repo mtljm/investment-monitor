@@ -8,9 +8,10 @@ function setPlanUnit(unit){
  $('plan-capital').value=unit==='KRW'?'10000000':'10000';box.querySelector('p').textContent=unit+' 종목의 위험 예산과 가정 수량입니다. 자본·진입·이탈 기준을 직접 입력하며 주문과 연결되지 않습니다.';plannedSymbol=null;
 }
 function renderKoreanFollowing(){
- setPlanUnit('KRW');const screen=data.korea_screen,ready=koreaScreenReady(screen)&&data.korea_screen_update?.daily?.status!=='error',q=$('following-search').value.trim().toLowerCase(),scope=$('following-scope').value,state=$('following-state').value;
+ setPlanUnit('KRW');const screen=data.korea_screen,ready=koreaScreenReady(screen)&&data.korea_screen_update?.daily?.status!=='error';
  const rows=(screen?.rows||[]).map(row=>({...row,reading:followingObservationReading(ready?row.reading:{missing:true,state:'분석 보류',reason:'한국 데이터 수집 시각 확인 필요'},row,'KR')}));
- const filtered=rows.filter(row=>(scope==='all'||row.market===scope)&&(!q||(row.symbol+' '+row.name).toLowerCase().includes(q))&&(state==='all'||principleStatePass(row.reading,state)||state==='base'&&row.reading.baseStable===true||state==='recovery'&&row.reading.sma20Recovery===true||state==='exit'&&row.reading.breached===true)).filter(row=>followingConditionsPass(row.reading,selectedFollowingConditions('KR'),followingMinimumCounts.KR,followingRecoveryWindows.KR)&&followingAlignmentPass(row.reading,'KR',screen?.config?.rules,followingAlignmentSelections.KR)&&followingExtensionPass(row.reading,'KR',screen?.config?.rules,followingExtensionCaps.KR));
+ const matches=followingFilterPredicate('KR',screen?.config?.rules);
+ const filtered=rows.filter(row=>matches(row,row.reading));
  $('following-match-count').textContent='조건 일치 '+filtered.length+' / '+rows.length+'개';
  $('import-btn').title='GitHub Actions → Run workflow → market: asia로 한국 스캐너를 갱신합니다.';
  const updates=data.korea_screen_update||{},weeklyFailed=updates.rebalance?.status==='error';

@@ -56,9 +56,10 @@ function renderFollowing(){
  const control=$('following-scope');if(control.dataset.market!==(korea?'KR':'US')){control.dataset.market=korea?'KR':'US';control.innerHTML=korea?'<option value="all">한국 전체 대상</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option>':'<option value="대형주">관찰 대형주</option><option value="지수 ETF">지수 ETF</option><option value="지수">시장 지수</option><option value="all">미국 전체 대상</option>';followingSymbol=null;}
  renderFollowingFilters(korea?'KR':'US',data.korea_screen?.config?.rules);
  if(korea){renderKoreanFollowing();return;}setPlanUnit('USD');
- const asOf=expectedMarketDay(),health=collectionHealth(data),q=$('following-search').value.toLowerCase().trim(),scope=$('following-scope').value,state=$('following-state').value;
+ const asOf=expectedMarketDay(),health=collectionHealth(data);
  const all=followingTargets().map(row=>({row,reading:followingObservationReading(asOf&&!health.invalid&&!health.late?followingFor(row,asOf):{missing:true,state:'분석 보류',reason:'수집 시각과 최근 마감 거래일 확인 필요'},row,'US')}));
- const filtered=all.filter(x=>(scope==='all'||x.row.group===scope)&&(!q||(x.row.symbol+' '+x.row.name).toLowerCase().includes(q))&&(state==='all'||principleStatePass(x.reading,state)||state==='base'&&x.reading.baseStable===true||state==='recovery'&&x.reading.sma20Recovery===true||state==='exit'&&x.reading.breached===true)).filter(x=>followingConditionsPass(x.reading,selectedFollowingConditions('US'),followingMinimumCounts.US,followingRecoveryWindows.US)&&followingAlignmentPass(x.reading,'US',null,followingAlignmentSelections.US)&&followingExtensionPass(x.reading,'US',null,followingExtensionCaps.US));
+ const matches=followingFilterPredicate('US',null);
+ const filtered=all.filter(({row,reading})=>matches(row,reading));
  $('following-match-count').textContent='조건 일치 '+filtered.length+' / '+all.length+'개';
  $('following-summary').textContent=(asOf||'기준일 미확인')+' · 분석 가능 '+all.filter(x=>!x.reading.missing).length+' / '+all.length+'개';
  if(!followingSymbol||!filtered.some(x=>x.row.symbol===followingSymbol))followingSymbol=filtered[0]?.row.symbol;
