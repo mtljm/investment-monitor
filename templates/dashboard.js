@@ -225,7 +225,10 @@ $('menu-toggle').addEventListener('click',()=>setMenuOpen($('menu-toggle').getAt
 $('main-nav').addEventListener('keydown',e=>{
  if(e.key==='Escape'&&mobileNavigation.matches){setMenuOpen(false);$('menu-toggle').focus();}
 });
-mobileNavigation.addEventListener('change',()=>setMenuOpen(false));
+mobileNavigation.addEventListener('change',()=>{
+ setMenuOpen(false);
+ if(!$('watchlist').hidden&&!$('following').hidden)renderFollowing();
+});
 document.querySelectorAll('[data-view]').forEach((b,i)=>{b.addEventListener('click',()=>{
  activateView(b.dataset.view);
  setViewLocation(b.dataset.view);
