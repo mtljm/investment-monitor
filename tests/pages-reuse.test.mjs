@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pagesMode} from '../scripts/pages-mode.mjs';
-import {readPublishedSnapshot} from '../scripts/reuse-pages.mjs';
+import {embeddedData,readPublishedSnapshot} from '../scripts/reuse-pages.mjs';
 import {writePublicSite} from '../scripts/prepare-pages.mjs';
 const data={collected_at_utc:'2026-11-16T22:16:00Z',rows:[{group:'대형주',symbol:'TEST',status:'ok',close:100,changes:{available:true,baseline_day:'2026-11-13',current_day:'2026-11-16',events:[{kind:'up',text:'상승 정렬 전환'}]}}],briefing:{compared:1,event_count:1,events:[{symbol:'TEST',kind:'up',text:'상승 정렬 전환'}]}};
 const history={version:1,days:[{day:'2026-11-16',rows:[{symbol:'TEST',close:100}]}]};
@@ -48,4 +48,25 @@ test('전환 첫 배포는 기존 HTML에서 복구하고 오류 시 재수집 �
  const fail=async()=>({ok:false,status:503});
  await assert.rejects(readPublishedSnapshot('https://example.github.io/monitor/',fail),/503/);
  await assert.rejects(readPublishedSnapshot('https://example.github.io/monitor/',server({'latest.json':JSON.stringify({version:1,data})}).fetch),/history.json/);
+});
+
+test('게시 HTML에서 추세추종 데이터를 분리하고 이전 스냅샷 경로도 복구한다',async()=>{
+ const timeframes={version:1,rows:[{key:'US:TEST',day:'2026-11-16',collected_at_utc:new Date(data.collected_at_utc).toISOString(),hourly:null,fourHour:null}]};
+ const out=await mkdtemp(join(tmpdir(),'pages-research-'));
+ try{
+  await writePublicSite('<script id="monitor-data" type="application/json">__MONITOR_DATA__</script>',{...data,timeframes},history,out);
+  const html=await readFile(join(out,'index.html'),'utf8'),core=embeddedData(html);
+  const research=await readFile(join(out,'research.json'),'utf8');
+  assert.equal(core.timeframes,undefined);
+  assert.match(core.research_revision,/^[a-f0-9]{64}$/);
+  assert.equal(JSON.parse(research).revision,core.research_revision);
+  const latest=JSON.parse(await readFile(join(out,'latest.json'),'utf8'));
+  assert.deepEqual(latest.data.timeframes,timeframes);
+  const files={'index.html':html,'research.json':research,'history.json':JSON.stringify(history)};
+  const mock=server(files),base='https://example.github.io/monitor/';
+  assert.deepEqual((await readPublishedSnapshot(base,mock.fetch)).data.timeframes,timeframes);
+  assert.deepEqual(mock.calls,['/monitor/latest.json','/monitor/index.html','/monitor/research.json','/monitor/history.json']);
+  const mismatch=server({...files,'research.json':JSON.stringify({...JSON.parse(research),revision:'invalid'})});
+  await assert.rejects(readPublishedSnapshot(base,mismatch.fetch),/배포 버전/);
+ }finally{await rm(out,{recursive:true,force:true});}
 });

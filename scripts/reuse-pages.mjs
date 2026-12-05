@@ -1,3 +1,4 @@
+import {attachDashboardResearch} from './research-snapshot.mjs';
 import {readAsiaReport} from './collect-asia.mjs';
 import {readDashboardTemplate} from './dashboard-template.mjs';
 import {publicData,writePublicSite} from './prepare-pages.mjs';
@@ -29,7 +30,10 @@ export async function readPublishedSnapshot(base,fetcher=fetch){
  // Network/format errors stop deployment; they never trigger a fresh quote fetch.
  const snapshot=await get('latest.json',8000000);
  let data,history;
- if(snapshot===null)data=embeddedData(await get('index.html',10000000));
+ if(snapshot===null){
+  data=embeddedData(await get('index.html',10000000));
+  if(data.research_revision)data=attachDashboardResearch(data,JSON.parse(await get('research.json',8000000)));
+ }
  else{const envelope=JSON.parse(snapshot);if(envelope.version!==1)throw Error('지원하지 않는 시장 데이터 버전');data=envelope.data;history=envelope.history;}
  // New snapshots contain both from one deployment; old snapshots migrate once.
  if(history===undefined)history=JSON.parse(await get('history.json',2000000));

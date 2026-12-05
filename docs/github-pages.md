@@ -29,7 +29,7 @@ Codex 예약 작업이 `daily-pages.yml`의 수동 실행을 대상별로 호출
 
 화면 배포는 Pages의 `latest.json`에서 시장 데이터와 비교 이력을 함께 읽습니다. 같은 배포에서 만든 두 자료를 한 번에 가져와 시점 혼합을 방지합니다. 수집 시각·기술적 분석·전일 비교 신호·90일 이력은 유지하며, 비교 이력을 새로 계산하지 않습니다. 이전 형식은 `history.json`을 읽어 한 차례 이전하고, `latest.json`도 없으면 기존 `index.html` 내장 데이터로 복구합니다. 네트워크 오류나 데이터 버전 오류가 있으면 배포를 중단하며 자동으로 시세를 재수집하지 않습니다.
 
-`latest.json`은 공개 시장 필드만 포함하는 버전 1 스냅샷입니다. 개인 계좌·보유량은 넣지 않습니다. 작업 전체를 같은 concurrency 그룹으로 직렬화해 화면 배포와 정기 수집의 충돌을 막습니다.
+`latest.json`은 공개 시장 필드만 포함하는 버전 1 스냅샷입니다. 개인 계좌·보유량은 넣지 않습니다. 첫 화면의 HTML에는 공통 데이터만 넣습니다. 한국 스캐너·시간축 자료는 추세추종 화면을 열 때 같은 배포의 research.json에서 로드합니다. 기존 latest.json의 전체 스냅샷과 로컬·텔레그램의 단일 HTML 형식은 유지합니다. 작업 전체를 같은 concurrency 그룹으로 직렬화해 화면 배포와 정기 수집의 충돌을 막습니다.
 
 화면 소스는 `templates/dashboard.html`(구조), `dashboard.css`(스타일), `dashboard.js`(화면·공통 상세), `dashboard-safety.js`(갱신 상태·CSV), `market-temperature.js`(온도계), `sector-heatmap.js`(섹터 히트맵)로 나눕니다. `scripts/dashboard-template.mjs`가 배포 시 하나로 합치므로 다운로드한 HTML도 단독으로 열 수 있습니다.
 

@@ -51,7 +51,35 @@ function followingNotes(symbol,content){
  const open=current?.dataset.symbol===symbol&&current.open;
  return '<details class="following-notes" data-symbol="'+esc(symbol)+'"'+(open?' open':'')+'><summary>세부 판정 및 관찰 이력</summary>'+content+'</details>';
 }
+let researchRequest=null,researchLoadFailed=false;
+function researchReady(){
+ const root=$('following');
+ root.setAttribute('aria-busy',String(!!data.research_revision&&!researchLoadFailed));
+ if(!data.research_revision)return true;
+ const message=researchLoadFailed?'추세추종 데이터를 불러오지 못했습니다.':'추세추종 데이터를 불러오는 중입니다.';
+ $('following-summary').textContent=message;
+ $('following-match-count').textContent='';
+ $('following-cards').innerHTML='';
+ const retry=researchLoadFailed?'<button class="btn" type="button" data-research-retry>다시 불러오기</button>':'';
+ $('following-detail').innerHTML='<p>'+message+'</p>'+retry;
+ $('position-plan').hidden=true;clearPrincipleTrail();
+ setDataNotice(message,researchLoadFailed?'페이지를 새로고침한 뒤 다시 시도할 수 있습니다.':'한국 종목과 시간축 분석 자료를 불러오고 있습니다.',researchLoadFailed);
+ if(!researchRequest&&!researchLoadFailed){
+  const url=new URL('research.json',location.href);url.searchParams.set('v',data.research_revision);
+  researchRequest=fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(response=>{
+   if(!response.ok)throw Error('추세추종 데이터 HTTP '+response.status);
+   return response.json();
+  }).then(envelope=>{data=attachDashboardResearch(data,envelope);})
+   .catch(()=>{researchLoadFailed=true;})
+   .finally(()=>{
+    researchRequest=null;
+    if(!$('watchlist').hidden&&!root.hidden)updateFreshness();
+   });
+ }
+ return false;
+}
 function renderFollowing(){
+ if(!researchReady())return;
  const korea=$('following-market').value==='KR';$('korea-screen-tools').hidden=!korea;$('following-limit-field').hidden=!korea;
  const control=$('following-scope');if(control.dataset.market!==(korea?'KR':'US')){control.dataset.market=korea?'KR':'US';control.innerHTML=korea?'<option value="all">한국 전체 대상</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option>':'<option value="대형주">관찰 대형주</option><option value="지수 ETF">지수 ETF</option><option value="지수">시장 지수</option><option value="all">미국 전체 대상</option>';followingSymbol=null;}
  renderFollowingFilters(korea?'KR':'US',data.korea_screen?.config?.rules);
@@ -87,6 +115,10 @@ function renderReleaseNotes(){
 function initResearch(){
  for(const id of ['trail-entry','trail-day','trail-stop','trail-side'])$(id).addEventListener('input',renderPrincipleTrail);
  initFollowingFilters();
+ $('following-detail').addEventListener('click',event=>{
+  if(!event.target.closest('[data-research-retry]'))return;
+  researchLoadFailed=false;renderFollowing();
+ });
  $('following-cards').addEventListener('click',e=>{const button=e.target.closest('[data-following-symbol]');if(button){followingSymbol=button.dataset.followingSymbol;renderFollowing();if(!window.matchMedia('(max-width:760px)').matches)$('following-detail').focus({preventScroll:true});else focusResearch('following-detail');}});
  for(const id of ['plan-capital','plan-risk','plan-entry','plan-stop'])$(id).addEventListener('input',renderPositionPlan);
  $('release-filter').addEventListener('change',renderReleaseNotes);

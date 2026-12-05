@@ -7,6 +7,8 @@ import {publicBreadth,publicLeaders} from './market-confirmation.mjs';
 import {readAsiaReport} from './collect-asia.mjs';
 import {readDashboardTemplate} from './dashboard-template.mjs';
 import {dashboardContext} from './dashboard-context.mjs';
+import {dashboardResearchKeys} from './research-snapshot.mjs';
+import {createHash} from 'node:crypto';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -69,8 +71,8 @@ export function publicAsiaData(input){
  for(const r of input.rows){if(r.group!=='지수'||r.market_region!=='ASIA'||typeof r.symbol!=='string'||symbols.has(r.symbol)||typeof r.market!=='string')throw Error('아시아 지수 형식 오류');symbols.add(r.symbol);}
  return publicData({rows:input.rows,collected_at_utc:input.collected_at_utc,collected_at_kst:input.collected_at_kst});
 }
-export function publicHtml(template,input){
- const data=publicData(input);
+export function publicHtml(template,input){return renderPublicHtml(template,publicData(input));}
+function renderPublicHtml(template,data){
  const cleaned=template.replace(/<div class="side-note">[\s\S]*?<\/div>(?=<a class="btn github-profile"|<\/aside>)/,'')
   .replaceAll('PERSONAL MARKET DESK','GLOBAL MARKET OVERVIEW')
   .replaceAll('수동 수집 · 일봉 기준','수집 데이터 · 일봉 기준')
@@ -84,10 +86,17 @@ export function publicHtml(template,input){
 }
 export async function writePublicSite(template,data,history,output=resolve(root,'public-site')){
  await mkdir(output,{recursive:true});
- await writeFile(resolve(output,'index.html'),publicHtml(template,data));
+ const snapshot=publicData(data),core={...snapshot},research={};
+ for(const key of dashboardResearchKeys){if(Object.hasOwn(core,key)){research[key]=core[key];delete core[key];}}
+ if(Object.keys(research).length){
+  const revision=createHash('sha256').update(JSON.stringify(research)).digest('hex');
+  core.research_revision=revision;
+  await writeFile(resolve(output,'research.json'),JSON.stringify({version:1,revision,data:research}));
+ }
+ await writeFile(resolve(output,'index.html'),renderPublicHtml(template,core));
  await writeFile(resolve(output,'.nojekyll'),'');
  await writeFile(resolve(output,'history.json'),JSON.stringify(history));
- await writeFile(resolve(output,'latest.json'),JSON.stringify({version:1,data:publicData(data),history}));
+ await writeFile(resolve(output,'latest.json'),JSON.stringify({version:1,data:snapshot,history}));
 }
 export async function main(){
  const input=JSON.parse(await readFile(resolve(root,'reports/latest.json'),'utf8'));
