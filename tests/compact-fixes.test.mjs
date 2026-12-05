@@ -38,8 +38,8 @@ test('아시아 평일 17:30 예정·18:30 지연 경고와 주말·복구를 �
 test('주기적 갱신 검사에서 수집 상태를 갱신한다',async()=>{
  const js=await readFile(new URL('../templates/dashboard.js',import.meta.url),'utf8');
  const fn='function updateFreshness(){'+js.split('function updateFreshness(){')[1].split('function visibleRows(){')[0];
- let refreshed=0;const notice={parentElement:{setAttribute(){},classList:{toggle(){}}}};
- const ctx={$:id=>['asia','gurus','overview'].includes(id)?{hidden:true}:notice,data:{rows:[]},renderCollectionStatus:()=>refreshed++,collectionStats:()=>({stale:0,unknown:0,error:0,retained:0}),renderTemperature(){},collectionHealth:()=>({expectedDay:'2026-11-17'}),priceHealth(){},localTime:()=>''};
+ let refreshed=0;const notice={};
+ const ctx={setDataNotice(){},$:id=>['asia','readings','overview'].includes(id)?{hidden:true}:notice,data:{rows:[]},renderCollectionStatus:()=>refreshed++,collectionStats:()=>({stale:0,unknown:0,error:0,retained:0}),renderTemperature(){},collectionHealth:()=>({expectedDay:'2026-11-17'}),priceHealth(){},localTime:()=>''};
  vm.runInNewContext(fn+';updateFreshness();',ctx);assert.equal(refreshed,1);
 });
 
@@ -75,21 +75,21 @@ test('추세추종은 관찰 종목의 탭이며 목록과 CSV를 함께 전환�
  assert.doesNotMatch(html, /id="nav-technical"|id="nav-following"|id="analysis-rows"/);
  assert.match(html, /id="detail-stats"><\/div><details[^>]*id="detail-method"/);
  const nodes = {watchlist: {hidden:false}, 'watch-list': {}, following: {}, 'export-btn': {}};
- let renders = 0, freshness = 0;
+ let freshness = 0;
  const tabs = ['watch-list','following'].map(mode => ({
   dataset:{watchMode:mode},
   setAttribute(name,value){this[name] = value;}
  }));
  const code = js.slice(js.indexOf('function selectWatchMode'), js.indexOf('const watchModeTabs'));
  const select = vm.runInNewContext(code + ';selectWatchMode', {
-  $: id => nodes[id], watchModeTabs:tabs, renderFollowing:()=>renders++, updateFreshness:()=>freshness++
+  $: id => nodes[id], watchModeTabs:tabs, updateFreshness:()=>freshness++
  });
  select('following');
  assert.equal(nodes['watch-list'].hidden,true);
  assert.equal(nodes.following.hidden,false);
  assert.equal(nodes['export-btn'].hidden,true);
  assert.equal(tabs[1]['aria-selected'],'true');
- assert.equal(renders,1);
+ assert.equal(freshness,1);
  select('watch-list');
  assert.equal(nodes.following.hidden,true);
  assert.equal(nodes['export-btn'].hidden,false);assert.equal(freshness,2);

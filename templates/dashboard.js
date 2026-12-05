@@ -5,10 +5,10 @@ const $=id=>document.getElementById(id),num=(v,d=2)=>Number.isFinite(v)?new Intl
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cls=v=>Number.isFinite(v)?v>0?'positive':v<0?'negative':'neutral':'neutral';
 const pct=v=>Number.isFinite(v)?(v>0?'+':'')+num(v)+'%':'—';
-function history(r){return (Array.isArray(r.history)?r.history:[]).filter(p=>p&&Number.isFinite(p.close)&&Number.isFinite(p.time)&&Number.isFinite(new Date(p.time*1000).getTime()));}
+function instrumentHistory(r){return (Array.isArray(r.history)?r.history:[]).filter(p=>p&&Number.isFinite(p.close)&&Number.isFinite(p.time)&&Number.isFinite(new Date(p.time*1000).getTime()));}
 function chart(r,large=false){
  if(large)return detailChart(r);
- const h=history(r),w=large?720:230,height=large?220:46;
+ const h=instrumentHistory(r),w=large?720:230,height=large?220:46;
  if(h.length<2)return '<div class="neutral" style="font-size:11px;padding:15px 0">가격 이력이 없습니다.</div>';
  const values=h.map(p=>p.close),lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;
  const points=h.map((p,i)=>[(i/(h.length-1))*(w-8)+4,8+(1-(p.close-lo)/span)*(height-20)]);
@@ -33,7 +33,7 @@ function render(){
  $('macros').innerHTML=rows.filter(r=>r.group==='시장지표').map(r=>{
   const v=r.symbol==='^TNX'?r.change*100:r.symbol==='^VIX'?r.change:r.change_1d_pct;
   const unit=r.symbol==='^TNX'?' bp':r.symbol==='^VIX'?' pt':'%';
-  return '<article class="macro" data-symbol="'+esc(r.symbol)+'" tabindex="0" role="button" aria-label="'+esc(r.name)+' 시계열과 지표 상세" data-macro-symbol="'+esc(r.symbol)+'"><div><span class="label">'+esc(r.name)+(r.symbol==='BTC-USD'?' · BTC/USD':'')+'</span><div class="value">'+num(r.close)+'<span class="unit">'+esc(r.unit)+'</span></div></div><div class="change '+cls(v)+'">'+(Number.isFinite(v)?(v>0?'+':'')+num(v)+unit:'—')+'<span class="macro-basis">'+(r.symbol==='BTC-USD'?'UTC 일봉 대비 · 수집 시점 가격':'전일 대비')+'</span></div><div class="macro-history">'+chart(r)+'<div class="macro-metrics"><span>RSI 14 <b>'+num(r.rsi14)+'</b></span><span>SMA20 이격 <b class="'+cls(gap(r))+'">'+pct(gap(r))+'</b></span></div><span class="macro-open">최근 '+history(r).length+'개 일봉 · 그래프·지표 확대 ↗</span></div><small class="macro-stamp">'+(r.status==='ok'?'시세 '+esc(localTime(r.quote_time_utc||r.bar_time_utc)):'수집 실패')+'</small></article>';
+  return '<article class="macro" data-symbol="'+esc(r.symbol)+'" tabindex="0" role="button" aria-label="'+esc(r.name)+' 시계열과 지표 상세" data-macro-symbol="'+esc(r.symbol)+'"><div><span class="label">'+esc(r.name)+(r.symbol==='BTC-USD'?' · BTC/USD':'')+'</span><div class="value">'+num(r.close)+'<span class="unit">'+esc(r.unit)+'</span></div></div><div class="change '+cls(v)+'">'+(Number.isFinite(v)?(v>0?'+':'')+num(v)+unit:'—')+'<span class="macro-basis">'+(r.symbol==='BTC-USD'?'UTC 일봉 대비 · 수집 시점 가격':'전일 대비')+'</span></div><div class="macro-history">'+chart(r)+'<div class="macro-metrics"><span>RSI 14 <b>'+num(r.rsi14)+'</b></span><span>SMA20 이격 <b class="'+cls(gap(r))+'">'+pct(gap(r))+'</b></span></div><span class="macro-open">최근 '+instrumentHistory(r).length+'개 일봉 · 그래프·지표 확대 ↗</span></div><small class="macro-stamp">'+(r.status==='ok'?'시세 '+esc(localTime(r.quote_time_utc||r.bar_time_utc)):'수집 실패')+'</small></article>';
  }).join('');
  renderTable();
  renderBriefing();
@@ -47,10 +47,16 @@ function renderCollectionStatus(){
  const financial=data.valuation?.rows||[];
  if(financial.length)$('status').innerHTML+='<div class="progress-row"><span>가치분석 재무 성공·캐시 / 전체</span><span>'+financial.filter(r=>['ok','cached'].includes(r.status)).length+' / '+financial.length+'</span></div><div class="progress-row"><span>재무 이전 자료 / 수집 실패</span><span>'+financial.filter(r=>r.status==='retained').length+' / '+financial.filter(r=>r.status==='error').length+'</span></div>';
 }
+function setDataNotice(summary,detail,warning=false){
+ const context=$('data-context'),title=$('data-notice-summary'),body=$('data-notice');
+ context.hidden=false;context.classList.toggle('collection-warning',warning);
+ if(title.textContent!==summary)title.textContent=summary;
+ if(body.textContent!==detail)body.textContent=detail;
+}
 function updateFreshness(){
  if(!$('watchlist').hidden&&!$('following').hidden&&$('following-market').value==='KR'){renderFollowing();return;}
- if(!$('watchlist').hidden){$('view-eyebrow').textContent='WATCHLIST / US LARGE CAPS';$('import-btn').title='GitHub Actions → Run workflow → market: us로 미국 데이터를 갱신합니다.';}
- if(typeof READING_NOTES!=='undefined'&&!$('readings').hidden){$('data-notice').textContent='내 글 모음 · 대화에서 공유한 게시 글 '+READING_NOTES.items.length+'개 · 직접 등록 글은 이 브라우저 저장 · 원문 주장과 추가 검토를 구분합니다.';$('data-notice').parentElement.setAttribute('role','status');$('data-notice').parentElement.classList.remove('collection-warning');return;}
+ if(!$('watchlist').hidden){$('import-btn').title='GitHub Actions → Run workflow → market: us로 미국 데이터를 갱신합니다.';}
+ if(!$('readings').hidden){$('data-context').hidden=true;return;}
  if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden)renderFollowing();
  if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
  renderCollectionStatus();
@@ -62,10 +68,9 @@ function updateFreshness(){
  const etfProblem=data.etf_watch&&data.etf_watch.status!=='ok';
  const problems=[etfProblem?'추가 ETF 갱신 실패'+(counts.retained?' · '+counts.retained+'개 이전 자료 유지':' · 선정 자료 없음'):null,health.invalid?'수집 시각 확인 필요':health.late?'자동 갱신 지연 · 예정 시각 이후 새 수집이 없습니다.':health.pending?'예약 갱신 대기 중':null,staleCount?staleCount+'개 항목의 최신 거래일 확인 필요':null,unknown?unknown+'개 항목의 거래일 판단 불가':null,failed?failed+'개 항목 수집 실패':null,!health.expectedDay?'미국 거래일 달력 갱신 필요':null].filter(Boolean);
  const warning=etfProblem||health.invalid||health.late||staleCount>0||unknown>0||failed>0||!health.expectedDay;
- const notice=$('data-notice');
- notice.textContent='수집 '+localTime(data.collected_at_utc)+' · '+(problems.join(' / ')||'수집 일정·거래일 확인됨')+' · 미국 주식 최근 마감 거래일 '+(health.expectedDay||'미확인')+' · 항목별 거래일·시세 시각이 다릅니다.';
- notice.parentElement.setAttribute('role',warning?'alert':'status');
- notice.parentElement.classList.toggle('collection-warning',!!warning);
+ const state=health.invalid?'수집 시각 확인 필요':health.late?'갱신 지연':health.pending?'갱신 대기':warning?'데이터 확인 필요':'수집 일정 정상';
+ const lastDay=health.expectedDay||'기준일 미확인';
+ setDataNotice('미국 · '+lastDay+' · '+state,'수집 '+localTime(data.collected_at_utc)+' · '+(problems.join(' / ')||'수집 일정·거래일 확인됨')+' · 미국 주식 최근 마감 거래일 '+(health.expectedDay||'미확인')+' · 항목별 거래일·시세 시각이 다릅니다.',!!warning);
 }
 function displayRows(){return snapshotRows(data);}
 function dollarAmount(v){return Number.isFinite(v)?num(v/1e8)+'억 달러':'—';}
@@ -152,15 +157,10 @@ $('export-btn').addEventListener('click',()=>{
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='market-monitor.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 
-const views={
- readings:['내 글 모음, 차례대로.','공유한 글의 핵심 요약과 근거·추가 검토를 카드와 상세 화면으로 확인하세요.','READING NOTES / YOUR COLLECTION'],
- asia:['아시아 시장, 한눈에.','주요 아시아 지수의 가격·추세·기준 시각을 확인하세요.','MARKET OVERVIEW / ASIA'],
- overview:['미국 시장','시장 흐름과 주요 지표의 변화를 확인하세요.','MARKET OVERVIEW / UNITED STATES'],
- watchlist:['관찰 종목','종목별 기술적 분석과 추세추종 조건을 확인하세요.','WATCHLIST / US LARGE CAPS'],
- 'data-status':['데이터를 확인하세요.','수집 시각과 성공 여부, 데이터 갱신 방법을 확인하세요.','DATA STATUS / COLLECTION']
-};
+const views={readings:'내 글 모음',asia:'아시아 지수',overview:'미국 시장',watchlist:'관찰 종목','data-status':'데이터 상태'};
 function activateView(view,focus=false){
- if(!views[view])return;
+ if(!Object.hasOwn(views,view))return;
+ $('data-context').open=false;
  for(const [id] of Object.entries(views))$(id).hidden=id!==view;
  document.querySelectorAll('[data-view]').forEach(b=>{
   const selected=b.dataset.view===view;
@@ -168,8 +168,7 @@ function activateView(view,focus=false){
   if(focus&&selected)b.focus();
   if(selected)$('current-view-label').textContent=b.textContent.trim().replace(/^\S\s*/, '');
  });
- const [title,description,eyebrow]=views[view];
- $('view-title').textContent=title;$('view-subtitle').textContent=description;$('view-eyebrow').textContent=eyebrow;
+ $('view-title').textContent=views[view];
  $('export-btn').hidden=view!=='watchlist'||$('watch-list').hidden;
  const batch=view==='asia'?['asia','아시아']:['us','미국장'];
  const batchLink=$('import-btn');batchLink.hidden=view==='readings';batchLink.href='https://github.com/mtljm/investment-monitor/actions/workflows/daily-pages.yml';
@@ -187,12 +186,11 @@ function selectWatchMode(id, focus = false) {
   if (selected && focus) tab.focus();
  }
  $('export-btn').hidden = $('watchlist').hidden || id !== 'watch-list';
- if (id === 'following') renderFollowing();
  updateFreshness();
 }
 const watchModeTabs = [...document.querySelectorAll('[data-watch-mode]')];
 watchModeTabs.forEach((tab, index) => {
- tab.addEventListener('click', () => selectWatchMode(tab.dataset.watchMode));
+ tab.addEventListener('click', () => {selectWatchMode(tab.dataset.watchMode);setViewLocation('watchlist');});
  tab.addEventListener('keydown', event => {
   let next = index;
   if (event.key === 'Home') next = 0;
@@ -202,8 +200,23 @@ watchModeTabs.forEach((tab, index) => {
   else return;
   event.preventDefault();
   selectWatchMode(watchModeTabs[next].dataset.watchMode, true);
+  setViewLocation('watchlist',true);
  });
 });
+function setViewLocation(view,replace=false){
+ if(!['http:','https:'].includes(location.protocol))return;
+ const url=new URL(location.href);
+ if(view==='overview')url.searchParams.delete('view');else url.searchParams.set('view',view);
+ if(view==='watchlist'&&!$('following').hidden)url.searchParams.set('mode','following');else url.searchParams.delete('mode');
+ if(url.href!==location.href)window.history[replace?'replaceState':'pushState'](null,'',url);
+}
+function restoreViewLocation(){
+ const params=new URLSearchParams(location.search),requested=params.get('view');
+ const view=Object.hasOwn(views,requested)?requested:'overview';
+ if(view==='watchlist')selectWatchMode(params.get('mode')==='following'?'following':'watch-list');
+ activateView(view);
+}
+window.addEventListener('popstate',restoreViewLocation);
 function setMenuOpen(open){
  $('menu-toggle').setAttribute('aria-expanded',String(open));
  $('main-nav').classList.toggle('is-open',open);
@@ -215,14 +228,16 @@ $('main-nav').addEventListener('keydown',e=>{
 mobileNavigation.addEventListener('change',()=>setMenuOpen(false));
 document.querySelectorAll('[data-view]').forEach((b,i)=>{b.addEventListener('click',()=>{
  activateView(b.dataset.view);
- if(mobileNavigation.matches){setMenuOpen(false);$('menu-toggle').focus();window.scrollTo({top:0,behavior:'instant'});}
+ setViewLocation(b.dataset.view);
+ if(mobileNavigation.matches){setMenuOpen(false);$('menu-toggle').focus();}
+ window.scrollTo({top:0,behavior:'instant'});
 });b.addEventListener('keydown',e=>{
  const buttons=[...document.querySelectorAll('[data-view]')];
  let next=null;
  if(['ArrowDown','ArrowRight'].includes(e.key))next=(i+1)%buttons.length;
  if(['ArrowUp','ArrowLeft'].includes(e.key))next=(i-1+buttons.length)%buttons.length;
  if(e.key==='Home')next=0;if(e.key==='End')next=buttons.length-1;
- if(next!==null){e.preventDefault();activateView(buttons[next].dataset.view,true);}
+ if(next!==null){e.preventDefault();activateView(buttons[next].dataset.view,true);setViewLocation(buttons[next].dataset.view,true);}
 });});
 function obvRow(r){return ['^GSPC','^NDX'].includes(r.symbol)?data.rows.find(v=>v.symbol===(r.symbol==='^GSPC'?'SPY':'QQQ')):r;}
 function signalClass(value){
@@ -279,7 +294,7 @@ function renderBriefing(){
 }
 function detailChart(r){
  const mobile=matchMedia('(max-width:600px)').matches;
- const h=history(r).slice(-detailRange),w=mobile?420:720,height=mobile?320:310,left=10,right=mobile?90:105,top=22,bottom=30,pw=w-left-right,ph=height-top-bottom,axisFont=mobile?12:9,labelFont=mobile?12:9;
+ const h=instrumentHistory(r).slice(-detailRange),w=mobile?420:720,height=mobile?320:310,left=10,right=mobile?90:105,top=22,bottom=30,pw=w-left-right,ph=height-top-bottom,axisFont=mobile?12:9,labelFont=mobile?12:9;
  if(h.length<2)return '<p class="neutral">가격 이력이 없습니다.</p>';
  const keys=chartLayers.sma?['sma20','sma50','sma200']:[];
  if(chartLayers.bb)keys.push('bb_upper','bb_lower');
@@ -305,7 +320,7 @@ document.addEventListener('change',e=>{if(e.target.id==='detail-range'){const ra
 initOverviewLayout();
 initResearch();
 initReadings();
-activateView(new URLSearchParams(location.search).get('view')==='readings'?'readings':'overview');
+restoreViewLocation();
 
 initThreeLow();
 
