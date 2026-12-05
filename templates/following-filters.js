@@ -21,17 +21,38 @@ function renderFollowingFilters(market,rules){
  if(countControl.dataset.market!==market){countControl.innerHTML='<option value="0">전체 · 개수 제한 없음</option>'+labels.map((_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'개 이상 충족</option>').join('');countControl.dataset.market=market;}countControl.value=String(minimum);$('following-alignment').value=followingAlignmentSelections[market];$('following-recovery-window').value=String(followingRecoveryWindows[market]);$('following-extension-cap').value=followingExtensionCaps[market];
  const key=JSON.stringify({market,labels,selected});
  if(el.dataset.filterKey!==key){el.innerHTML=labels.map((label,i)=>'<label class="following-condition"><input type="checkbox" data-following-condition="'+i+'"'+(selected.includes(i)?' checked':'')+'><span>'+esc(label)+'</span></label>').join('');el.dataset.filterKey=key;}
- $('following-condition-count').textContent=(selected.length?'개별 선택 '+selected.length+'개 모두 충족':'개별 조건 제한 없음')+' · '+(minimum?minimum+'개 이상 충족':'개수 제한 없음')+' · 배열 '+({all:'전체',regular:'정배열',inverse:'역배열',mixed:'혼합',unknown:'확인 보류'}[followingAlignmentSelections[market]]);$('following-condition-reset').disabled=selected.length===0&&minimum===0&&followingAlignmentSelections[market]==='all'&&followingRecoveryWindows[market]===3&&followingExtensionCaps[market]==='all';
+ const active=selected.length+Number(minimum>0)+Number(followingAlignmentSelections[market]!=='all')+Number(followingRecoveryWindows[market]!==3)+Number(followingExtensionCaps[market]!=='all');
+ $('following-condition-count').textContent=active?' · '+active+'개 적용':'';
 }
 function initFollowingFilters(){
- for(const [id,values,target] of [['following-recovery-window',['1','3'],followingRecoveryWindows],['following-extension-cap',['all','3','5','10'],followingExtensionCaps]])$(id).addEventListener('change',()=>{const market=$('following-market').value,value=$(id).value;if(values.includes(value)){target[market]=id==='following-recovery-window'?Number(value):value;renderFollowing();}});
- $('following-alignment').addEventListener('change',()=>{const market=$('following-market').value,value=$('following-alignment').value;if(['all','regular','inverse','mixed','unknown'].includes(value)){followingAlignmentSelections[market]=value;renderFollowing();}});
- $('following-min-count').addEventListener('change',()=>{const market=$('following-market').value,value=Number($('following-min-count').value),max=followingConditionDefinitions(market,data.korea_screen?.config?.rules).length;if(Number.isInteger(value)&&value>=0&&value<=max){followingMinimumCounts[market]=value;renderFollowing();}});
- $('following-condition-options').addEventListener('change',e=>{const input=e.target.closest('input[data-following-condition]');if(!input)return;const market=$('following-market').value,i=Number(input.dataset.followingCondition),count=followingConditionDefinitions(market,data.korea_screen?.config?.rules).length;if(!Number.isInteger(i)||i<0||i>=count)return;
-  if(input.checked)followingConditionSelections[market].add(i);else followingConditionSelections[market].delete(i);
-  renderFollowing();$('following-condition-options').querySelector('[data-following-condition="'+i+'"]').focus({preventScroll:true});
+ const panel=$('following-condition-filter');
+ panel.addEventListener('input',event=>{if(event.target.id==='following-search')renderFollowing();});
+ panel.addEventListener('change',event=>{
+  const control=event.target,market=$('following-market').value,value=control.value;
+  switch(control.id){
+   case 'following-market':updateFreshness();return;
+   case 'following-scope':case 'following-state':case 'following-limit':break;
+   case 'following-recovery-window':followingRecoveryWindows[market]=Number(value);break;
+   case 'following-extension-cap':followingExtensionCaps[market]=value;break;
+   case 'following-alignment':followingAlignmentSelections[market]=value;break;
+   case 'following-min-count':followingMinimumCounts[market]=Number(value);break;
+   default:{
+    if(control.dataset.followingCondition===undefined)return;
+    const index=Number(control.dataset.followingCondition),selected=followingConditionSelections[market];
+    if(control.checked)selected.add(index);else selected.delete(index);
+    renderFollowing();
+    panel.querySelector('[data-following-condition="'+index+'"]').focus({preventScroll:true});
+    return;
+   }
+  }
+  renderFollowing();
  });
- $('following-condition-reset').addEventListener('click',()=>{const market=$('following-market').value;followingConditionSelections[market].clear();followingMinimumCounts[market]=0;followingAlignmentSelections[market]='all';followingRecoveryWindows[market]=3;followingExtensionCaps[market]='all';renderFollowing();});
+ $('following-condition-reset').addEventListener('click',()=>{
+  const market=$('following-market').value;
+  followingConditionSelections[market].clear();followingMinimumCounts[market]=0;followingAlignmentSelections[market]='all';followingRecoveryWindows[market]=3;followingExtensionCaps[market]='all';
+  $('following-search').value='';$('following-scope').value=market==='KR'?'all':'대형주';$('following-state').value='all';$('following-limit').value='50';
+  renderFollowing();
+ });
 }
 
 function followingStateTone(reading){

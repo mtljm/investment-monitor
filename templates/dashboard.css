@@ -3560,3 +3560,31 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
  .following-chart-explanation {grid-template-columns:minmax(0,1fr)}
 }
 
+#following .following-filter-basic {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#following .following-filter-basic label {display:grid;gap:5px;min-width:0;font-size:13px;font-weight:650}
+#following .following-filter-basic label[hidden] {display:none}
+#following .following-filter-basic :is(input,select) {min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);font:inherit;font-weight:400;min-height:40px}
+#following .following-filter-advanced {margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#following .following-filter-advanced>summary {cursor:pointer;font-size:14px;font-weight:700}
+#following-condition-count {color:var(--muted);font-weight:400}
+#following .following-condition-footer p {margin:0}
+#following .following-chart {padding:clamp(12px,2.4vw,22px)}
+.following-chart-header {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.following-chart-range {display:flex;gap:2px;background:#edf2f6;padding:3px;border-radius:7px}
+.following-chart-range button {min-height:36px;padding:4px 10px;border:0;border-radius:5px;background:transparent;color:#3a5368;font:inherit;font-size:13px;cursor:pointer}
+.following-chart-range button[aria-pressed=true] {background:#fff;color:#183d57;font-weight:700;box-shadow:0 1px 3px #15324a22}
+.following-chart-layers {display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0}
+.following-chart-layers label {display:flex;align-items:center;gap:5px;min-height:32px;font-size:13px;cursor:pointer}
+.following-chart-layers input,.following-chart-scrub input {accent-color:#2f6081}
+.following-chart-layers input {width:16px;height:16px}
+.following-chart-plot {border:1px solid #dce5eb;border-radius:8px;background:#f7fafc;padding:8px}
+.following-chart-quote {margin:2px 4px 6px;color:#234763;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;min-height:1.5em;overflow-wrap:anywhere}
+.following-chart-plot svg {cursor:crosshair}
+.following-chart-scrub {display:flex;align-items:center;gap:10px;padding:6px 4px 0;font-size:12px;color:#486071}
+.following-chart-scrub input {min-width:0;flex:1;margin:0;min-height:32px;cursor:ew-resize}
+@media(max-width:760px){
+ #following .following-filter-basic {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #following .following-filter-basic :is(input,select) {min-height:44px;font-size:16px}
+ .following-chart-range button,.following-chart-layers label {min-height:42px}
+ .following-chart-plot {padding:5px}
+}
