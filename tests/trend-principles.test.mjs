@@ -118,3 +118,20 @@ test('Displayed equations use the buffered stop, not the support, as their risk 
  const short=render({close:100,entryPrinciples:{direction:'short',support:94,resistance:102,...trendRiskPlan(100,102,90,110,'short')}},'KRW');
  assert.match(short,/102.00 원 × \(1 \+ 2.00%\) = 104.04 원/);assert.match(short,/손절가 104.04 원 − 기준 종가 100.00 원 = 4.04 원/);
 });
+
+test('Unknown timeframes distinguish request failures, malformed responses and incomplete completed bars',async()=>{
+ const item={key:'US:A',providerSymbol:'A',day:'2026-12-03'},now=Date.parse('2026-12-03T22:00:00Z');
+ for(const [error,reason] of [
+  [Error('HTTP 429'),'시간봉 요청 실패 · HTTP 429'],
+  [Object.assign(Error('aborted'),{name:'TimeoutError'}),'시간봉 요청 시간 초과'],
+  [new SyntaxError('invalid response'),'시간봉 응답 JSON 형식 오류'],
+  [Error('do not expose raw provider text'),'시간봉 수집 실패 · 네트워크 또는 응답 확인 필요']
+ ]){
+  const result=await collectTimeframes([item],{get:async()=>{throw error;},now});
+  for(const frame of ['hourly','fourHour']){assert.equal(result.rows[0][frame].reason,reason);assert.equal(result.rows[0][frame].entry,false);assert.equal(publicTimeframes(result).rows[0][frame].reason,reason);}
+ }
+ const missing=payload();missing.chart.result[0].indicators.quote[0].close[1]=null;
+ const result=await collectTimeframes([item],{get:async()=>missing,now});assert.equal(result.rows[0].hourly.reason,'완료 시간봉 누락·기준일 불일치');
+ const malformed=await collectTimeframes([{...item,providerSymbol:'WRONG'}],{get:async()=>payload(),now});assert.equal(malformed.rows[0].hourly.reason,'시간봉 종목·주기 응답 오류');
+ const shortHistory=await collectTimeframes([item],{get:async()=>payload(),now});assert.equal(shortHistory.rows[0].hourly.reason,'완료 봉·지지저항 이력 부족');
+});

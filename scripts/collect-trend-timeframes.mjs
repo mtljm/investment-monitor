@@ -37,13 +37,21 @@ export function hourlyFrames(body,symbol,targetDay,now=Date.now()){
  const complete=(bs,expected)=>{const seen=new Set(bs.map(b=>b.time));return expected.sort((a,b)=>a-b).slice(-65).every(t=>seen.has(t))&&bs.length>0&&exchangeDay(bs.at(-1).time,timezone)===targetDay;};
  return {hourly,fourHour,hourlyComplete:complete(hourly,expectedHour),fourHourComplete:complete(fourHour,expectedFour)};
 }
+function timeframeFailureReason(error){
+ const status=/^HTTP (\d{3})$/.exec(error?.message||'');
+ if(status)return '시간봉 요청 실패 · HTTP '+status[1];
+ if(['TimeoutError','AbortError'].includes(error?.name))return '시간봉 요청 시간 초과';
+ if(error instanceof SyntaxError)return '시간봉 응답 JSON 형식 오류';
+ const known=['시간봉 수집 시간 제한','시간봉 종목·주기 응답 오류','정규장 시간 자료 없음','시간봉 중복·정규장 시각 오류','특별 개장 시각 설정 오류'];
+ return known.includes(error?.message)?error.message:'시간봉 수집 실패 · 네트워크 또는 응답 확인 필요';
+}
 export async function collectTimeframes(items,{get=fetchMarketJson,now=Date.now()}={}){
  const raw=new Map(),output=[];let next=0;const deadline=Date.now()+7*60000;
- await Promise.all(Array.from({length:4},async()=>{while(next<items.length){const item=items[next++];try{if(Date.now()>deadline)throw Error('시간봉 수집 시간 제한');const body=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(item.providerSymbol)+'?range=1y&interval=60m&includePrePost=false');raw.set(item.key,{frames:hourlyFrames(body,item.providerSymbol,item.day,now)});}catch{raw.set(item.key,{error:true});}}}));
+ await Promise.all(Array.from({length:4},async()=>{while(next<items.length){const item=items[next++];try{if(Date.now()>deadline)throw Error('시간봉 수집 시간 제한');const body=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(item.providerSymbol)+'?range=1y&interval=60m&includePrePost=false');raw.set(item.key,{frames:hourlyFrames(body,item.providerSymbol,item.day,now)});}catch(error){raw.set(item.key,{error:timeframeFailureReason(error)});}}}));
  for(const item of items){
   const unknown=reason=>({version:trendSignalVersion,status:'unknown',alignment:'unknown',direction:'none',entry:false,reason});
   const found=raw.get(item.key),f=found?.frames;
-  const evaluate=(name,complete)=>{if(!f||!complete)return unknown('완료 시간봉 누락·기준일 불일치 또는 수집 실패');let bars=f[name];
+  const evaluate=(name,complete)=>{if(!f)return unknown(found?.error||'시간봉 수집 결과 없음');if(!complete)return unknown('완료 시간봉 누락·기준일 불일치');let bars=f[name];
    if(item.proxyKey){const proxy=raw.get(item.proxyKey)?.frames?.[name],byTime=new Map((proxy||[]).map(b=>[b.time,b.volume]));bars=bars.map(b=>({...b,volume:byTime.get(b.time)??null}));}
    return trendSignal(bars);
   };
