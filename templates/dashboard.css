@@ -3659,3 +3659,17 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
  #following .following-filter-group select {font-size:16px;min-height:42px}
  #following .following-filter-group .following-condition {min-height:40px}
 }
+.following-chart-tools {display:flex;justify-content:space-between;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:5px 0 8px}
+.following-chart-tools .following-chart-layers {margin:0}
+.following-chart-navigation {display:flex;flex-wrap:wrap;gap:4px}
+.following-chart-navigation button {min-height:34px;min-width:35px;padding:4px 8px;border:1px solid #d4e0e7;border-radius:5px;background:#fff;color:#244a65;font:inherit;font-size:13px;cursor:pointer}
+.following-chart-navigation button[aria-disabled=true] {color:#647887;background:#edf2f5;cursor:default}
+.following-chart-quote {display:flex;flex-wrap:wrap;align-items:stretch;gap:5px 12px;margin:0 0 8px;padding:7px;border-radius:5px;background:#fff}
+.following-chart-quote>span {display:grid;gap:2px;align-content:start}
+.following-chart-quote small {color:#516675;font-size:11px}
+.following-chart-quote strong {font-size:12px;font-weight:700}
+.following-chart-plot svg {user-select:none;touch-action:pan-y pinch-zoom}
+@media(max-width:760px){
+ .following-chart-navigation button {min-height:44px;min-width:44px}
+ .following-chart-quote {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}

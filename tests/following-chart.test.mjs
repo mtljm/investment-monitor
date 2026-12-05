@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source=await readFile(new URL('../templates/following-chart.js',import.meta.url),'utf8');
-const {followingChartPoints,followingChart}=vm.runInNewContext(source+'\n({followingChartPoints,followingChart})',{
+const {followingChartPoints,followingChart,followingChartView,followingChartWindow}=vm.runInNewContext(source+'\n({followingChartPoints,followingChart,followingChartView,followingChartWindow})',{
  num:(n,d=2)=>n.toFixed(d),esc:String,followingRecoveryWindows:{KR:3,US:1}
 });
 const points=[
@@ -33,4 +33,21 @@ test('US chart retains older history without displaying current threshold lines 
  assert.match(result,/2026-12-04까지의 참고 이력/);
  assert.match(result,/일별 거래량/);
  assert.doesNotMatch(result,/이탈 관찰선|NaN/);
+});
+
+test('차트 탐색은 보유 이력 범위로 제한하고 과거 구간에 최신 판정선을 소급하지 않는다',()=>{
+ const first=Date.parse('2026-09-01'),history=Array.from({length:90},(_,i)=>({time:first/1000+i*86400,close:100+i,sma20:98+i,high:101+i,low:99+i,volume:200+i}));
+ const day=new Date(history.at(-1).time*1000).toISOString().slice(0,10),row={symbol:'ZOOM',name:'Zoom Test',unit:'USD',history};
+ const reading={missing:false,day,close:189,high60:188,exitLine:175,checks:[true,true,true,true]};
+ const {available,navigation}=followingChartView(row,'US',day);
+ assert.equal(available.length,90);
+ assert.equal(followingChartWindow(available,30,999).start,0);
+ assert.equal(followingChartWindow(available,30,-2).lag,0);
+ assert.match(followingChart(row,reading,'US',day),/이탈 관찰선 · 기준일/);
+ navigation.size=10;navigation.offset=20;
+ const earlier=followingChart(row,reading,'US',day);
+ assert.match(earlier,/10개 종가.*과거 구간/);
+ assert.match(earlier,/판정 기준일/);
+ assert.doesNotMatch(earlier,/이탈 관찰선 · 기준일/);
+ assert.match(followingChart({...row,symbol:'OTHER'},reading,'US',day),/60개 종가/);
 });
