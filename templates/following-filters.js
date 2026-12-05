@@ -36,6 +36,7 @@ function initFollowingFilters(){
 
 function followingStateTone(reading){
  if(reading?.missing)return 'muted';
+ if(reading?.inverseBase?.watch)return 'trend';
  if(reading?.entryPrinciples)return reading.agreement?.entry?'positive':reading.entryPrinciples.alignment==='mixed'||reading.agreement?.conflict?'caution':'neutral';
  const state=reading?.stage||'관찰 계산 대기';
  return state==='이탈 점검'?'danger':state.includes('주의')?'caution':state.includes('20일선 회복')?'positive':state.includes('저점 안정')||state==='20일선 위 유지'?'trend':'neutral';
