@@ -222,8 +222,8 @@ function setMenuOpen(open){
  $('main-nav').classList.toggle('is-open',open);
 }
 $('menu-toggle').addEventListener('click',()=>setMenuOpen($('menu-toggle').getAttribute('aria-expanded')!=='true'));
-$('main-nav').addEventListener('keydown',e=>{
- if(e.key==='Escape'&&mobileNavigation.matches){setMenuOpen(false);$('menu-toggle').focus();}
+$('menu-toggle').closest('.sidebar').addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&mobileNavigation.matches&&$('menu-toggle').getAttribute('aria-expanded')==='true'){e.preventDefault();setMenuOpen(false);$('menu-toggle').focus();}
 });
 mobileNavigation.addEventListener('change',()=>setMenuOpen(false));
 priceChartMedia?.addEventListener('change',()=>{
