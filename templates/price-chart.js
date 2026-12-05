@@ -1,4 +1,8 @@
 const priceChartColors={sma20:'#bc6c25',sma50:'#8757b4',sma200:'#326d88',band:'#719ac5',reference:'#8e7853'};
+const priceChartAverageDashes={sma20:'5 3',ma20:'5 3',sma50:'9 4',medium:'9 4',sma200:'8 3 2 3',slow:'8 3 2 3',fast:'2 3'};
+function priceChartStroke({color,dash,width=1.2}){
+ return 'stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="'+dash+'"':'');
+}
 const priceChartMedia=typeof matchMedia==='function'?matchMedia('(max-width:600px)'):null;
 function priceChartBounds(){
  const mobile=priceChartMedia?.matches===true;
@@ -6,10 +10,11 @@ function priceChartBounds(){
 }
 function buildPriceChart(points,{averages=[],levels=[],bollinger=false,ranges=false,format=num,currentLabel=false}={}){
  const bounds=priceChartBounds(),{mobile,left,right,top,bottom}=bounds;
- const overlays=averages.filter(({key})=>points.some(p=>Number.isFinite(p[key])));
+ const overlays=averages.filter(({key})=>points.some(p=>Number.isFinite(p[key])))
+  .map(line=>({...line,width:1.2,dash:priceChartAverageDashes[line.key]||'5 3'}));
  const lines=[...overlays];
  if(bollinger)for(const key of ['bb_upper','bb_lower']){
-  if(points.some(p=>Number.isFinite(p[key])))lines.push({key,color:priceChartColors.band,dash:'4 3'});
+  if(points.some(p=>Number.isFinite(p[key])))lines.push({key,color:priceChartColors.band,dash:'2 4',width:1});
  }
  const hasBand=lines.some(line=>line.key==='bb_upper'||line.key==='bb_lower');
  const references=levels.filter(level=>Number.isFinite(level.value));
@@ -19,6 +24,7 @@ function buildPriceChart(points,{averages=[],levels=[],bollinger=false,ranges=fa
  const x=i=>left+i/(points.length-1)*(right-left),y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
  const valid=points.filter(p=>Number.isFinite(p.close)),last=valid.at(-1);
  const closeColor=last.close>=valid[0].close?'#c63d45':'#2867bd';
+ const closeStyle={key:'close',label:'종가',color:closeColor,width:2.8};
  const line=key=>{
   let active=false;
   return points.map((p,i)=>{
@@ -27,7 +33,7 @@ function buildPriceChart(points,{averages=[],levels=[],bollinger=false,ranges=fa
    return command+x(i).toFixed(2)+','+y(p[key]).toFixed(2);
   }).join(' ');
  };
- const path=({key,color,dash,width=1.5})=>'<path d="'+line(key)+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
+ const path=style=>'<path data-price-series="'+style.key+'" d="'+line(style.key)+'" fill="none" '+priceChartStroke(style)+' stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
  const ticks=mobile?3:4,font=mobile?12:10;
  const grid=Array.from({length:ticks+1},(_,i)=>{
   const value=lo+(hi-lo)*i/ticks,py=y(value);
@@ -44,9 +50,9 @@ function buildPriceChart(points,{averages=[],levels=[],bollinger=false,ranges=fa
  }).join('');
  const latestX=x(points.indexOf(last)),latestY=y(last.close);
  const latest=currentLabel?'<circle cx="'+latestX+'" cy="'+latestY+'" r="3" fill="'+closeColor+'"/><text x="'+(right+8)+'" y="'+(latestY-7)+'" fill="'+closeColor+'" font-size="'+(mobile?13:10)+'" font-weight="700">현재 '+format(last.close)+'</text>':'';
- return {...bounds,lo,hi,x,y,step:(right-left)/(points.length-1),closeColor,overlays,hasBand,hasRanges:!!rangeLines,
-  markup:grid+shade+rangeLines+guides+lines.map(path).join('')+path({key:'close',color:closeColor,width:2.1})+latest};
+ return {...bounds,lo,hi,x,y,step:(right-left)/(points.length-1),closeColor,closeStyle,overlays,hasBand,hasRanges:!!rangeLines,
+  markup:grid+shade+rangeLines+guides+lines.map(path).join('')+path(closeStyle)+latest};
 }
 function priceChartLegend(items){
- return '<ul class="chart-legend price-chart-legend">'+items.map(({label,color,dash})=>'<li><span style="--series-color:'+color+';--series-style:'+(dash?'dashed':'solid')+'"></span>'+esc(label)+'</li>').join('')+'</ul>';
+ return '<ul class="chart-legend price-chart-legend">'+items.map(item=>'<li><svg viewBox="0 0 28 10" aria-hidden="true" focusable="false"><line x1="1" x2="27" y1="5" y2="5" '+priceChartStroke(item)+'/></svg>'+esc(item.label)+'</li>').join('')+'</ul>';
 }

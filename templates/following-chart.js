@@ -49,9 +49,9 @@ function followingChart(row,reading,market,asOf,rules){
  ]:[];
  const plot=buildPriceChart(points,{averages,levels:[...levels,...lows].map(l=>({...l,label:undefined})),ranges:true,format:korea?v=>followingChartAxis.format(v):format});
  const {width,left,right,top,bottom,lo,hi,x,y,step}=plot;
- const legend=[{label:'종가',color:plot.closeColor},...plot.overlays];
+ const legend=[plot.closeStyle,...plot.overlays];
  if(plot.hasRanges)legend.push({label:'고가–저가',color:'#91a6b9'});
- legend.push(...levels.map(l=>({...l,dash:true})),...lows.map(l=>({label:l.name,color:l.color,dash:true})));
+ legend.push(...levels.map(l=>({...l,dash:'5 4'})),...lows.map(l=>({label:l.name,color:l.color,dash:l.dash})));
  const recoveryDay=current&&reading.sma20Recovery===true&&Number.isInteger(reading.sma20CrossAge)?available.at(-1-reading.sma20CrossAge)?.day:null;
  const recoveryIndex=showGuides?points.findIndex(p=>p.day===recoveryDay):-1;
  const recovery=points[recoveryIndex]?.close!=null?'<circle cx="'+x(recoveryIndex)+'" cy="'+y(points[recoveryIndex].close)+'" r="5" fill="'+priceChartColors.sma20+'" stroke="#fff" stroke-width="2"/>':'';

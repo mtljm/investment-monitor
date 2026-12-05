@@ -307,9 +307,9 @@ function detailChart(r){
   return {value:l.price,from:Math.max(0,points.length-60),emphasis:near,opacity:near?.8:.35,label:near?'Fib '+num(l.ratio*100,1)+'% · '+num(l.price):null};
  });
  const plot=buildPriceChart(points,{averages,levels,bollinger:chartLayers.bb,currentLabel:true});
- const legend=[{label:'종가',color:plot.closeColor},...plot.overlays];
- if(plot.hasBand)legend.push({label:'볼린저',color:priceChartColors.band,dash:true});
- if(levels.some(level=>Number.isFinite(level.value)))legend.push({label:'피보나치 60일',color:priceChartColors.reference,dash:true});
+ const legend=[plot.closeStyle,...plot.overlays];
+ if(plot.hasBand)legend.push({label:'볼린저',color:priceChartColors.band,dash:'2 4'});
+ if(levels.some(level=>Number.isFinite(level.value)))legend.push({label:'피보나치 60일',color:priceChartColors.reference,dash:'5 4'});
  const from=new Date(points[0].time*1000).toISOString().slice(0,10),to=new Date(points.at(-1).time*1000).toISOString().slice(0,10);
  const controls='<div class="chart-controls" role="group" aria-label="차트 지표 표시"><label>표시 범위 <select id="detail-range" aria-label="차트 일봉 표시 범위">'+[30,60,90].map(n=>'<option value="'+n+'" '+(n===detailRange?'selected':'')+'>'+n+'개 일봉</option>').join('')+'</select></label>'+[['sma','SMA20 / 50 / 200'],['bb','볼린저 밴드'],['fib','피보나치']].map(([key,label])=>'<label><input type="checkbox" data-chart-layer="'+key+'" '+(chartLayers[key]?'checked':'')+'> '+label+'</label>').join('')+'</div>';
  return controls+'<div class="price-chart-plot"><svg class="chart overlay-chart" viewBox="0 0 '+plot.width+' '+plot.height+'" role="img" aria-label="'+esc(r.name)+' 가격과 이동평균·볼린저·피보나치 비교 차트">'+plot.markup+'</svg>'+priceChartLegend(legend)+'</div><p class="toolbar-note">'+from+' ~ '+to+' · '+esc(r.unit)+' · 종가 기준 · 기간은 표시 범위이며 지표 계산 기간과 다릅니다.'+(!points.some(p=>Number.isFinite(p.sma20))?' · 이전 보고서에는 차트 지표 이력이 없습니다.':'')+'</p>';
