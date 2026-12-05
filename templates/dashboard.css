@@ -3542,3 +3542,21 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
 
 .principle-panel{border:1px solid #dce4ec;border-radius:12px;padding:18px;margin:16px 0;background:#f8fafc}.principle-strength{display:block;font-weight:700;color:#326d88;margin:5px 0}.principle-timeframes{width:100%;border-collapse:collapse;font-size:.85rem}.principle-timeframes th,.principle-timeframes td{padding:10px 6px;text-align:left;border-bottom:1px solid #dce4ec;overflow-wrap:anywhere}.principle-trail-chart{display:block;width:100%;height:auto;max-height:260px}.principle-timeframes caption{text-align:left;padding:10px 0;color:#526575}@media(max-width:600px){.principle-panel{padding:12px}.principle-timeframes{font-size:.75rem}}
 #following .principle-timeframes{min-width:0;table-layout:fixed;width:100%}#following .principle-timeframes :is(th,td){min-width:0;white-space:normal;word-break:break-word}#following .principle-timeframes :is(th,td):first-child{width:18%}#following .principle-timeframes :is(th,td):nth-child(2){width:46%}#following .principle-timeframes caption{white-space:normal}
+
+.following-chart {margin:16px 0 20px;padding:16px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.following-chart h3 {margin:0 0 6px;font-size:17px}
+.following-chart .research-meta {margin:0 0 8px}
+.following-chart svg {display:block;width:100%;height:auto;font:12px system-ui;fill:#486071;font-variant-numeric:tabular-nums}
+.following-chart-legend {display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:10px 0;padding:0;font-size:12px;color:#486071}
+.following-chart-legend li {display:flex;align-items:center;gap:6px}
+.following-chart-legend span {width:16px;border-top:2px var(--series-style) var(--series-color)}
+.following-chart-explanation {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin:12px 0 0}
+.following-chart-explanation div {padding:8px 0;border-top:1px solid var(--line)}
+.following-chart-explanation dt {font-size:13px;font-weight:700}
+.following-chart-explanation dd {margin:3px 0 0;font-size:13px;color:#486071}
+@media(max-width:760px){
+ .following-chart {padding:10px}
+ .following-chart svg {font-size:20px}
+ .following-chart-explanation {grid-template-columns:minmax(0,1fr)}
+}
+
