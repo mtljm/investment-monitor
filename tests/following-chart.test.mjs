@@ -87,3 +87,14 @@ test('Date inspection aligns the cursor and price point with the plotted first, 
   }
  }
 });
+
+test('Bollinger shading does not bridge missing indicator observations',()=>{
+ const point=(close,band=true)=>({close,bb_upper:band?close+2:null,bb_lower:band?close-2:null});
+ const separated=buildPriceChart([point(100),point(101,false),point(102)],{bollinger:true});
+ assert.doesNotMatch(separated.markup,/<polygon/);
+ const runs=buildPriceChart([point(100),point(101),point(102,false),point(103),point(104)],{bollinger:true});
+ assert.equal((runs.markup.match(/<polygon/g)||[]).length,2);
+ assert.doesNotMatch(runs.markup,/NaN|Infinity/);
+ const complete=buildPriceChart([point(100),point(101),point(102)],{bollinger:true});
+ assert.equal((complete.markup.match(/<polygon/g)||[]).length,1);
+});

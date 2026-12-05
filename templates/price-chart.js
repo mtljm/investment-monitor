@@ -41,8 +41,14 @@ function buildPriceChart(points,{averages=[],levels=[],bollinger=false,ranges=fa
  }).join('');
  const rangeLines=ranges?points.map((p,i)=>Number.isFinite(p.high)&&Number.isFinite(p.low)&&p.high>=p.low?
   '<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+y(p.high)+'" y2="'+y(p.low)+'" stroke="#a0afbd" opacity=".58"/>' :'').join(''):'';
- const band=hasBand?points.map((p,i)=>({p,i})).filter(({p})=>Number.isFinite(p.bb_upper)&&Number.isFinite(p.bb_lower)):[];
- const shade=band.length>1?'<polygon points="'+band.map(({p,i})=>x(i)+','+y(p.bb_upper)).concat([...band].reverse().map(({p,i})=>x(i)+','+y(p.bb_lower))).join(' ')+'" fill="'+priceChartColors.band+'" opacity=".12"/>':'';
+ const bands=[];let band=[];
+ if(hasBand)for(let i=0;i<points.length;i++){
+  const p=points[i];
+  if(Number.isFinite(p.bb_upper)&&Number.isFinite(p.bb_lower))band.push({p,i});
+  else if(band.length){bands.push(band);band=[];}
+ }
+ if(band.length)bands.push(band);
+ const shade=bands.filter(b=>b.length>1).map(b=>'<polygon points="'+b.map(({p,i})=>x(i)+','+y(p.bb_upper)).concat([...b].reverse().map(({p,i})=>x(i)+','+y(p.bb_lower))).join(' ')+'" fill="'+priceChartColors.band+'" opacity=".12"/>').join('');
  const guides=references.map(({value,color=priceChartColors.reference,dash='5 4',from=0,to,emphasis=false,label,opacity})=>{
   const py=y(value),start=x(from),end=to===undefined?right:x(to);
   return '<line x1="'+start+'" x2="'+end+'" y1="'+py+'" y2="'+py+'" stroke="'+color+'" stroke-width="'+(emphasis?1.4:.8)+'" stroke-dasharray="'+dash+'" opacity="'+(opacity??.85)+'"/>'+
