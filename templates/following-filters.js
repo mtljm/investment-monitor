@@ -21,7 +21,7 @@ function renderFollowingFilters(market,rules){
  if(countControl.dataset.market!==market){countControl.innerHTML='<option value="0">전체 · 개수 제한 없음</option>'+labels.map((_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'개 이상 충족</option>').join('');countControl.dataset.market=market;}countControl.value=String(minimum);$('following-alignment').value=followingAlignmentSelections[market];$('following-recovery-window').value=String(followingRecoveryWindows[market]);$('following-extension-cap').value=followingExtensionCaps[market];
  const key=JSON.stringify({market,labels,selected});
  if(el.dataset.filterKey!==key){el.innerHTML=labels.map((label,i)=>'<label class="following-condition"><input type="checkbox" data-following-condition="'+i+'"'+(selected.includes(i)?' checked':'')+'><span>'+esc(label)+'</span></label>').join('');el.dataset.filterKey=key;}
- const active=selected.length+Number(minimum>0)+Number(followingAlignmentSelections[market]!=='all')+Number(followingRecoveryWindows[market]!==3)+Number(followingExtensionCaps[market]!=='all');
+ const active=Number($('following-scope').value!==(market==='KR'?'all':'대형주'))+Number($('following-state').value!=='all')+selected.length+Number(minimum>0)+Number(followingAlignmentSelections[market]!=='all')+Number(followingRecoveryWindows[market]!==3)+Number(followingExtensionCaps[market]!=='all');
  $('following-condition-count').textContent=active?' · '+active+'개 적용':'';
 }
 function initFollowingFilters(){
