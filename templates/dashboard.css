@@ -3547,9 +3547,6 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
 .following-chart h3 {margin:0 0 6px;font-size:17px}
 .following-chart .research-meta {margin:0 0 8px}
 .following-chart svg {display:block;width:100%;height:auto;font:12px system-ui;fill:#486071;font-variant-numeric:tabular-nums}
-.following-chart-legend {display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:10px 0;padding:0;font-size:12px;color:#486071}
-.following-chart-legend li {display:flex;align-items:center;gap:6px}
-.following-chart-legend span {width:16px;border-top:2px var(--series-style) var(--series-color)}
 .following-chart-explanation {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin:12px 0 0}
 .following-chart-explanation div {padding:8px 0;border-top:1px solid var(--line)}
 .following-chart-explanation dt {font-size:13px;font-weight:700}
@@ -3570,9 +3567,6 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
 #following .following-condition-footer p {margin:0}
 #following .following-chart {padding:clamp(12px,2.4vw,22px)}
 .following-chart-header {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.following-chart-range {display:flex;gap:2px;background:#edf2f6;padding:3px;border-radius:7px}
-.following-chart-range button {min-height:36px;padding:4px 10px;border:0;border-radius:5px;background:transparent;color:#3a5368;font:inherit;font-size:13px;cursor:pointer}
-.following-chart-range button[aria-pressed=true] {background:#fff;color:#183d57;font-weight:700;box-shadow:0 1px 3px #15324a22}
 .following-chart-layers {display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0}
 .following-chart-layers label {display:flex;align-items:center;gap:5px;min-height:32px;font-size:13px;cursor:pointer}
 .following-chart-layers input,.following-chart-scrub input {accent-color:#2f6081}
@@ -3585,7 +3579,7 @@ main:has(#overview:not([hidden])) > .notice{margin-bottom:10px;padding:8px 12px}
 @media(max-width:760px){
  #following .following-filter-basic {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #following .following-filter-basic :is(input,select) {min-height:44px;font-size:16px}
- .following-chart-range button,.following-chart-layers label {min-height:42px}
+ .following-chart-layers label {min-height:42px}
  .following-chart-plot {padding:5px}
 }
 #following .following-condition-filter {margin:10px 0;padding:10px 14px}
@@ -3673,51 +3667,46 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
  .following-chart-navigation button {min-height:44px;min-width:44px}
  .following-chart-quote {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* The chart uses a dark price surface to give price, averages and volume separate visual weight. */
-#following-detail .following-chart {padding-top:12px}
-.following-chart-header h3 {font-size:16px;letter-spacing:-.02em}
+.price-chart-plot {background:#fff}
+.price-chart-legend {display:flex;flex-wrap:wrap;gap:6px 12px;list-style:none;margin:6px 0 0;padding:0;font-size:12px;color:#435b6f}
+.price-chart-legend li {display:inline-flex;align-items:center;gap:5px}
+.price-chart-legend li span {width:14px;border-top:2px var(--series-style) var(--series-color)}
+#following-detail .research-detail-head {margin-bottom:6px}
+#following-detail .following-chart {padding-top:10px}
+.following-chart-header h3 {font-size:16px}
 .following-chart .research-meta {margin:4px 0 7px}
-.following-chart-tools {gap:4px 10px;margin:4px 0 9px}
-.following-chart-layers {gap:5px 10px}
-.following-chart-layers label {font-size:12px}
-.following-chart-layers input {width:13px;height:13px}
-.following-chart-range {background:#f0f4f7}
-.following-chart-range button {min-height:33px;padding:4px 9px}
-.following-chart-range button[aria-pressed=true] {background:#17354a;color:#fff;box-shadow:none}
+.following-chart-tools {gap:5px 10px;margin:4px 0 9px}
+.following-chart-tools .following-chart-layers {gap:5px}
+.following-chart-layers label {font-size:12px;min-height:36px}
 .following-chart-navigation {gap:3px}
-.following-chart-navigation button {min-height:32px;min-width:33px}
-.following-chart-navigation button[aria-disabled=true] {background:#f5f7f9;color:#8997a3}
-.following-chart-plot {padding:12px;border:1px solid #283b4c;border-radius:12px;background:#142132;color:#e8f2f9}
-.following-chart-plot svg {font-family:system-ui,sans-serif;font-size:11px;fill:#b2c4d4}
-.following-chart-quote {display:grid;grid-template-columns:minmax(145px,1.6fr) repeat(3,minmax(0,1fr)) auto;align-items:end;gap:6px 12px;margin:0 0 7px;padding:0 0 9px;border-bottom:1px solid #314255;border-radius:0;background:none;color:#e8f2f9}
+.following-chart-navigation button {min-height:36px;min-width:34px}
+.following-chart-navigation button[aria-disabled=true] {background:#f4f7fa;color:#718395}
+.following-chart-plot {padding:10px;border:1px solid #dce5ed;border-radius:8px;background:#fff}
+.following-chart-plot svg {font-family:system-ui,sans-serif;font-size:10px;fill:#556d81}
+.following-chart-quote {display:grid;grid-template-columns:minmax(125px,1.55fr) repeat(3,minmax(0,1fr)) auto;align-items:end;gap:6px 10px;margin:0;padding:8px 10px;border-radius:6px;background:#f4f7fa;color:#223d52}
 .following-chart-quote>span {gap:2px}
-.following-chart-quote small {color:#b2c4d4;font-size:10px;line-height:1.2}
+.following-chart-quote small {color:#5c7184;font-size:10px;line-height:1.2}
 .following-chart-quote strong {font-size:12px;line-height:1.35}
 .following-chart-quote .quote-price {grid-column:1;grid-row:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px}
 .following-chart-quote .quote-price small {flex-basis:100%}
-.following-chart-quote .quote-price strong {color:#f4fbff;font-size:18px;letter-spacing:-.04em}
+.following-chart-quote .quote-price strong {font-size:18px;letter-spacing:-.04em}
 .following-chart-quote .quote-price b {font-size:11px}
-.following-chart-quote .quote-up {color:#ffa59e}
-.following-chart-quote .quote-down {color:#a8cfff}
+.following-chart-quote .quote-up {color:#a92c3c}
+.following-chart-quote .quote-down {color:#265aa1}
 .following-chart-quote .quote-date {grid-column:5;grid-row:1;text-align:right}
-.following-chart-scrub {margin-top:4px;padding:2px 6px 0;color:#b2c4d4}
-.following-chart-scrub input {accent-color:#71e3d2}
-.following-chart-legend {gap:6px 12px;margin:6px 6px 0;color:#c5d4e2;font-size:11px}
-.following-chart-legend span {width:12px}
+.following-chart-scrub {padding:1px 5px 0}
 .following-chart-rationale {margin-top:10px}
 .following-chart-rationale>summary {font-size:13px;font-weight:650;cursor:pointer}
 @media(max-width:760px){
  .sidebar .github-profile {display:none}
  .sidebar:has(.nav.is-open) .github-profile {display:inline-flex;grid-column:1/-1;justify-self:start}
- .following-chart-plot {padding:9px 7px}
- .following-chart-plot svg {font-size:13px}
- .following-chart-quote {grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 7px;margin-bottom:5px;padding:0 3px 7px}
+ .following-chart-plot {padding:7px}
+ .following-chart-plot svg {font-size:12px}
+ .following-chart-quote {grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 7px;padding:6px}
  .following-chart-quote .quote-price {grid-column:1/5}
  .following-chart-quote .quote-date {grid-column:5/7}
  .following-chart-quote .quote-stat {grid-column:span 2}
  .following-chart-quote .quote-price strong {font-size:17px}
  .following-chart-tools {margin:2px 0 6px}
  .following-chart-navigation button {min-height:39px;min-width:39px}
- .following-chart-legend {gap:5px 9px}
 }
-#following-detail .research-detail-head {margin-bottom:6px}

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
+const priceSource=await readFile(new URL('../templates/price-chart.js',import.meta.url),'utf8');
 const source=await readFile(new URL('../templates/following-chart.js',import.meta.url),'utf8');
-const {followingChartPoints,followingChart,followingChartView,followingChartWindow}=vm.runInNewContext(source+'\n({followingChartPoints,followingChart,followingChartView,followingChartWindow})',{
+const {followingChartPoints,followingChart,followingChartView,followingChartWindow,buildPriceChart}=vm.runInNewContext(priceSource+'\n'+source+'\n({followingChartPoints,followingChart,followingChartView,followingChartWindow,buildPriceChart})',{
  num:(n,d=2)=>n.toFixed(d),esc:String,followingRecoveryWindows:{KR:3,US:1}
 });
 const points=[
@@ -50,4 +51,16 @@ test('차트 탐색은 보유 이력 범위로 제한하고 과거 구간에 최
  assert.match(earlier,/판정 기준일/);
  assert.doesNotMatch(earlier,/이탈 관찰선 · 기준일/);
  assert.match(followingChart({...row,symbol:'OTHER'},reading,'US',day),/60개 종가/);
+});
+
+test('공통 가격 도면에서 기간 등락 색상, 지표, 판정선을 함께 처리한다',()=>{
+ const points=[{close:100,sma20:98,bb_upper:102,bb_lower:96},{close:102,sma20:99,bb_upper:104,bb_lower:97}];
+ const plot=buildPriceChart(points,{averages:[{key:'sma20',label:'SMA20',color:'#bc6c25'}],bollinger:true,levels:[{value:105,label:'기준선'}],currentLabel:true});
+ assert.equal(plot.closeColor,'#c63d45');
+ assert.equal(plot.overlays.length,1);
+ assert.equal(plot.hasBand,true);
+ assert.match(plot.markup,/<polygon/);
+ assert.match(plot.markup,/기준선/);
+ assert.match(plot.markup,/현재 102\.00/);
+ assert.equal(buildPriceChart([...points].reverse()).closeColor,'#2867bd');
 });

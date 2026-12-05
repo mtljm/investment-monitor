@@ -1,8 +1,4 @@
 const followingChartOptions={KR:{range:10,averages:true,guides:true,volume:true},US:{range:60,averages:true,guides:true,volume:true}};
-function followingChartBounds(){
- const compact=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;
- return compact?{width:400,left:13,right:337,top:15,bottom:214}:{width:640,left:15,right:568,top:17,bottom:198};
-}
 const followingChartAxis=new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1});
 let followingChartNavigation;
 function followingChartPoints(row,market,asOf){
@@ -44,55 +40,29 @@ function followingChart(row,reading,market,asOf,rules){
  const medium='SMA'+periods[1],breakout=configured?.breakout_days??60,exitDays=configured?.exit_low_days??20;
  const volumeDays=configured?.volume_days??20,volumeMultiple=configured?.volume_multiple??1.2;
  if(valid.length<2)return '<section class="following-chart"><h3>추세추종 근거 차트</h3><p>표시할 종가 이력이 부족합니다.</p></section>';
- const series=[['close','종가','#71e3d2'],['ma20','SMA20','#ffbf77'],['medium',medium,'#b7a5f6'],['slow','SMA'+periods[2],'#83b8ff']];
- if(periods[0]!==20)series.splice(2,0,['fast','SMA'+periods[0],'#c1d98a']);
- const plotted=series.filter(([key])=>(options.averages||key==='close')&&points.some(p=>p[key]!==null));
- const levels=showGuides?[[reading.high60,'직전 '+breakout+'일 고가','#80cfa1'],[reading.exitLine,'이탈 관찰선','#fa9d95']].filter(([v])=>Number.isFinite(v)&&v>0):[];
- const baseLows=showGuides&&points.length>=10?[reading.basePreviousLow,reading.baseRecentLow].filter(v=>Number.isFinite(v)&&v>0):[];
- const values=points.flatMap(p=>[...plotted.map(([key])=>p[key]),p.high,p.low]).filter(Number.isFinite).concat(levels.map(([v])=>v),baseLows);
- const min=Math.min(...values),max=Math.max(...values),pad=Math.max((max-min)*.06,max*.005);
- const {width,left,right,top,bottom}=followingChartBounds(),step=(right-left)/points.length;
- const x=i=>left+(i+.5)*step,y=v=>bottom-(v-min+pad)/(max-min+2*pad)*(bottom-top);
- const grid=Array.from({length:4},(_,i)=>{
-  const value=min-pad+(max-min+2*pad)*i/3,py=y(value);
-  return '<line x1="'+left+'" x2="'+right+'" y1="'+py+'" y2="'+py+'" stroke="#2b3a4c"/><text x="'+(right+8)+'" y="'+(py+4)+'">'+(korea?followingChartAxis.format(value):format(value))+'</text>';
- }).join('');
- const ranges=points.map((p,i)=>p.high!==null&&p.low!==null&&p.high>=p.low?
-  '<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+y(p.high)+'" y2="'+y(p.low)+'" stroke="#6f879f" opacity=".48"/>' :'').join('');
- const lowWindow=showGuides&&Number.isFinite(reading.baseRecentLow)&&Number.isFinite(reading.basePreviousLow)&&points.length>=10?
-  [[points.length-10,reading.basePreviousLow,'#a6b6c6'],[points.length-5,reading.baseRecentLow,'#c2d887']].map(([i,v,color])=>
-   v<min-pad||v>max+pad?'':'<line x1="'+x(i)+'" x2="'+x(i+4)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+color+'" stroke-width="3" stroke-dasharray="3 3"/>').join(''):'';
- const fills=[];
- let segment=[];
- points.forEach((point,i)=>{
-  if(point.close!==null)segment.push([x(i),y(point.close)]);
-  if((point.close===null||i===points.length-1)&&segment.length){
-   const area=segment.map(([px,py],j)=>(j?'L':'M')+px+' '+py).join(' ')+' L'+segment.at(-1)[0]+' '+bottom+' L'+segment[0][0]+' '+bottom+' Z';
-   fills.push('<path d="'+area+'" fill="url(#following-price-fill)"/>');segment=[];
-  }
- });
- const lines=plotted.map(([key,,color])=>{
-  let previous=false;
-  const path=points.map((p,i)=>{
-   const value=p[key],point=value===null?'':(previous?'L':'M')+x(i).toFixed(2)+' '+y(value).toFixed(2);
-   previous=value!==null;
-   return point;
-  }).join(' ');
-  return '<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+(key==='close'?2.25:1.05)+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
- }).join('');
- const thresholds=levels.map(([value,,color])=>'<line x1="'+left+'" x2="'+right+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="'+color+'" stroke-width="2" stroke-dasharray="7 5"/>').join('');
+ const averages=options.averages?[{key:'ma20',label:'SMA20',color:priceChartColors.sma20},{key:'medium',label:medium,color:priceChartColors.sma50},{key:'slow',label:'SMA'+periods[2],color:priceChartColors.sma200}]:[];
+ if(options.averages&&periods[0]!==20)averages.splice(1,0,{key:'fast',label:'SMA'+periods[0],color:'#697b28'});
+ const levels=showGuides?[{value:reading.high60,label:'직전 '+breakout+'일 고가 · 기준일',color:'#2b795a'},{value:reading.exitLine,label:'이탈 관찰선 · 기준일',color:'#ad5742'}].filter(l=>Number.isFinite(l.value)&&l.value>0):[];
+ const lows=showGuides&&points.length>=10&&[reading.basePreviousLow,reading.baseRecentLow].every(Number.isFinite)?[
+  {value:reading.basePreviousLow,name:'앞 5일 저점',from:count-10,to:count-6,color:'#6f7d8b',dash:'3 3'},
+  {value:reading.baseRecentLow,name:'최근 5일 저점',from:count-5,to:count-1,color:'#697b28',dash:'3 3'}
+ ]:[];
+ const plot=buildPriceChart(points,{averages,levels:[...levels,...lows].map(l=>({...l,label:undefined})),ranges:true,format:korea?v=>followingChartAxis.format(v):format});
+ const {width,left,right,top,bottom,lo,hi,x,y,step}=plot;
+ const legend=[{label:'종가',color:plot.closeColor},...plot.overlays];
+ if(plot.hasRanges)legend.push({label:'고가–저가',color:'#91a6b9'});
+ legend.push(...levels.map(l=>({...l,dash:true})),...lows.map(l=>({label:l.name,color:l.color,dash:true})));
  const recoveryDay=current&&reading.sma20Recovery===true&&Number.isInteger(reading.sma20CrossAge)?available.at(-1-reading.sma20CrossAge)?.day:null;
  const recoveryIndex=showGuides?points.findIndex(p=>p.day===recoveryDay):-1;
- const recovery=points[recoveryIndex]?.close!=null?'<circle cx="'+x(recoveryIndex)+'" cy="'+y(points[recoveryIndex].close)+'" r="5" fill="#ffbf77" stroke="#fff" stroke-width="2"/>':'';
+ const recovery=points[recoveryIndex]?.close!=null?'<circle cx="'+x(recoveryIndex)+'" cy="'+y(points[recoveryIndex].close)+'" r="5" fill="'+priceChartColors.sma20+'" stroke="#fff" stroke-width="2"/>':'';
  const maxVolume=!options.volume?0:Math.max(0,...points.map(p=>p.volume??0),korea&&points.some(p=>p.volume!==null)?volumeMultiple:0);
  const volumeTitle=korea?'거래량 / 직전 '+volumeDays+'일 평균':row.chartVolumeSymbol?'일별 거래량 · '+esc(row.chartVolumeSymbol)+' 대용':'일별 거래량';
  const volumeTop=bottom+28,volumeBottom=bottom+72,vy=v=>volumeBottom-v/maxVolume*(volumeBottom-volumeTop);
  const volumePane=maxVolume>0?'<text x="'+left+'" y="'+(bottom+17)+'">'+volumeTitle+'</text>'+points.map((p,i)=>p.volume!==null?
-  '<rect x="'+(x(i)-step*.32)+'" y="'+vy(p.volume)+'" width="'+(step*.64)+'" height="'+(volumeBottom-vy(p.volume))+'" rx="1" fill="'+(points[i-1]?.close>0&&p.close!==null?p.close>=points[i-1].close?'#b36f73':'#527da9':'#58748e')+'"/>' :'').join('')+(korea?'<line x1="'+left+'" x2="'+right+'" y1="'+vy(volumeMultiple)+'" y2="'+vy(volumeMultiple)+'" stroke="#80cfa1" stroke-dasharray="5 4"/>':''):'';
+  '<rect x="'+Math.min(right-step*.62,Math.max(left,x(i)-step*.31))+'" y="'+vy(p.volume)+'" width="'+(step*.62)+'" height="'+(volumeBottom-vy(p.volume))+'" rx="1" fill="'+(points[i-1]?.close>0&&p.close!==null?p.close>=points[i-1].close?'#b36f73':'#527da9':'#58748e')+'"/>' :'').join('')+(korea?'<line x1="'+left+'" x2="'+right+'" y1="'+vy(volumeMultiple)+'" y2="'+vy(volumeMultiple)+'" stroke="#80cfa1" stroke-dasharray="5 4"/>':''):'';
  const dateY=(maxVolume>0?volumeBottom:bottom)+18;
  const cursorBottom=maxVolume>0?volumeBottom:bottom;
  const dateLabels=[0,Math.floor((points.length-1)/2),points.length-1];
- const legend=[...plotted.map(([,label,color])=>[label,color]),...(ranges?[['고가–저가','#91a6b9']]:[]),...levels.map(([,label,color])=>[label+' · 기준일',color,true]),...(lowWindow?[['앞 5일 저점','#a6b6c6',true],['최근 5일 저점','#c2d887',true]]:[])];
  const recoveryWindow=followingRecoveryWindows[market];
  const base=reading.baseStable;
  const verdict=value=>value===true?'충족':value===false?'미충족':'확인 불가';
@@ -105,21 +75,22 @@ function followingChart(row,reading,market,asOf,rules){
  if(korea)evidence.push(['소속 지수 대비 '+configured?.relative_days+'일',relative]);
  const rangesAvailable=[10,30,60,90].filter((n,i,all)=>i===0||available.length>all[i-1]);
  const selectedRange=rangesAvailable.find(n=>n>=options.range)??rangesAvailable.at(-1);
- const rangeTools=rangesAvailable.length>1?'<div class="following-chart-range" role="group" aria-label="차트 표시 기간">'+rangesAvailable.map(n=>'<button type="button" data-chart-range="'+n+'" aria-pressed="'+(n===selectedRange&&navigation.size===null&&lag===0)+'">'+Math.min(n,available.length)+'일봉</button>').join('')+'</div>':'';
+ const customRange=navigation.size!==null||lag>0;
+ const rangeTools=rangesAvailable.length>1?'<label>표시 범위 <select data-following-range aria-label="추세추종 차트 일봉 표시 범위">'+(customRange?'<option selected disabled>'+count+'개 일봉 · 탐색 중</option>':'')+rangesAvailable.map(n=>'<option value="'+n+'" '+(!customRange&&n===selectedRange?'selected':'')+'>'+Math.min(n,available.length)+'개 일봉</option>').join('')+'</select></label>':'';
  const minZoom=Math.min(available.length,5);
  const tools=[['older','←','이전 구간',remaining===0],['newer','→','다음 구간',lag===0],['in','+','확대',count<=minZoom],['out','−','축소',count>=available.length],['reset','초기화','차트 확대·이동 초기화',navigation.size===null&&lag===0]];
  const navigationTools='<div class="following-chart-navigation" role="group" aria-label="차트 확대와 이동">'+tools.map(([id,label,description,disabled])=>'<button type="button" data-chart-action="'+id+'" aria-label="'+description+'" title="'+description+'" aria-disabled="'+disabled+'">'+label+'</button>').join('')+'</div>';
  const layers=[['averages','이동평균',true],['guides','판정선',current],['volume','거래량',available.some(p=>p.volume!==null)]].filter(([, ,exists])=>exists);
- const layerTools='<div class="following-chart-layers" role="group" aria-label="차트 표시 항목">'+layers.map(([key,label])=>'<label><input type="checkbox" data-chart-layer="'+key+'"'+(options[key]?' checked':'')+'>'+label+'</label>').join('')+'</div>';
- return '<section class="following-chart"><header class="following-chart-header"><h3>추세추종 근거 차트</h3>'+rangeTools+'</header><p class="research-meta">'+
+ const layerTools='<div class="chart-controls following-chart-layers" role="group" aria-label="차트 표시 항목">'+rangeTools+layers.map(([key,label])=>'<label><input type="checkbox" data-chart-layer="'+key+'"'+(options[key]?' checked':'')+'>'+label+'</label>').join('')+'</div>';
+ return '<section class="following-chart"><header class="following-chart-header"><h3>추세추종 근거 차트</h3></header><p class="research-meta">'+
   (current?'판정 기준일 '+esc(asOf):'판정 보류 · 아래는 '+esc(latest)+'까지의 참고 이력')+
   ' · '+valid.length+'개 종가'+(lag?' · 과거 구간':'')+
-  '</p><div class="following-chart-tools">'+layerTools+navigationTools+'</div><div class="following-chart-plot"><div class="following-chart-quote" data-chart-quote></div><svg data-price-min="'+(min-pad)+'" data-price-max="'+(max+pad)+'" viewBox="0 0 '+width+' '+(dateY+10)+'" role="img" aria-label="'+esc(row.name)+' 가격 차트, '+esc(start)+'부터 '+esc(end)+'까지"><defs><linearGradient id="following-price-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#71e3d2" stop-opacity=".2"/><stop offset="1" stop-color="#71e3d2" stop-opacity=".015"/></linearGradient></defs>'+grid+fills.join('')+ranges+thresholds+lowWindow+lines+recovery+volumePane+
-  '<line data-chart-cursor x1="'+x(points.length-1)+'" x2="'+x(points.length-1)+'" y1="'+top+'" y2="'+cursorBottom+'" stroke="#869db3" stroke-dasharray="4 4"/>'+
-  '<line data-chart-price-cursor x1="'+left+'" x2="'+right+'" stroke="#869db3" stroke-dasharray="4 4" visibility="hidden"/><circle data-chart-point r="4" fill="#71e3d2" stroke="#142132" stroke-width="1.5" visibility="hidden"/>'+
+  '</p><div class="following-chart-tools">'+layerTools+navigationTools+'</div><div class="price-chart-plot following-chart-plot"><div class="following-chart-quote" data-chart-quote></div><svg data-price-min="'+lo+'" data-price-max="'+hi+'" viewBox="0 0 '+width+' '+(dateY+10)+'" role="img" aria-label="'+esc(row.name)+' 가격 차트, '+esc(start)+'부터 '+esc(end)+'까지">'+plot.markup+recovery+volumePane+
+  '<line data-chart-cursor x1="'+x(points.length-1)+'" x2="'+x(points.length-1)+'" y1="'+top+'" y2="'+cursorBottom+'" stroke="#728699" stroke-dasharray="4 4"/>'+
+  '<line data-chart-price-cursor x1="'+left+'" x2="'+right+'" stroke="#728699" stroke-dasharray="4 4" visibility="hidden"/><circle data-chart-point r="4" fill="'+plot.closeColor+'" stroke="#fff" stroke-width="1.5" visibility="hidden"/>'+
   dateLabels.filter((i,j)=>j===0||i!==dateLabels[j-1]).map(i=>'<text x="'+(i===0?left:i===points.length-1?right:x(i))+'" y="'+dateY+'" text-anchor="'+(i===0?'start':i===points.length-1?'end':'middle')+'">'+points[i].day.slice(5)+'</text>').join('')+'</svg>'+
   '<label class="following-chart-scrub">날짜 탐색 <input type="range" min="0" max="'+(points.length-1)+'" value="'+(points.length-1)+'" data-chart-scrub></label>'+
-  '<ul class="following-chart-legend">'+legend.map(([label,color,dashed])=>'<li><span style="--series-color:'+color+';--series-style:'+(dashed?'dashed':'solid')+'"></span>'+label+'</li>').join('')+'</ul></div>'+
+  priceChartLegend(legend)+'</div>'+
   (current?'<details class="following-chart-rationale"><summary>차트 판정 근거</summary><dl class="following-chart-explanation">'+evidence.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></details>':'')+'</section>';
 }
 
@@ -129,7 +100,7 @@ function attachFollowingChart(row,reading,market,asOf,rules){
  const {options,navigation,available,points,start,lag,count}=followingChartView(row,market,asOf);
  const scrub=chart.querySelector('[data-chart-scrub]'),quote=chart.querySelector('[data-chart-quote]');
  const cursor=svg.querySelector('[data-chart-cursor]'),priceCursor=svg.querySelector('[data-chart-price-cursor]');
- const dot=svg.querySelector('[data-chart-point]'),{left,right,top,bottom}=followingChartBounds();
+ const dot=svg.querySelector('[data-chart-point]'),{left,right,top,bottom}=priceChartBounds();
  const min=Number(svg.dataset.priceMin),max=Number(svg.dataset.priceMax);
  const format=value=>Number.isFinite(value)?num(value,market==='KR'?0:2):'—';
  let drag=null;
@@ -161,7 +132,7 @@ function attachFollowingChart(row,reading,market,asOf,rules){
  }
  function pointAt(x){
   if(x<left||x>right||!Number.isFinite(x))return;
-  select(Math.min(count-1,Math.floor((x-left)/(right-left)*count)));
+  select(Math.min(count-1,Math.round((x-left)/(right-left)*(count-1))));
  }
  function redraw(focus){
   const rationaleOpen=chart.querySelector('.following-chart-rationale')?.open;
@@ -197,8 +168,6 @@ function attachFollowingChart(row,reading,market,asOf,rules){
  });
  svg.addEventListener('lostpointercapture',()=>{drag=null;});
  chart.addEventListener('click',event=>{
-  const range=event.target.closest('button[data-chart-range]')?.dataset.chartRange;
-  if(range){options.range=Number(range);reset();redraw('[data-chart-range="'+range+'"]');return;}
   const button=event.target.closest('button[data-chart-action]');
   if(!button||button.getAttribute('aria-disabled')==='true')return;
   const action=button.dataset.chartAction,focus='[data-chart-action="'+action+'"]';
@@ -212,6 +181,7 @@ function attachFollowingChart(row,reading,market,asOf,rules){
   redraw(focus);
  });
  chart.addEventListener('change',event=>{
+  if(event.target.hasAttribute('data-following-range')){options.range=Number(event.target.value);reset();redraw('[data-following-range]');return;}
   const layer=event.target.dataset.chartLayer;
   if(layer){options[layer]=event.target.checked;redraw('[data-chart-layer="'+layer+'"]');}
  });

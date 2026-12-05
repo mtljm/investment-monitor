@@ -1,0 +1,52 @@
+const priceChartColors={sma20:'#bc6c25',sma50:'#8757b4',sma200:'#326d88',band:'#719ac5',reference:'#8e7853'};
+const priceChartMedia=typeof matchMedia==='function'?matchMedia('(max-width:600px)'):null;
+function priceChartBounds(){
+ const mobile=priceChartMedia?.matches===true;
+ return {mobile,width:mobile?420:720,height:mobile?320:310,left:10,right:mobile?330:615,top:22,bottom:mobile?290:280};
+}
+function buildPriceChart(points,{averages=[],levels=[],bollinger=false,ranges=false,format=num,currentLabel=false}={}){
+ const bounds=priceChartBounds(),{mobile,left,right,top,bottom}=bounds;
+ const overlays=averages.filter(({key})=>points.some(p=>Number.isFinite(p[key])));
+ const lines=[...overlays];
+ if(bollinger)for(const key of ['bb_upper','bb_lower']){
+  if(points.some(p=>Number.isFinite(p[key])))lines.push({key,color:priceChartColors.band,dash:'4 3'});
+ }
+ const hasBand=lines.some(line=>line.key==='bb_upper'||line.key==='bb_lower');
+ const references=levels.filter(level=>Number.isFinite(level.value));
+ const values=points.flatMap(p=>[p.close,...lines.map(({key})=>p[key]),...(ranges?[p.high,p.low]:[])])
+  .concat(references.map(l=>l.value)).filter(Number.isFinite);
+ const min=Math.min(...values),max=Math.max(...values),pad=(max-min||Math.abs(max)*.01||1)*.07,lo=min-pad,hi=max+pad;
+ const x=i=>left+i/(points.length-1)*(right-left),y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
+ const valid=points.filter(p=>Number.isFinite(p.close)),last=valid.at(-1);
+ const closeColor=last.close>=valid[0].close?'#c63d45':'#2867bd';
+ const line=key=>{
+  let active=false;
+  return points.map((p,i)=>{
+   if(!Number.isFinite(p[key])){active=false;return '';}
+   const command=active?'L':'M';active=true;
+   return command+x(i).toFixed(2)+','+y(p[key]).toFixed(2);
+  }).join(' ');
+ };
+ const path=({key,color,dash,width=1.5})=>'<path d="'+line(key)+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
+ const ticks=mobile?3:4,font=mobile?12:10;
+ const grid=Array.from({length:ticks+1},(_,i)=>{
+  const value=lo+(hi-lo)*i/ticks,py=y(value);
+  return '<line x1="'+left+'" x2="'+right+'" y1="'+py+'" y2="'+py+'" stroke="#e5e9ee"/><text x="'+(right+8)+'" y="'+(py+3)+'" fill="#637789" font-size="'+font+'">'+format(value)+'</text>';
+ }).join('');
+ const rangeLines=ranges?points.map((p,i)=>Number.isFinite(p.high)&&Number.isFinite(p.low)&&p.high>=p.low?
+  '<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+y(p.high)+'" y2="'+y(p.low)+'" stroke="#a0afbd" opacity=".58"/>' :'').join(''):'';
+ const band=hasBand?points.map((p,i)=>({p,i})).filter(({p})=>Number.isFinite(p.bb_upper)&&Number.isFinite(p.bb_lower)):[];
+ const shade=band.length>1?'<polygon points="'+band.map(({p,i})=>x(i)+','+y(p.bb_upper)).concat([...band].reverse().map(({p,i})=>x(i)+','+y(p.bb_lower))).join(' ')+'" fill="'+priceChartColors.band+'" opacity=".12"/>':'';
+ const guides=references.map(({value,color=priceChartColors.reference,dash='5 4',from=0,to,emphasis=false,label,opacity})=>{
+  const py=y(value),start=x(from),end=to===undefined?right:x(to);
+  return '<line x1="'+start+'" x2="'+end+'" y1="'+py+'" y2="'+py+'" stroke="'+color+'" stroke-width="'+(emphasis?1.4:.8)+'" stroke-dasharray="'+dash+'" opacity="'+(opacity??.85)+'"/>'+
+   (label?'<text x="'+(left+5)+'" y="'+(py-4)+'" fill="'+color+'" font-size="'+font+'">'+esc(label)+'</text>':'');
+ }).join('');
+ const latestX=x(points.indexOf(last)),latestY=y(last.close);
+ const latest=currentLabel?'<circle cx="'+latestX+'" cy="'+latestY+'" r="3" fill="'+closeColor+'"/><text x="'+(right+8)+'" y="'+(latestY-7)+'" fill="'+closeColor+'" font-size="'+(mobile?13:10)+'" font-weight="700">현재 '+format(last.close)+'</text>':'';
+ return {...bounds,lo,hi,x,y,step:(right-left)/(points.length-1),closeColor,overlays,hasBand,hasRanges:!!rangeLines,
+  markup:grid+shade+rangeLines+guides+lines.map(path).join('')+path({key:'close',color:closeColor,width:2.1})+latest};
+}
+function priceChartLegend(items){
+ return '<ul class="chart-legend price-chart-legend">'+items.map(({label,color,dash})=>'<li><span style="--series-color:'+color+';--series-style:'+(dash?'dashed':'solid')+'"></span>'+esc(label)+'</li>').join('')+'</ul>';
+}
