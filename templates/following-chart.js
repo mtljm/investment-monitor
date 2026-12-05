@@ -117,7 +117,7 @@ function attachFollowingChart(row,reading,market,asOf,rules){
   scrub.value=String(index);
   scrub.setAttribute('aria-valuetext',values.map(pair=>pair.join(' ')).join(' · ')+(change===null?'':' · 전일 대비 '+pct(change)));
   navigation.selected=point.day;
-  const x=left+(index+.5)*(right-left)/count,visibility=price===null?'hidden':'visible';
+  const x=left+index*(right-left)/(count-1),visibility=price===null?'hidden':'visible';
   cursor.setAttribute('x1',x);cursor.setAttribute('x2',x);
   priceCursor.setAttribute('visibility',visibility);dot.setAttribute('visibility',visibility);
   if(price!==null){

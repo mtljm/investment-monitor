@@ -67,3 +67,23 @@ test('공통 가격 도면에서 기간 등락 색상, 지표, 판정선을 함�
  assert.match(plot.markup,/현재 102\.00/);
  assert.equal(buildPriceChart([...points].reverse()).closeColor,'#2867bd');
 });
+
+test('Date inspection aligns the cursor and price point with the plotted first, middle and final closes',()=>{
+ for(const mobile of [false,true]){
+  const handlers={},nodes=Object.fromEntries(['cursor','priceCursor','dot'].map(key=>[key,{attributes:{},setAttribute(name,value){this.attributes[name]=String(value);}}]));
+  const quote={innerHTML:''},scrub={value:'',addEventListener(name,fn){handlers['scrub:'+name]=fn;},setAttribute(){}};
+  const chart={querySelector(selector){return selector==='svg'?svg:selector==='[data-chart-scrub]'?scrub:selector==='[data-chart-quote]'?quote:null;},addEventListener(){}};
+  const host={querySelector(){return chart;}};
+  const svg={dataset:{priceMin:'90',priceMax:'120'},viewBox:{baseVal:{width:mobile?420:720}},getBoundingClientRect(){return {left:100,width:(mobile?420:720)/2};},querySelector(selector){return nodes[{'[data-chart-cursor]':'cursor','[data-chart-price-cursor]':'priceCursor','[data-chart-point]':'dot'}[selector]];},addEventListener(name,fn){handlers[name]=fn;}};
+  const m=vm.runInNewContext(priceSource+'\n'+source+'\n({attachFollowingChart,priceChartBounds})',{
+   $:()=>host,num:(n,d=2)=>n.toFixed(d),pct:n=>n.toFixed(2)+'%',esc:String,followingRecoveryWindows:{KR:3,US:1},matchMedia:()=>({matches:mobile})
+  });
+  const row={symbol:'INSPECT',unit:'KRW',recent:points};m.attachFollowingChart(row,{},'KR','2026-12-04');
+  const {left,right}=m.priceChartBounds();
+  for(const index of [0,1,2]){
+   scrub.value=String(index);handlers['scrub:input']();const expected=left+index/(points.length-1)*(right-left);
+   assert.equal(Number(nodes.cursor.attributes.x1),expected);assert.equal(Number(nodes.dot.attributes.cx),expected);
+   const clientX=100+expected/2;handlers.pointermove({pointerType:'mouse',clientX});assert.equal(scrub.value,String(index));
+  }
+ }
+});
