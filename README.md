@@ -71,9 +71,9 @@ node scripts/render-dashboard.mjs  # 기존 JSON으로 HTML 재생성
 
 시장 폭과 주도주: NYSE·Nasdaq 전체 상승/하락 거래량 10:1과 반복 여부, 상위 200개+버크셔의 자체 주도주 후보·증감·진입/이탈을 별도 표시합니다. 자세한 대상·계산·누락 처리는 [시장 폭과 주도주](docs/market-participation.md)를 참고하세요.
 
-가치분석·추세추종 화면과 배포 Git 변경 이력: [산식·데이터 범위·검증](docs/value-and-following.md).
+추세추종 화면, 재무 수집, 배포 Git 변경 이력: [산식·데이터 범위·검증](docs/value-and-following.md).
 
-내 글 모음은 공유 글을 등록 순서의 카드·상세 화면으로 제공합니다. 게시 글은 `config/reading-notes.json`, 직접 추가 글은 브라우저 저장과 JSON 백업을 사용합니다. 구루·IB 화면 및 13F 예약 갱신은 제거했습니다.
+내 글 모음은 공유 글을 등록 순서의 카드·상세 화면으로 제공합니다. 게시 글은 `config/reading-notes.json`, 직접 추가 글은 브라우저 저장과 JSON 백업을 사용합니다. 구루·IB 화면과 13F 수집·배포 코드를 제거했습니다.
 
 추세추종의 주 판정은 완전 배열 후 수렴·확산 초입, 일봉·1시간·4시간 일치, 가격·거래량과 지지저항, 수익 발생 후 파라볼릭 추적을 사용합니다. [6원칙의 수치 기준·시간봉·추적선](docs/trend-principles.md)을 참고하세요.
 

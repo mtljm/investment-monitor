@@ -100,12 +100,6 @@ function followingStateTone(reading){
  return state==='이탈 점검'?'danger':state.includes('주의')?'caution':state.includes('20일선 회복')?'positive':state.includes('저점 안정')||state==='20일선 위 유지'?'trend':'neutral';
 }
 function followingStateBadge(reading){return '<span class="following-state tone-'+followingStateTone(reading)+'">'+esc(reading?.state||'분석 보류')+'</span>';}
-function followingCheckSummary(reading,market){
- const labels=['저점 안정','거래량',...(market==='KR'?['상대강도']:[]),'20일선 회복'];
- if(reading.missing)return '<span class="following-check-summary is-missing">조건 판정 보류</span>';
- const values=followingCheckValues(reading,followingRecoveryWindows[market]),count=labels.filter((_,i)=>values[i]===true).length;
- return '<span class="following-check-summary"><span class="following-check-count">조건 '+count+' / '+labels.length+' 충족</span><span class="following-mini-checks">'+labels.map((label,i)=>'<span class="'+(values[i]===true?'met':'waiting')+'">'+(values[i]===true?'✓ ':values[i]===null?'? ':'− ')+label+'</span>').join('')+'</span></span>';
-}
 function followingCheckList(reading,labels,market){
  const values=followingCheckValues(reading,followingRecoveryWindows[market]);
  return '<h3>추세 조건 확인</h3><ul class="research-checks following-check-list">'+labels.map((label,i)=>'<li class="'+(values[i]===true?'met':'waiting')+'"><b>'+(values[i]===true?'✓ 충족':values[i]===null?'? 미확인':'− 대기')+'</b><span>'+esc(label)+'</span></li>').join('')+'</ul>';

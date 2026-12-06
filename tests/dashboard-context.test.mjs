@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dashboardContext,compareSignals,signalKind} from '../scripts/dashboard-context.mjs';
+import {dashboardContext,compareSignals} from '../scripts/dashboard-context.mjs';
 import {indicatorHistory} from '../scripts/chart-series.mjs';
 const row={group:'대형주',symbol:'A',snapshot_rank:1,status:'ok',bar_time_utc:'2026-11-17T14:30:00Z',close:110,sma20:105,sma50:100,sma200:90,rsi14:71,bb_percent_b:101,change_1d_pct:2};
 test('RSI/추세/밴드 경계와 이전 고정 지지·저항을 비교한다',()=>{
@@ -8,7 +8,6 @@ test('RSI/추세/밴드 경계와 이전 고정 지지·저항을 비교한다',
  assert.deepEqual(e.map(e=>e.kind),['up','heat','heat','up']);
  assert.match(e.at(-1).text,/108.00/);
  assert.equal(compareSignals({...row,close:110,fibonacci:{support:{price:120}}},{...row,support:100}).some(e=>/지지선/.test(e.text)),false);
- assert.equal(signalKind('과열 주의 · 추격 신중'),'heat');assert.equal(signalKind('약세·과매도 · 반전 확인'),'oversold');
 });
 test('첫 수집/동일일 재배포는 이전 날짜로 위장하지 않고 다음 날짜에만 비교한다',()=>{
  const first=dashboardContext({rows:[row]});assert.equal(first.data.rows[0].changes.available,false);

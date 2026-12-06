@@ -27,7 +27,6 @@ function principleReading(reading,row,market){
  return {...reading,entryPrinciples:daily,principleFrames:frames,agreement,inverseBase,state:inverseBase.watch&&!agreement.entry?'역배열 수렴 · 저점 안정 관찰':agreement.label};
 }
 function principleStatePass(reading,state){return state==='inverse-base'?reading.inverseBase?.watch===true:state==='entry'?reading.agreement?.entry===true:state==='long'?reading.agreement?.entry===true&&reading.entryPrinciples?.direction==='long':state==='short'?reading.agreement?.entry===true&&reading.entryPrinciples?.direction==='short':state==='mixed'?reading.entryPrinciples?.alignment==='mixed':false;}
-function principleSummary(reading){return '<small class="principle-strength">'+(reading.inverseBase?.watch?'상승 전환 관찰 · 진입 확인 대기':reading.entryPrinciples?.status==='ok'?'시간축 일치 '+(reading.agreement?.matches||0)+' / 3':'새 판정 자료 대기')+'</small>';}
 function inverseBaseDetail(reading){
  const o=reading.inverseBase;
  if(o?.status!=='ok')return '<p class="research-meta">역배열 수렴 관찰: 완료 일봉의 이평선·저점 자료 확인 필요</p>';

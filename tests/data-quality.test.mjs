@@ -24,7 +24,6 @@ test('게시 점검은 숫자 형식·미래시각·일봉 기준일 불일치�
  const future=structuredClone(base);future.data.rows[0].quote_time_utc='2026-11-30T08:00:00Z';assert.equal(auditMarketSnapshot(future,now).format.future_times,1);
  const mismatch=structuredClone(base);mismatch.data.rows[0].history[0].time-=86400;assert.equal(auditMarketSnapshot(mismatch,now).bar_history_mismatches,1);
 });
-test('정규화 변경은 화면만 재사용하지 않고 미국·아시아를 새로 수집한다',()=>{assert.equal(changedMarket(['scripts/data-normalization.mjs']),'all');});
 test('아시아 수집 지연도 전체 점검 통과로 처리하지 않는다',()=>{
  const snapshot={data:{collected_at_utc:'2026-11-30T07:00:00Z',rows:[row()],asia:{collected_at_utc:'2026-11-27T08:30:00Z',rows:[]}}};
  const r=auditMarketSnapshot(snapshot,Date.parse('2026-11-30T10:00:00Z'));assert.equal(r.asia.collection_state,'late');assert.equal(r.passed,false);

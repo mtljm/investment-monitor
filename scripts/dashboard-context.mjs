@@ -2,13 +2,6 @@ const number=Number.isFinite;
 const targets=rows=>rows.filter(r=>['^GSPC','^NDX'].includes(r.symbol)||(r.group==='대형주'&&r.snapshot_rank<=20));
 const day=r=>typeof r.bar_time_utc==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(r.bar_time_utc)?r.bar_time_utc.slice(0,10):null;
 const trend=r=>[r.close,r.sma20,r.sma50,r.sma200].every(number)?r.close>r.sma20&&r.sma20>r.sma50&&r.sma50>r.sma200?'up':r.close<r.sma20&&r.sma20<r.sma50&&r.sma50<r.sma200?'down':'mixed':'unknown';
-export function signalKind(text){
- if(/과열|과매수/.test(text))return 'heat';
- if(/과매도/.test(text))return 'oversold';
- if(/상승 우위|상승 정렬|상승 추세|순증|상단/.test(text))return 'up';
- if(/하락 우위|하락 정렬|하락 추세|순감|하단|약세/.test(text))return 'down';
- return 'neutral';
-}
 export function compareSignals(now,old){
  const out=[];
  const add=(kind,text)=>out.push({kind,text});

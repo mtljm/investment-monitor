@@ -6,18 +6,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const cls=v=>Number.isFinite(v)?v>0?'positive':v<0?'negative':'neutral':'neutral';
 const pct=v=>Number.isFinite(v)?(v>0?'+':'')+num(v)+'%':'—';
 function instrumentHistory(r){return (Array.isArray(r.history)?r.history:[]).filter(p=>p&&Number.isFinite(p.close)&&Number.isFinite(p.time)&&Number.isFinite(new Date(p.time*1000).getTime()));}
-function chart(r,large=false){
- if(large)return detailChart(r);
- const h=instrumentHistory(r),w=large?720:230,height=large?220:46;
+function chart(r){
+ const h=instrumentHistory(r),width=230,height=46;
  if(h.length<2)return '<div class="neutral" style="font-size:11px;padding:15px 0">가격 이력이 없습니다.</div>';
  const values=h.map(p=>p.close),lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;
- const points=h.map((p,i)=>[(i/(h.length-1))*(w-8)+4,8+(1-(p.close-lo)/span)*(height-20)]);
+ const points=h.map((p,i)=>[(i/(h.length-1))*(width-8)+4,8+(1-(p.close-lo)/span)*(height-20)]);
  const path=points.map((p,i)=>(i?'L':'M')+p.map(n=>n.toFixed(2)).join(',')).join(' ');
  const color=values.at(-1)>=values[0]?'#c63d45':'#2867bd';
- let grid='';
- if(large)for(let i=0;i<3;i++){const y=12+i*(height-24)/2;grid+='<line x1="4" y1="'+y+'" x2="'+(w-4)+'" y2="'+y+'" stroke="#e9edf0" stroke-dasharray="3 5"/>';}
- const area=path+' L'+(w-4)+','+height+' L4,'+height+' Z';
- return '<svg class="'+(large?'chart':'spark')+'" viewBox="0 0 '+w+' '+height+'" role="img" aria-label="'+esc(r.name)+' 최근 '+h.length+'개 일봉 가격 흐름" preserveAspectRatio="none">'+grid+'<path d="'+area+'" fill="'+color+'" opacity=".055"/><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+(large?2:1.6)+'" vector-effect="non-scaling-stroke"/></svg>'+(large?'<div class="table-foot"><span>'+new Date(h[0].time*1000).toISOString().slice(0,10)+'</span><span>범위 '+num(lo)+' – '+num(hi)+' / Close 기준</span><span>'+new Date(h.at(-1).time*1000).toISOString().slice(0,10)+'</span></div>':'');
+ const area=path+' L'+(width-4)+','+height+' L4,'+height+' Z';
+ return '<svg class="spark" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(r.name)+' 최근 '+h.length+'개 일봉 가격 흐름" preserveAspectRatio="none"><path d="'+area+'" fill="'+color+'" opacity=".055"/><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
 }
 function high52Text(r){return Number.isFinite(r.drawdown_52w_pct)?'52주 고점 대비 '+pct(r.drawdown_52w_pct):r.high_52w_complete===false?'52주 이력 부족·고가 확인':'52주 지표 미수집';}
 function high52Meta(r){return Number.isFinite(r.high_52w)?'52주 장중 고점 '+num(r.high_52w)+' '+(r.unit||'')+' · '+String(r.high_52w_time_utc||'').slice(0,10):'전체 52주 이력과 유효 고가가 있어야 계산합니다.';}
@@ -119,7 +116,7 @@ function showDetail(symbol){
  $('detail-price').innerHTML='<strong>'+num(r.close)+'</strong> <span class="neutral">'+esc(r.unit)+'</span> <span class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</span>';
  $('detail-high52').textContent=high52Text(r)+' · '+high52Meta(r);
  $('detail-etf').hidden=!r.concept_name;$('detail-etf').textContent=r.concept_name?'컨셉: '+r.concept_name+' · '+(r.description||'')+' · 선정 일봉 '+(r.volume_day||'미확인')+' · 추정 거래대금 '+dollarAmount(dollarVolume(r))+' (종가 × 거래량) · 선정 거래량 '+num(r.ranking_volume,0)+'주':'';
- $('detail-chart').innerHTML=chart(r,true);
+ $('detail-chart').innerHTML=detailChart(r);
  if(Array.isArray(r.analysis?.cards)&&r.analysis.cards.length){
   $('detail-stats').innerHTML=technicalDetailHtml(r);
  }else{

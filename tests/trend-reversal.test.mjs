@@ -14,7 +14,5 @@ test('누락된 저가·거래량을 상승 근거로 만들지 않고 직접 �
 test('수집 후 공개 데이터에 저가·고가·거래량 이력이 보존된다',()=>{const h=indicatorHistory(bars());const result=publicData({rows:[row('SPY',h,{group:'지수 ETF'})]});assert.equal(result.rows[0].history.at(-1).low,99);assert.equal(result.rows[0].history.at(-1).volume,100);assert.equal(result.rows[0].history.at(-1).high,101);});
 test('여러 날 유지된 상승 근거와 완료 주봉이 함께 맞을 때만 누적 상태가 된다',()=>{const b=bars();b[46]={...b[46],close:88,low:87};for(let i=47;i<50;i++)b[i]={...b[i],close:89+i-47,low:88+i-47};b[50]={...b[50],close:95,low:94,volume:200};for(let i=51;i<b.length;i++)b[i]={...b[i],close:96+i-50,low:95+i-50};const h=indicatorHistory(b),vix=bars().map((p,i)=>({...p,close:i<64?30:25-(i-64)}));const rows=[row('^GSPC',h),row('^NDX',h),row('SPY',h),row('QQQ',h),row('^VIX',vix),...Array.from({length:20},(_,i)=>row('S'+i,h,{group:'대형주',snapshot_rank:i+1}))];const asOf=new Date(h.at(-1).time*1000).toISOString().slice(0,10);const result=model.calculateReversal(rows,asOf,'2026-10-10');assert.equal(result.indices[0].passed,6);assert.equal(result.indices[0].label,'상승 근거 누적');});
 
-import {changedMarket} from '../scripts/pages-mode.mjs';
-test('일봉 이력 스키마 변경 시 화면 재사용 대신 새 데이터를 수집한다',()=>{assert.equal(changedMarket(['scripts/chart-series.mjs']),'all');});
 
 test('FTD 후보 상승률은 1% 이상이며 1% 미만은 제외한다',()=>{for(const [pct,expected] of [[1,true],[1.2,true],[0.99,false]]){const b=attempt(4).slice(0,25);b[24]={...b[24],close:b[23].close*(1+pct/100)};const result=model.reversalAttempt(b,b);assert.equal(!!result.ftd,expected);}});

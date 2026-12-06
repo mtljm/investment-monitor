@@ -1,24 +1,4 @@
 // RESEARCH_MODELS_START
-function valuationReading(financial,price,asOf){
- const ratio=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&b>0?a/b:null;
- const periods=(financial?.periods||[]).filter(p=>p.currency==='USD'&&p.day<=asOf).slice().sort((a,b)=>a.day.localeCompare(b.day)||a.kind.localeCompare(b.kind));
- const annual=periods.filter(p=>p.kind==='12M').at(-1),v=annual?.values||{};
- const previous=periods.filter(p=>p.kind==='12M'&&p.day<annual?.day&&Date.parse(annual.day)-Date.parse(p.day)>=300*86400000&&Date.parse(annual.day)-Date.parse(p.day)<=430*86400000).at(-1);
- const epsPeriod=periods.filter(p=>Number.isFinite(p.values[p.kind==='TTM'?'trailingDilutedEPS':'annualDilutedEPS'])).at(-1);
- const eps=epsPeriod?.values[epsPeriod.kind==='TTM'?'trailingDilutedEPS':'annualDilutedEPS']??null;
- const age=epsPeriod?(Date.parse(asOf)-Date.parse(epsPeriod.day))/86400000:null;
- const outdated=age!==null&&age>(epsPeriod.kind==='TTM'?180:550),annualOutdated=!!annual&&(Date.parse(asOf)-Date.parse(annual.day))/86400000>550;
- const comparablePrice=Number.isFinite(price)&&price>0&&!outdated;
- const fcf=Number.isFinite(v.annualOperatingCashFlow)&&Number.isFinite(v.annualCapitalExpenditure)?v.annualOperatingCashFlow-Math.abs(v.annualCapitalExpenditure):null;
- const growth=previous?ratio(v.annualTotalRevenue,previous.values.annualTotalRevenue):null;
- const averageEquity=previous&&Number.isFinite(v.annualCommonStockEquity)&&Number.isFinite(previous.values.annualCommonStockEquity)&&v.annualCommonStockEquity>0&&previous.values.annualCommonStockEquity>0?(v.annualCommonStockEquity+previous.values.annualCommonStockEquity)/2:null;
- return {annual,previous,epsPeriod,eps,age,outdated,annualOutdated,price:comparablePrice?price:null,pe:comparablePrice&&eps>0?price/eps:null,earningsYield:comparablePrice&&eps>0?eps/price*100:null,revenue:v.annualTotalRevenue??null,revenueGrowth:growth===null?null:(growth-1)*100,netIncome:v.annualNetIncome??null,netMargin:ratio(v.annualNetIncome,v.annualTotalRevenue)===null?null:v.annualNetIncome/v.annualTotalRevenue*100,fcf,roe:ratio(v.annualNetIncomeCommonStockholders,averageEquity)===null?null:v.annualNetIncomeCommonStockholders/averageEquity*100,debtEquity:ratio(v.annualTotalDebt,v.annualStockholdersEquity),cash:v.annualCashCashEquivalentsAndShortTermInvestments??null,debt:v.annualTotalDebt??null,financialState:!periods.length?'자료 없음':outdated?'재무 기준일 오래됨':annualOutdated?'연간 재무 기준일 오래됨':financial?.status==='retained'?'이전 자료 유지':financial?.status==='error'?'수집 실패':'재무 자료 확인'};
-}
-function earningsScenario(eps,price,growth,multiple,margin){
- if(![eps,price,growth,multiple,margin].every(Number.isFinite)||eps<=0||price<=0||growth< -50||growth>50||multiple<5||multiple>60||margin<0||margin>60)return null;
- const nextEps=eps*(1+growth/100),value=nextEps*multiple,cushion=value*(1-margin/100);
- return {nextEps,value,cushion,gap:(value/price-1)*100};
-}
 function followingReading(row,asOf,holidays,proxy){
  const missing=reason=>({symbol:row?.symbol,name:row?.name,missing:true,state:'분석 보류',reason});
  if(row?.status!=='ok'||row.market_region==='ASIA')return missing('수집 상태 또는 대상 확인');

@@ -10,12 +10,6 @@ function followingMaPlan(reading,market,rules){
  const r=rules||{fast:20,medium:50,slow:200};
  return movingAverageTarget(reading.close,market==='KR'?[{period:r.fast,price:reading.fast},{period:r.medium,price:reading.medium},{period:r.slow,price:reading.slow}]:[{period:20,price:reading.sma20},{period:50,price:reading.sma50},{period:200,price:reading.sma200}]);
 }
-function followingMaSummary(reading,market,rules){
- const distance=followingDistanceSummary(reading,market,rules),plan=followingMaPlan(reading,market,rules);
- if(!plan)return distance+'<small class="following-ma-summary">이평선 목표 계산 보류</small>';
- if(!plan.target)return distance+'<small class="following-ma-summary">현재가 위의 이평선 없음</small>';
- return distance+'<small class="following-ma-summary">다음 '+plan.target.periods.map(p=>'SMA'+p).join(' · ')+' · 가정 목표 <b>'+pct(plan.target.returnPct)+'</b></small>';
-}
 function followingMaDetail(reading,market,rules,unit){
  const plan=followingMaPlan(reading,market,rules),start=followingDistanceDetail(reading,market,rules,unit)+'<section class="following-ma-plan" aria-label="이평선 저항 가정과 목표수익률"><h3>다음 이평선까지의 목표수익률</h3>';
  if(!plan)return start+'<p>동일 기준일의 종가와 이평선 값이 부족해 목표 계산을 보류합니다.</p></section>';
@@ -35,11 +29,6 @@ function followingDistance(reading,market,rules){
  const threshold=market==='KR'&&Number.isFinite(rules?.extension_pct)&&rules.extension_pct>0?rules.extension_pct:10;
  return {value,ma,close:reading.close,day:reading.day,threshold,expanded:value>threshold+1e-9};
 }
-function followingDistanceSummary(reading,market,rules){
- const d=followingDistance(reading,market,rules);
- if(!d)return '<small class="following-distance-summary">종가의 SMA20 이격 · 확인 보류</small>';
- return '<span class="following-distance-summary'+(d.expanded?' is-expanded':'')+'"><span>종가의 SMA20 이격 <b>'+pct(d.value)+'</b></span><small>'+esc(d.day)+' 완료 일봉'+(d.expanded?' · 이격 확대':'')+'</small></span>';
-}
 function followingDistanceDetail(reading,market,rules,unit){
  const d=followingDistance(reading,market,rules);
  if(!d)return '<section class="following-distance-panel"><h3>종가의 SMA20 이격</h3><p>동일 기준일의 완료 종가·SMA20 값이 부족해 계산을 보류합니다.</p></section>';
@@ -54,10 +43,10 @@ function followingMaAlignment(reading,market,rules){
  return fast>medium&&medium>slow?'regular':fast<medium&&medium<slow?'inverse':'mixed';
 }
 function followingAlignmentPass(reading,market,rules,selection){return selection==='all'||followingMaAlignment(reading,market,rules)===selection;}
-function followingAlignmentDisplay(reading,market,rules,detail=false){
+function followingAlignmentDisplay(reading,market,rules){
  const value=followingMaAlignment(reading,market,rules),label={regular:'정배열',inverse:'역배열',mixed:'혼합 배열',unknown:'배열 확인 보류'}[value];
  const plan=followingMaPlan(reading,market,rules),levels=plan?[...plan.levels].sort((a,b)=>a.period-b.period):[];
  const order=levels.map(v=>'SMA'+v.period).join(value==='regular'?' > ':value==='inverse'?' < ':' · ');
  const badge='<span class="following-alignment is-'+value+'">'+label+'</span>';
- return detail?'<section class="following-alignment-detail"><h3>이평선 배열</h3>'+badge+'<p>'+esc(order||'동일 기준일의 이평선 값 확인 필요')+(value==='mixed'?' · 순서가 섞였거나 같은 값 포함':'')+'</p><p class="research-meta">완료 일봉의 단기·중기·장기 이평선 위치를 비교합니다. 6원칙 판정은 SMA20·50·200의 완전 정배열 또는 역배열을 필수로 확인하고, 혼조나 같은 값이 있으면 진입을 보류합니다. 보조 체크 개수와는 별개입니다.</p></section>':badge;
+ return '<section class="following-alignment-detail"><h3>이평선 배열</h3>'+badge+'<p>'+esc(order||'동일 기준일의 이평선 값 확인 필요')+(value==='mixed'?' · 순서가 섞였거나 같은 값 포함':'')+'</p><p class="research-meta">완료 일봉의 단기·중기·장기 이평선 위치를 비교합니다. 6원칙 판정은 SMA20·50·200의 완전 정배열 또는 역배열을 필수로 확인하고, 혼조나 같은 값이 있으면 진입을 보류합니다. 보조 체크 개수와는 별개입니다.</p></section>';
 }

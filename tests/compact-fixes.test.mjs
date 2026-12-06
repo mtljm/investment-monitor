@@ -8,7 +8,7 @@ import {mergeMarketSnapshots} from '../scripts/build-market-site.mjs';
 test('변경 파일을 미국·아시아·공통 수집으로 구분한다',()=>{
  for(const p of ['config/asia.json','scripts/collect-asia.mjs'])assert.equal(changedMarket([p]),'asia');
  for(const p of ['config/monitor.json','scripts/dashboard-context.mjs'])assert.equal(changedMarket([p]),'us');
- for(const p of ['scripts/monitor.mjs','scripts/high52.mjs','scripts/fetch-market.mjs','scripts/technical-indicators.mjs'])assert.equal(changedMarket([p]),'all');
+ for(const p of ['scripts/monitor.mjs','scripts/high52.mjs','scripts/data-normalization.mjs','scripts/chart-series.mjs','scripts/fetch-market.mjs','scripts/technical-indicators.mjs'])assert.equal(changedMarket([p]),'all');
  assert.equal(changedMarket(['config/asia.json','config/monitor.json']),'all');
  for(const path of ['templates/dashboard.js','tests/asia.test.mjs','scripts/render-dashboard.mjs','scripts/prepare-pages.mjs'])assert.equal(changedMarket([path]),'reuse');
 });

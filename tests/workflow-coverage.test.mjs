@@ -3,7 +3,7 @@ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('Two market schedules and manual choices route only to the requested market',()=>{
  for(const [cron,market] of [['37 22 * * *','us'],['30 8 * * 1-5','asia'],['30 1 * * 6','korea-rebalance']]){assert.equal(publishMarket('schedule',[],'all',cron),market);}
  for(const market of ['us','asia','all','reuse','korea-rebalance'])assert.equal(publishMarket('workflow_dispatch',[],market),market);
- assert.equal(publishMarket('workflow_dispatch'),'reuse');assert.equal(publishMarket('push',['templates/dashboard.css']),'reuse');assert.equal(publishMarket('push',['config/asia.json']),'asia');assert.equal(publishMarket('push',['config/gurus.json']),'reuse');assert.equal(publishMarket('push',['config/monitor.json','config/asia.json']),'all');
+ assert.equal(publishMarket('workflow_dispatch'),'reuse');assert.equal(publishMarket('push',['templates/dashboard.css']),'reuse');assert.equal(publishMarket('push',['config/asia.json']),'asia');assert.equal(publishMarket('push',['config/monitor.json','config/asia.json']),'all');
  for(const cron of ['', '5 * * * *','0 0 * * *','0 23 * * 5'])assert.throws(()=>publishMarket('schedule',[],'us',cron));assert.throws(()=>publishMarket('workflow_dispatch',[],'invalid'));assert.throws(()=>publishMarket('pull_request'));
 });
 test('Actual schedule CLI writes the intended market instead of defaulting every cron to US',async()=>{

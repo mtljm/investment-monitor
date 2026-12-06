@@ -4,32 +4,29 @@ import {collectValuation} from './valuation-data.mjs';
 import {buildReleaseNotes} from './release-notes.mjs';
 import {mergeBreadth} from './market-confirmation.mjs';
 import {mergeEtfWatch} from './etf-watch.mjs';
-import {mergeGurus} from './gurus.mjs';
 import {assertCompleteAsia} from './collect-asia.mjs';
 import {readFile,appendFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';import {resolve} from 'node:path';import {fileURLToPath} from 'node:url';
 import {readPublishedSnapshot} from './reuse-pages.mjs';import {dashboardContext} from './dashboard-context.mjs';import {readDashboardTemplate} from './dashboard-template.mjs';import {writePublicSite} from './prepare-pages.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 function checkFresh(incoming,old,label){const at=Date.parse(incoming?.collected_at_utc);if(!Number.isFinite(at)||!Array.isArray(incoming.rows)||!incoming.rows.length)throw Error(label+' 새 보고서 오류');if(Number.isFinite(Date.parse(old?.collected_at_utc))&&at<Date.parse(old.collected_at_utc))throw Error(label+' 게시 자료보다 오래된 수집 결과');}
-export function mergeMarketSnapshots(market,published,{us,asia,gurus}={}){
- if(!['us','asia','all','reuse','gurus','korea-rebalance'].includes(market))throw Error('지원하지 않는 업데이트 대상');
+export function mergeMarketSnapshots(market,published,{us,asia}={}){
+ if(!['us','asia','all','reuse','korea-rebalance'].includes(market))throw Error('지원하지 않는 업데이트 대상');
  if(!published?.data||!published.history)throw Error('최신 게시 스냅샷 필요');
  if(market==='reuse')return published;
  if(market==='korea-rebalance')return {data:{...published.data},history:published.history};
- if(market==='gurus')return {data:{...published.data,gurus:mergeGurus(published.data.gurus,gurus)},history:published.history};
  if(market==='asia'){checkFresh(asia,published.data.asia,'아시아');assertCompleteAsia(asia);return {data:{...published.data,asia},history:published.history};}
  checkFresh(us,published.data,'미국');
  if(market==='all'){checkFresh(asia,published.data.asia,'아시아');assertCompleteAsia(asia);}
  const context=dashboardContext(us,published.history);
- return {data:{...context.data,...(published.data.timeframes?{timeframes:published.data.timeframes}:{}),...(published.data.korea_screen?{korea_screen:published.data.korea_screen}:{}),market_breadth:mergeBreadth(published.data.market_breadth,us.market_breadth),etf_watch:mergeEtfWatch(published.data.etf_watch,us.etf_watch),asia:market==='all'?asia:published.data.asia,...(gurus?{gurus:mergeGurus(published.data.gurus,gurus)}:published.data.gurus?{gurus:published.data.gurus}:{})},history:context.history};
+ return {data:{...context.data,...(published.data.timeframes?{timeframes:published.data.timeframes}:{}),...(published.data.korea_screen?{korea_screen:published.data.korea_screen}:{}),market_breadth:mergeBreadth(published.data.market_breadth,us.market_breadth),etf_watch:mergeEtfWatch(published.data.etf_watch,us.etf_watch),asia:market==='all'?asia:published.data.asia},history:context.history};
 }
 export async function main(){
  const market=process.env.PUBLISH_MARKET;
  const published=await readPublishedSnapshot(process.env.PAGES_BASE_URL);
  const us=['us','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/latest.json'),'utf8')):undefined;
  const asia=['asia','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/asia-latest.json'),'utf8')):undefined;
- const gurus=market==='gurus'?JSON.parse(await readFile(resolve(root,'reports/gurus-latest.json'),'utf8')):undefined;
- const result=mergeMarketSnapshots(market,published,{us,asia,gurus});
+ const result=mergeMarketSnapshots(market,published,{us,asia});
 
  if(published.data.korea_screen)result.data.korea_screen=published.data.korea_screen;
  if(published.data.korea_screen_update)result.data.korea_screen_update=published.data.korea_screen_update;
