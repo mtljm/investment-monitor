@@ -4,6 +4,7 @@ import {readDashboardTemplate} from './dashboard-template.mjs';
 import {publicData,writePublicSite} from './prepare-pages.mjs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+export const publishedSnapshotCharacterLimit=8000000;
 
 export function embeddedData(html){
  const json=html.match(/<script\s+id="monitor-data"\s+type="application\/json">([\s\S]*?)<\/script>/)?.[1];
@@ -28,7 +29,7 @@ export async function readPublishedSnapshot(base,fetcher=fetch){
  }
  // The first deployment after migration can recover the old embedded snapshot.
  // Network/format errors stop deployment; they never trigger a fresh quote fetch.
- const snapshot=await get('latest.json',8000000);
+ const snapshot=await get('latest.json',publishedSnapshotCharacterLimit);
  let data,history;
  if(snapshot===null){
   data=embeddedData(await get('index.html',10000000));

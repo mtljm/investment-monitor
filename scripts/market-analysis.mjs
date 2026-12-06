@@ -6,10 +6,15 @@ export function priceVolumeIndicators(input){
  let ema20=null;
  if(n>=20){ema20=c.slice(0,20).reduce((a,b)=>a+b,0)/20;for(const v of c.slice(20))ema20=v*2/21+ema20*19/21;}
  let obv=null,obv_change20=null,obv_flow20=null;
- if(n>=21&&bars.every(b=>finite(b.volume)&&b.volume>=0)&&bars.slice(-20).some(b=>b.volume>0)){
-  const values=[0];for(let i=1;i<n;i++)values.push(values.at(-1)+Math.sign(c[i]-c[i-1])*bars[i].volume);
-  obv=values.at(-1);obv_change20=obv-values[n-21];
-  const volume=bars.slice(-20).reduce((s,b)=>s+b.volume,0);obv_flow20=volume>0?obv_change20/volume*100:null;
+ const validVolume=b=>finite(b.volume)&&b.volume>=0,recent=bars.slice(-20);
+ if(n>=21&&recent.every(validVolume)&&recent.some(b=>b.volume>0)){
+  // The recent change needs only 21 closes and their last 20 volumes.
+  obv_change20=recent.reduce((sum,b,i)=>sum+Math.sign(b.close-c[n-21+i])*b.volume,0);
+  const volume=recent.reduce((sum,b)=>sum+b.volume,0);obv_flow20=obv_change20/volume*100;
+  // The initial OBV is zero; its first bar's volume is never added.
+  if(bars.slice(1).every(validVolume)){
+   obv=0;for(let i=1;i<n;i++)obv+=Math.sign(c[i]-c[i-1])*bars[i].volume;
+  }
  }
  const tail=bars.slice(-60);let fibonacci=null;
  if(tail.length===60&&tail.every(b=>finite(b.high)&&finite(b.low)&&b.high>=b.low&&b.close>=b.low&&b.close<=b.high)){

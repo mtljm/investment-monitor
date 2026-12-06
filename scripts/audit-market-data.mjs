@@ -2,8 +2,10 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';import {fileURLToPath} from 'node:url';import vm from 'node:vm';
 import {publicData} from './prepare-pages.mjs';
 import {marketNumber,marketUtc,marketEpochSeconds} from './data-normalization.mjs';
+import {publishedSnapshotCharacterLimit} from './reuse-pages.mjs';
 const safety=await readFile(new URL('../templates/dashboard-safety.js',import.meta.url),'utf8');
 const health=vm.runInNewContext(safety+';({collectionHealth,asiaCollectionHealth,priceHealth,snapshotRows})');
+const asiaSymbols=JSON.parse(await readFile(new URL('../config/asia.json',import.meta.url),'utf8')).instruments.map(row=>row.symbol);
 export function auditMarketSnapshot(snapshot,now=Date.now()){
  const input=snapshot?.data;if(!Array.isArray(input?.rows))throw Error('게시 스냅샷 형식 오류');
  const format={numeric_strings:0,invalid_numbers:0,invalid_times:0,future_times:0,duplicate_days:0,invalid_bars:0,invalid_ohlc:0,missing_ohlc:0};
@@ -25,16 +27,26 @@ export function auditMarketSnapshot(snapshot,now=Date.now()){
  }
  let data,error=null;try{data=publicData(input);}catch(e){error=e.message;}
  const us=health.collectionHealth(data||input,now),asia=input.asia?health.asiaCollectionHealth(input.asia,now):null;
- const states={};for(const r of health.snapshotRows(data||input)) {const key=health.priceHealth(r,now);states[key]=(states[key]||0)+1;}
- const indices=(data?.rows||[]).filter(r=>r.group==='지수').map(r=>({symbol:r.symbol,status:r.status,bar_day:r.bar_time_utc?.slice(0,10)||null,last_history_day:r.history.length?new Date(r.history.at(-1).time*1000).toISOString().slice(0,10):null,history_count:r.history.length,freshness:health.priceHealth(r,now)}));
+ const freshness=row=>{const state=health.priceHealth(row,now);return state==='current'&&marketNumber(row.close)===null?'error':state;};
+ const states={};for(const r of health.snapshotRows(data||input)) {const key=freshness(r);states[key]=(states[key]||0)+1;}
+ const asiaRows=data?.asia?.rows||input.asia?.rows||[],presentAsia=new Set(asiaRows.map(row=>row.symbol)),asiaStates={};
+ for(const row of asiaRows){const state=freshness(row);asiaStates[state]=(asiaStates[state]||0)+1;}
+ const missingAsia=asiaSymbols.filter(symbol=>!presentAsia.has(symbol)),unexpectedAsia=[...presentAsia].filter(symbol=>!asiaSymbols.includes(symbol));
+ const asiaPassed=!asia||!asia.invalid&&!asia.late&&asiaRows.length===asiaSymbols.length&&!missingAsia.length&&!unexpectedAsia.length&&asiaStates.current===asiaRows.length;
+ const indices=(data?.rows||[]).filter(r=>r.group==='지수').map(r=>({symbol:r.symbol,status:r.status,bar_day:r.bar_time_utc?.slice(0,10)||null,last_history_day:r.history.length?new Date(r.history.at(-1).time*1000).toISOString().slice(0,10):null,history_count:r.history.length,freshness:freshness(r)}));
  const mismatch=indices.filter(r=>r.bar_day!==r.last_history_day).length;
- return {checked_at_utc:new Date(now).toISOString(),passed:!error&&!us.invalid&&!us.late&&(!asia||!asia.invalid&&!asia.late)&&!!us.expectedDay&&!(states.stale||states.unknown||states.error||states.retained)&&format.invalid_numbers===0&&format.invalid_times===0&&format.future_times===0&&format.invalid_bars===0&&format.invalid_ohlc===0&&mismatch===0,format_version:input.data_format_version||1,format,normalization_error:error,us:{collected_at_utc:marketUtc(input.collected_at_utc),expected_day:us.expectedDay,collection_state:us.invalid?'invalid':us.late?'late':us.pending?'pending':'current',rows:input.rows.length,freshness:states},asia:asia?{collected_at_utc:marketUtc(input.asia.collected_at_utc),collection_state:asia.invalid?'invalid':asia.late?'late':asia.pending?'pending':'current',rows:input.asia.rows.length,calendar_validation:'경과시간 기준 · 국가별 휴장일 정밀 판정 제외'}:null,indices,bar_history_mismatches:mismatch};
+ return {checked_at_utc:new Date(now).toISOString(),passed:input.rows.length>0&&!error&&!us.invalid&&!us.late&&asiaPassed&&!!us.expectedDay&&!(states.stale||states.unknown||states.error||states.retained)&&format.invalid_numbers===0&&format.invalid_times===0&&format.future_times===0&&format.invalid_bars===0&&format.invalid_ohlc===0&&mismatch===0,format_version:input.data_format_version||1,format,normalization_error:error,us:{collected_at_utc:marketUtc(input.collected_at_utc),expected_day:us.expectedDay,collection_state:us.invalid?'invalid':us.late?'late':us.pending?'pending':'current',rows:input.rows.length,freshness:states},asia:asia?{collected_at_utc:marketUtc(input.asia.collected_at_utc),collection_state:asia.invalid?'invalid':asia.late?'late':asia.pending?'pending':'current',rows:input.asia.rows.length,expected_rows:asiaSymbols.length,missing_symbols:missingAsia,unexpected_symbols:unexpectedAsia,freshness:asiaStates,calendar_validation:'경과시간 기준 · 국가별 휴장일 정밀 판정 제외'}:null,indices,bar_history_mismatches:mismatch};
+}
+export async function readAuditInput(stream){
+ stream.setEncoding('utf8');let text='';
+ for await(const chunk of stream){text+=chunk;if(text.length>publishedSnapshotCharacterLimit)throw Error('게시 자료 크기 초과');}
+ return text;
 }
 export async function main(){
  let text='';
- if(process.argv.includes('--stdin')){for await(const chunk of process.stdin){text+=chunk;if(text.length>5000000)throw Error('게시 자료 크기 초과');}}
+ if(process.argv.includes('--stdin'))text=await readAuditInput(process.stdin);
  else{const response=await fetch('https://mtljm.github.io/investment-monitor/latest.json?audit='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('게시 자료 HTTP '+response.status);text=await response.text();}
- if(text.length>5000000)throw Error('게시 자료 크기 초과');
+ if(text.length>publishedSnapshotCharacterLimit)throw Error('게시 자료 크기 초과');
  const result=auditMarketSnapshot(JSON.parse(text));const output=process.argv.indexOf('--output');if(output>=0){if(!process.argv[output+1])throw Error('점검 결과 경로 필요');await writeFile(resolve(process.argv[output+1]),JSON.stringify(result,null,2)+'\n');}
  console.log(JSON.stringify(result,null,2));if(!result.passed)process.exitCode=1;
 }
