@@ -62,6 +62,9 @@ testCases("이전 HTML 복구와 분리된 추세추종 자료 검증", [
     const mock=server(files),base='https://example.github.io/monitor/';
     assert.deepEqual((await readPublishedSnapshot(base,mock.fetch)).data.timeframes,timeframes);
     assert.deepEqual(mock.calls,['/monitor/latest.json','/monitor/index.html','/monitor/research.json','/monitor/history.json']);
+    const corrupted=JSON.parse(research);
+    corrupted.data.timeframes.rows=[];
+    await assert.rejects(readPublishedSnapshot(base,server({...files,'research.json':JSON.stringify(corrupted)}).fetch),/내용 해시/);
     const mismatch=server({...files,'research.json':JSON.stringify({...JSON.parse(research),revision:'invalid'})});
     await assert.rejects(readPublishedSnapshot(base,mismatch.fetch),/배포 버전/);
    }finally{await rm(out,{recursive:true,force:true});}

@@ -46,7 +46,7 @@ function researchReady(){
   researchRequest=fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(response=>{
    if(!response.ok)throw Error('추세추종 데이터 HTTP '+response.status);
    return response.json();
-  }).then(envelope=>{data=attachDashboardResearch(data,envelope);})
+  }).then(envelope=>attachDashboardResearch(data,envelope)).then(merged=>{data=merged;})
    .catch(()=>{researchLoadFailed=true;})
    .finally(()=>{
     researchRequest=null;

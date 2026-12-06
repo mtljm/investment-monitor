@@ -21,8 +21,7 @@ export async function verifyPublicAttempt(base,expected,fetcher=fetch){
  let core=embeddedData(await (await get('index.html')).text());
  if(core.research_revision){
   const envelope=await (await get('research.json')).json();
-  if(createHash('sha256').update(JSON.stringify(envelope.data)).digest('hex')!==core.research_revision)throw Error('research.json 내용 해시 불일치');
-  core=attachDashboardResearch(core,envelope);
+  core=await attachDashboardResearch(core,envelope);
  }
  if(!isDeepStrictEqual(core,snapshot.data))throw Error('게시 HTML·분석 자료가 스냅샷과 일치하지 않습니다.');
 }
