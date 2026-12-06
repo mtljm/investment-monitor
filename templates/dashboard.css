@@ -3687,3 +3687,9 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
 .daily-plot svg.overlay-chart{display:block;max-height:none;min-height:0;cursor:crosshair}.daily-plot text{fill:#526577;font-size:10px}
 .daily-cursor{pointer-events:none}.daily-cursor line{stroke:#718699;stroke-width:1;stroke-dasharray:3 4}.daily-cursor circle{fill:#253e54;stroke:white}
 .daily-scrub{margin:6px 0}.daily-scrub input{flex:1;min-width:0;accent-color:#365d7b}
+
+.rally-quality-state {flex-shrink:0;}
+.reversal-card li strong > .rally-quality-state[data-state="met"] {color:#17634c;}
+.reversal-card li strong > .rally-quality-state[data-state="forming"] {color:#79580c;}
+.reversal-card li strong > .rally-quality-state[data-state="not_met"] {color:#a33d46;}
+.reversal-card li strong > .rally-quality-state[data-state="unknown"] {color:#5f7180;}

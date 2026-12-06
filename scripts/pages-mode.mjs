@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const sharedFiles=new Set(['config/intraday-sessions.json','scripts/trend-principles.mjs','scripts/collect-trend-timeframes.mjs','scripts/monitor.mjs','scripts/data-normalization.mjs','scripts/chart-series.mjs','scripts/market-confirmation.mjs','scripts/fetch-market.mjs','scripts/high52.mjs','scripts/technical-indicators.mjs','scripts/chart-series.mjs','scripts/market-analysis.mjs']);
-const usFiles=new Set(['scripts/valuation-data.mjs','config/monitor.json','config/etf-watch.json','scripts/etf-watch.mjs','config/three-low.json','scripts/three-low-config.mjs','scripts/dashboard-context.mjs']);
+const usFiles=new Set(['scripts/rally-quality.mjs','scripts/collect-rally-quality.mjs','scripts/valuation-data.mjs','config/monitor.json','config/etf-watch.json','scripts/etf-watch.mjs','config/three-low.json','scripts/three-low-config.mjs','scripts/dashboard-context.mjs']);
 const asiaFiles=new Set(['scripts/base-observation.mjs','config/korea-screen.json','scripts/korea-screen.mjs','scripts/korea-public.mjs','config/asia.json','scripts/collect-asia.mjs']);
 export function changedMarket(files){
  if(files.some(p=>sharedFiles.has(p)))return 'all';

@@ -25,6 +25,10 @@ export async function main(){
  const market=process.env.PUBLISH_MARKET;
  const published=await readPublishedSnapshot(process.env.PAGES_BASE_URL);
  const us=['us','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/latest.json'),'utf8')):undefined;
+ if(us && process.env.RALLY_COLLECTION_OUTCOME==='success'){
+  try {us.rally_quality=JSON.parse(await readFile(resolve(root,'reports/rally-quality.json'),'utf8'));}
+  catch {console.warn('랠리 점검 자료를 읽지 못했습니다.');}
+ }
  const asia=['asia','all'].includes(market)?JSON.parse(await readFile(resolve(root,'reports/asia-latest.json'),'utf8')):undefined;
  const result=mergeMarketSnapshots(market,published,{us,asia});
 
