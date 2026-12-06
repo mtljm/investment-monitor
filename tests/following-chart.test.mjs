@@ -49,7 +49,7 @@ testCases("추세추종 차트의 시장별 이력과 판정선 범위", [
    const earlier=followingChart(row,reading,'US',day);
    assert.match(earlier,/10개 종가.*과거 구간/);
    assert.match(earlier,/판정 기준일/);
-   assert.doesNotMatch(earlier,/이탈 관찰선 · 기준일/);
+   assert.doesNotMatch(earlier,/이탈 관찰선 · 기준일|차트 판정 근거/);
    assert.match(followingChart({...row,symbol:'OTHER'},reading,'US',day),/60개 종가/);
   }],
 ]);

@@ -16,7 +16,7 @@ export function makeBrief(data){
   for(const r of data.rows.filter(r=>['지수','시장지표'].includes(r.group))){
     let change=percent(r.change_1d_pct);
     if(r.symbol==='^VIX')change=number(r.change)+' pt';
-    if(r.symbol==='^TNX')change=number(r.change*100)+' bp';
+    if(r.symbol==='^TNX')change=Number.isFinite(r.change)?number(r.change*100)+' bp':'미확인';
     lines.push(r.name+': '+number(r.close)+' '+r.unit+' ('+change+')');
   }
   const sectors=data.rows.filter(r=>r.group==='섹터 ETF');

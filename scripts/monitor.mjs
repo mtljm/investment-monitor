@@ -1,7 +1,7 @@
 import {collectBreadth,scanLeaders,closedCutoff} from './market-confirmation.mjs';
 import {collectEtfWatch} from './etf-watch.mjs';
 import {validateThreeLow} from './three-low-config.mjs';
-import {fetchMarketJson} from './fetch-market.mjs';
+import {dailyMarketChart,fetchMarketJson} from './fetch-market.mjs';
 import {normalizeDailyBars,marketUtc} from './data-normalization.mjs';
 import {high52} from './high52.mjs';
 import {indicatorHistory} from './chart-series.mjs';
@@ -40,10 +40,8 @@ async function collect(item) {
   const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' +
     encodeURIComponent(item.symbol) + '?range=2y&interval=1d';
   const body=await fetchMarketJson(url,{onRetry:({nextAttempt,delay})=>console.warn(item.symbol+': '+delay+'ms 후 재시도 '+nextAttempt+'/3')});
-  const chart = body.chart?.result?.[0];
-  if (!chart || body.chart?.error) throw new Error('시세 응답 없음');
-  const quote = chart.indicators?.quote?.[0];
-  if (!quote) throw new Error('일봉 없음');
+  const chart=dailyMarketChart(body,item.symbol);
+  const quote=chart.indicators.quote[0];
   const bars = normalizeDailyBars((chart.timestamp || []).map((time,i)=>({
     time,close:quote.close?.[i],volume:quote.volume?.[i],high:quote.high?.[i],low:quote.low?.[i]
   })));
@@ -70,7 +68,7 @@ function render(result) {
     '', '| 구분 | 티커 | 이름 | 값 | 단위 | 일간 변화 | 5일 % | 20일 % | MA20 | MA50 | MA200 | 거래량 배수 | 봉 시각 UTC | 시세 시각 UTC | 상태 |',
     '|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|'];
   for (const r of result.rows) {
-    const daily = r.symbol==='^TNX' ? fmt(r.change*100)+' bp'
+    const daily = r.symbol==='^TNX' ? (Number.isFinite(r.change)?fmt(r.change*100)+' bp':'미확인')
       : r.symbol==='^VIX' ? fmt(r.change)+' pt' : fmt(r.change_1d_pct)+'%';
     const state = r.status==='ok' ? (r.stale_calendar_days>4?'오래된 데이터 확인':'수집됨') : '수집 실패';
     lines.push('| '+[r.group,r.symbol,r.name,fmt(r.close),r.unit,

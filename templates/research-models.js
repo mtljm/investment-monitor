@@ -1,9 +1,25 @@
 // RESEARCH_MODELS_START
+function followingBarDay(bar){
+ if(!Number.isFinite(bar?.time))return null;
+ const stamp=new Date(bar.time*1000);
+ return Number.isFinite(stamp.getTime())?stamp.toISOString().slice(0,10):null;
+}
+function followingProxyVolumes(proxy){
+ const volumes=new Map();
+ if(proxy?.status!=='ok')return volumes;
+ for(const bar of proxy.history||[]){
+  const day=followingBarDay(bar);
+  if(!day)continue;
+  const volume=Number.isFinite(bar.volume)&&bar.volume>=0?bar.volume:null;
+  volumes.set(day,volumes.has(day)&&volumes.get(day)!==volume?null:volume);
+ }
+ return volumes;
+}
 function followingReading(row,asOf,holidays,proxy){
  const missing=reason=>({symbol:row?.symbol,name:row?.name,missing:true,state:'분석 보류',reason});
  if(row?.status!=='ok'||row.market_region==='ASIA')return missing('수집 상태 또는 대상 확인');
- const day=b=>new Date(b.time*1000).toISOString().slice(0,10),seen=new Set();let bars=[];
- for(const b of row.history||[]){if(!Number.isFinite(b?.time)||!Number.isFinite(new Date(b.time*1000).getTime()))return missing('일봉 날짜 오류');const key=day(b);if(key>asOf)continue;if(seen.has(key)||!Number.isFinite(b.close)||b.close<=0)return missing('중복 일봉 또는 종가 오류');seen.add(key);bars.push({...b,day:key});}
+ const seen=new Set();let bars=[];
+ for(const b of row.history||[]){const key=followingBarDay(b);if(!key)return missing('일봉 날짜 오류');if(key>asOf)continue;if(seen.has(key)||!Number.isFinite(b.close)||b.close<=0)return missing('중복 일봉 또는 종가 오류');seen.add(key);bars.push({...b,day:key});}
  bars.sort((a,b)=>a.time-b.time);if(bars.length<65||bars.at(-1).day!==asOf)return missing('최근 마감일까지 최소 65개 일봉 필요');
  const recent=bars.slice(-65),cursor=new Date(recent[0].day+'T12:00:00Z');
  for(let guard=0;cursor.toISOString().slice(0,10)<=asOf&&guard<150;guard++,cursor.setUTCDate(cursor.getUTCDate()+1)){
@@ -14,12 +30,15 @@ function followingReading(row,asOf,holidays,proxy){
  const last=bars.at(-1),old=bars.at(-21),close=last.close;
  if(![last.sma20,last.sma50,last.sma200,old.sma50,old.sma200].every(n=>Number.isFinite(n)&&n>0))return missing('이평선 이력 부족');
  const high60=Math.max(...bars.slice(-61,-1).map(b=>b.high)),low20=Math.min(...bars.slice(-21,-1).map(b=>b.low));
- let volumeBars=bars.slice(-21),volumeSource=row.symbol;
+ const volumeBars=bars.slice(-21);let volumes=volumeBars.map(b=>b.volume),volumeSource=row.symbol;
  if(row.group==='지수'){
-  volumeSource=proxy?.symbol||'대용 ETF 없음';const byDay=new Map((proxy?.status==='ok'?proxy.history||[]:[]).filter(b=>Number.isFinite(b.time)).map(b=>[day(b),b]));volumeBars=volumeBars.map(b=>byDay.get(b.day));
+  volumeSource=proxy?.symbol||'대용 ETF 없음';
+  const byDay=followingProxyVolumes(proxy);
+  volumes=volumeBars.map(b=>byDay.get(b.day));
  }
- const volumeKnown=volumeBars.length===21&&volumeBars.every(b=>Number.isFinite(b?.volume)&&b.volume>=0),average=volumeKnown?volumeBars.slice(0,-1).reduce((n,b)=>n+b.volume,0)/20:0;
- const volumeRatio=volumeKnown&&average>0?volumeBars.at(-1).volume/average:null;
+ const volumeKnown=volumes.length===21&&volumes.every(v=>Number.isFinite(v)&&v>=0);
+ const average=volumeKnown?volumes.slice(0,-1).reduce((sum,v)=>sum+v,0)/20:0;
+ const volumeRatio=average>0?volumes.at(-1)/average:null;
  // checks[0..1] are retained for snapshot compatibility only; old alignment and slope are excluded from active conditions.
  const checks=[close>last.sma50&&last.sma50>last.sma200,last.sma50>old.sma50&&last.sma200>old.sma200,close>high60,volumeRatio!==null&&volumeRatio>=1.2];
  const exitLine=Math.max(last.sma50,low20),breached=close<exitLine,extension=(close/last.sma20-1)*100;

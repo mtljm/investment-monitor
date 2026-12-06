@@ -91,7 +91,7 @@ function followingChart(row,reading,market,asOf,rules){
   dateLabels.filter((i,j)=>j===0||i!==dateLabels[j-1]).map(i=>'<text x="'+(i===0?left:i===points.length-1?right:x(i))+'" y="'+dateY+'" text-anchor="'+(i===0?'start':i===points.length-1?'end':'middle')+'">'+points[i].day.slice(5)+'</text>').join('')+'</svg>'+
   '<label class="following-chart-scrub">날짜 탐색 <input type="range" min="0" max="'+(points.length-1)+'" value="'+(points.length-1)+'" data-chart-scrub></label>'+
   priceChartLegend(legend)+'</div>'+
-  (current?'<details class="following-chart-rationale"><summary>차트 판정 근거</summary><dl class="following-chart-explanation">'+evidence.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></details>':'')+'</section>';
+  (current&&end===asOf?'<details class="following-chart-rationale"><summary>차트 판정 근거 · '+esc(asOf)+'</summary><dl class="following-chart-explanation">'+evidence.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></details>':'')+'</section>';
 }
 
 function attachFollowingChart(row,reading,market,asOf,rules){

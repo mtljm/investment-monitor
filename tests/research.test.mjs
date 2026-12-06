@@ -27,7 +27,12 @@ testCases("재무 데이터 검증·수집 캐시와 게시 이력", [
 testCases("미국 일봉 돌파·거래량·이탈 기준", [
   ['추세추종은 오늘 제외 60일 돌파·20일 거래량 경계를 사용한다', ()=>{const row=stock(),r=model.followingReading(row,'2026-11-27',holidays);assert.equal(r.missing,false);assert.equal(r.state,'돌파 확인');assert.equal(r.volumeRatio,1.2);assert.ok(r.close>r.high60);row.history.at(-1).volume=119;assert.equal(model.followingReading(row,'2026-11-27',holidays).state,'돌파 · 거래량 대기');}],
   ['고저·MA·거래량 누락을 돌파 확인으로 만들지 않고 이탈을 우선한다', ()=>{for(const key of ['high','sma200']){const row=stock();row.history.at(-1)[key]=null;assert.equal(model.followingReading(row,'2026-11-27',holidays).missing,true);}const row=stock();row.history.at(-1).volume=null;assert.notEqual(model.followingReading(row,'2026-11-27',holidays).state,'돌파 확인');const exit=stock();exit.history.at(-1).close=100;exit.history.at(-1).low=99;const r=model.followingReading(exit,'2026-11-27',holidays);assert.equal(r.state,'이탈 점검');assert.equal(r.riskPct,null);}],
-  ['지수 거래량은 날짜가 맞는 대용 ETF가 필요하다', ()=>{const row={...stock(),group:'지수',symbol:'^GSPC'},proxy={...stock(),symbol:'SPY'};assert.equal(model.followingReading(row,'2026-11-27',holidays).volumeRatio,null);assert.equal(model.followingReading(row,'2026-11-27',holidays,proxy).state,'돌파 확인');proxy.history.pop();assert.equal(model.followingReading(row,'2026-11-27',holidays,proxy).volumeRatio,null);}],
+  ['지수 거래량은 날짜가 맞는 대용 ETF가 필요하다', ()=>{const row={...stock(),group:'지수',symbol:'^GSPC'},proxy={...stock(),symbol:'SPY'};assert.equal(model.followingReading(row,'2026-11-27',holidays).volumeRatio,null);assert.equal(model.followingReading(row,'2026-11-27',holidays,proxy).state,'돌파 확인');const last=proxy.history.at(-1);
+   proxy.history.push({time:1e30,volume:1},null,{...last,volume:last.volume+1});
+   assert.equal(model.followingReading(row,'2026-11-27',holidays,proxy).volumeRatio,null);
+   proxy.history.splice(-3);proxy.history.push({...last});
+   assert.equal(model.followingReading(row,'2026-11-27',holidays,proxy).volumeRatio,1.2);
+   proxy.history.splice(-2);assert.equal(model.followingReading(row,'2026-11-27',holidays,proxy).volumeRatio,null);}],
   ['돌파선과 같으면 돌파가 아니며 과도한 이격을 함께 드러낸다', ()=>{
    const row=stock(),prior=model.followingReading(row,'2026-11-27',holidays);row.history.at(-1).close=prior.high60;assert.notEqual(model.followingReading(row,'2026-11-27',holidays).state,'돌파 확인');
    const extended=stock();extended.history.at(-1).sma20=100;assert.equal(model.followingReading(extended,'2026-11-27',holidays).state,'돌파 · 이격 주의');

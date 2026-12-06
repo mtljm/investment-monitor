@@ -1,5 +1,13 @@
 import {setTimeout as sleepDefault} from 'node:timers/promises';
 
+export function dailyMarketChart(body,symbol){
+ const chart=body?.chart?.result?.[0];
+ if(body?.chart?.error||!chart)throw Error('시세 응답 없음');
+ if(chart.meta?.symbol!==symbol||chart.meta?.dataGranularity!=='1d')throw Error(symbol+' 일봉 종목·주기 응답 오류');
+ if(!Array.isArray(chart.timestamp)||!chart.indicators?.quote?.[0])throw Error(symbol+' 일봉 없음');
+ return chart;
+}
+
 // Three bounded attempts keep a 43-item run within the six-minute collection job.
 export async function fetchMarketJson(url,{fetcher=fetch,sleep=sleepDefault,onRetry=()=>{}}={}){
  for(let attempt=1;attempt<=3;attempt++){

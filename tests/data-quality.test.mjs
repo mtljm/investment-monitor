@@ -30,6 +30,9 @@ testCases("진행 중 일봉과 수집 결과의 기준일 검증", [
    const bad=structuredClone(base);bad.data.rows[0].sma20='bad';assert.equal(auditMarketSnapshot(bad,now).format.invalid_numbers,1);assert.equal(auditMarketSnapshot(bad,now).passed,false);
    const future=structuredClone(base);future.data.rows[0].quote_time_utc='2026-11-30T08:00:00Z';assert.equal(auditMarketSnapshot(future,now).format.future_times,1);
    const mismatch=structuredClone(base);mismatch.data.rows[0].history[0].time-=86400;assert.equal(auditMarketSnapshot(mismatch,now).bar_history_mismatches,1);
+   const diverged=structuredClone(base);diverged.data.rows[0].close+=1;
+   const audit=auditMarketSnapshot(diverged,now);assert.equal(audit.passed,false);assert.equal(audit.bar_history_mismatches,1);
+   assert.equal(audit.indices[0].close,101);assert.equal(audit.indices[0].last_history_close,100);
   }],
 ]);
 

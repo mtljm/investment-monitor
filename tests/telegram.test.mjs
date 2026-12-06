@@ -43,6 +43,10 @@ testCases("텔레그램 브리핑의 기준일·실패·섹터", [
       rows:[{group:'지수',symbol:'^GSPC',name:'S&P 500',close:100,unit:'pt',change_1d_pct:1,status:'ok',bar_time_utc:'2026-11-16T14:30:00Z'},
       {group:'대형주',symbol:'TEST',status:'error'}]});
     assert.match(text,/2026-11-16/);assert.match(text,/실패 1개/);assert.match(text,/\+1.00%/);
+    for(const [change,label] of [[null,'미확인'],[0,'0.00 bp'],[-0.05,'-5.00 bp']]){
+     const brief=makeBrief({collected_at_utc:'2026-11-16T23:00:00Z',rows:[{group:'시장지표',symbol:'^TNX',name:'금리',unit:'%',close:4,change,status:'ok'}]});
+     assert.ok(brief.includes('금리: 4.00 % ('+label+')'));
+    }
   }],
   ['11개 섹터가 텔레그램 캡션에 빠짐없이 포함된다', ()=>{
     const rows=[["XLC","커뮤니케이션"],["XLY","경기소비재"],["XLP","필수소비재"],["XLE","에너지"],["XLF","금융"],["XLV","헬스케어"],["XLI","산업재"],["XLB","소재"],["XLRE","부동산"],["XLK","정보기술"],["XLU","유틸리티"]].map(([symbol,name])=>({group:'섹터 ETF',symbol,name,status:'ok',change_1d_pct:-99.99}));

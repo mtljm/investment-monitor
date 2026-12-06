@@ -1,7 +1,13 @@
 'use strict';
 let data=JSON.parse(document.getElementById('monitor-data').textContent);
 let sortKey='snapshot_rank',ascending=true;
-const $=id=>document.getElementById(id),num=(v,d=2)=>Number.isFinite(v)?new Intl.NumberFormat('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v):'—';
+const $=id=>document.getElementById(id);
+const numberFormats=new Map();
+function num(value,digits=2){
+ if(!Number.isFinite(value))return '—';
+ if(!numberFormats.has(digits))numberFormats.set(digits,new Intl.NumberFormat('ko-KR',{minimumFractionDigits:digits,maximumFractionDigits:digits}));
+ return numberFormats.get(digits).format(value);
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cls=v=>Number.isFinite(v)?v>0?'positive':v<0?'negative':'neutral':'neutral';
 const pct=v=>Number.isFinite(v)?(v>0?'+':'')+num(v)+'%':'—';
@@ -28,7 +34,7 @@ function render(){
  $('universe-date').textContent='대형주 목록 기준일 '+(data.universe_date||'미확인');
  $('indices').innerHTML=rows.filter(r=>r.group==='지수').map(r=>'<article class="index-card" data-symbol="'+esc(r.symbol)+'" tabindex="0" role="button" aria-label="'+esc(r.name)+' 상세"><div class="card-title">'+esc(r.name)+'<span>'+esc(r.symbol)+'</span></div><div class="value">'+num(r.close)+'</div><div class="change '+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+' <span class="neutral">전일 대비</span></div>'+chart(r)+'<div class="high52-index" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</div><div class="stamp">'+esc((r.bar_time_utc||'미확인').slice(0,10))+' · '+(r.status==='ok'?'일봉': '수집 실패')+'</div></article>').join('');
  $('macros').innerHTML=rows.filter(r=>r.group==='시장지표').map(r=>{
-  const v=r.symbol==='^TNX'?r.change*100:r.symbol==='^VIX'?r.change:r.change_1d_pct;
+  const v=r.symbol==='^TNX'?(Number.isFinite(r.change)?r.change*100:null):r.symbol==='^VIX'?r.change:r.change_1d_pct;
   const unit=r.symbol==='^TNX'?' bp':r.symbol==='^VIX'?' pt':'%';
   return '<article class="macro" data-symbol="'+esc(r.symbol)+'" tabindex="0" role="button" aria-label="'+esc(r.name)+' 시계열과 지표 상세" data-macro-symbol="'+esc(r.symbol)+'"><div><span class="label">'+esc(r.name)+(r.symbol==='BTC-USD'?' · BTC/USD':'')+'</span><div class="value">'+num(r.close)+'<span class="unit">'+esc(r.unit)+'</span></div></div><div class="change '+cls(v)+'">'+(Number.isFinite(v)?(v>0?'+':'')+num(v)+unit:'—')+'<span class="macro-basis">'+(r.symbol==='BTC-USD'?'UTC 일봉 대비 · 수집 시점 가격':'전일 대비')+'</span></div><div class="macro-history">'+chart(r)+'<div class="macro-metrics"><span>RSI 14 <b>'+num(r.rsi14)+'</b></span><span>SMA20 이격 <b class="'+cls(gap(r))+'">'+pct(gap(r))+'</b></span></div><span class="macro-open">최근 '+instrumentHistory(r).length+'개 일봉 · 그래프·지표 확대 ↗</span></div><small class="macro-stamp">'+(r.status==='ok'?'시세 '+esc(localTime(r.quote_time_utc||r.bar_time_utc)):'수집 실패')+'</small></article>';
  }).join('');
@@ -37,8 +43,7 @@ function render(){
  renderAsia();
 
 }
-function renderCollectionStatus(){
- const s=collectionStats(data);
+function renderCollectionStatus(s){
  const lastDay=data.rows.filter(r=>r.group==='대형주'&&r.status==='ok'&&r.bar_time_utc).map(r=>r.bar_time_utc.slice(0,10)).sort().at(-1);
  $('status').innerHTML='<div class="progress-row"><span>최근 수집 거래일 · 미국 대형주</span><span>'+esc(lastDay||'미확인')+' · 수집 '+esc(localTime(data.collected_at_utc))+' · 매일 오전 7시 37분 목표</span></div><div class="progress-row"><span>수집 실패 / 거래일 확인 / 판단 불가</span><span>'+s.error+' / '+s.stale+' / '+s.unknown+'</span></div><div class="progress-row"><span>최신 거래일 확인 / 전체</span><span>'+s.current+' / '+s.total+'</span></div><div class="progress-row"><span>이전 자료 유지</span><span>'+s.retained+'개</span></div><div class="progress-row"><span>미국시장 수집 구성</span><span>'+collectionSummary()+'</span></div>';
  const financial=data.valuation?.rows||[];
@@ -55,13 +60,14 @@ function updateFreshness(){
  if(!$('watchlist').hidden){$('import-btn').title='GitHub Actions → Run workflow → market: us로 미국 데이터를 갱신합니다.';}
  if(!$('readings').hidden){$('data-context').hidden=true;return;}
  if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden)renderFollowing();
- if(typeof renderReleaseNotes==='function'&&!$('data-status').hidden)renderReleaseNotes();
- renderCollectionStatus();
  if(!$('asia').hidden){asiaNotice();return;}
- if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();}
- renderTemperature();
+ if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();renderTemperature();}
  const health=collectionHealth(data),now=Date.now();
  const counts=collectionStats(data,now),staleCount=counts.stale,unknown=counts.unknown,failed=counts.error;
+ if(!$('data-status').hidden){
+  renderCollectionStatus(counts);
+  if(typeof renderReleaseNotes==='function')renderReleaseNotes();
+ }
  const etfProblem=data.etf_watch&&data.etf_watch.status!=='ok';
  const problems=[etfProblem?'추가 ETF 갱신 실패'+(counts.retained?' · '+counts.retained+'개 이전 자료 유지':' · 선정 자료 없음'):null,health.invalid?'수집 시각 확인 필요':health.late?'자동 갱신 지연 · 예정 시각 이후 새 수집이 없습니다.':health.pending?'예약 갱신 대기 중':null,staleCount?staleCount+'개 항목의 최신 거래일 확인 필요':null,unknown?unknown+'개 항목의 거래일 판단 불가':null,failed?failed+'개 항목 수집 실패':null,!health.expectedDay?'미국 거래일 달력 갱신 필요':null].filter(Boolean);
  const warning=etfProblem||health.invalid||health.late||staleCount>0||unknown>0||failed>0||!health.expectedDay;
@@ -311,7 +317,25 @@ function detailChart(r){
  const controls='<div class="chart-controls" role="group" aria-label="차트 지표 표시"><label>표시 범위 <select id="detail-range" aria-label="차트 일봉 표시 범위">'+[30,60,90].map(n=>'<option value="'+n+'" '+(n===detailRange?'selected':'')+'>'+n+'개 일봉</option>').join('')+'</select></label>'+[['sma','SMA20 / 50 / 200'],['bb','볼린저 밴드'],['fib','피보나치']].map(([key,label])=>'<label><input type="checkbox" data-chart-layer="'+key+'" '+(chartLayers[key]?'checked':'')+'> '+label+'</label>').join('')+'</div>';
  return controls+'<div class="price-chart-plot"><svg class="chart overlay-chart" viewBox="0 0 '+plot.width+' '+plot.height+'" role="img" aria-label="'+esc(r.name)+' 가격과 이동평균·볼린저·피보나치 비교 차트">'+plot.markup+'</svg>'+priceChartLegend(legend)+'</div><p class="toolbar-note">'+from+' ~ '+to+' · '+esc(r.unit)+' · 종가 기준 · 기간은 표시 범위이며 지표 계산 기간과 다릅니다.'+(!points.some(p=>Number.isFinite(p.sma20))?' · 이전 보고서에는 차트 지표 이력이 없습니다.':'')+'</p>';
 }
-document.addEventListener('change',e=>{if(e.target.id==='detail-range'){const range=Number(e.target.value);if([30,60,90].includes(range)){detailRange=range;const r=findInstrument(detailSymbol);if(r)$('detail-chart').innerHTML=detailChart(r);}return;}const key=e.target.dataset?.chartLayer;if(key&&Object.hasOwn(chartLayers,key)){chartLayers[key]=e.target.checked;const r=findInstrument(detailSymbol);if(r)$('detail-chart').innerHTML=detailChart(r);}});
+$('detail-chart').addEventListener('change',event=>{
+ const control=event.target;
+ let selector;
+ if(control.id==='detail-range'){
+  const range=Number(control.value);
+  if(![30,60,90].includes(range))return;
+  detailRange=range;selector='#detail-range';
+ }else{
+  const key=control.dataset.chartLayer;
+  if(!Object.hasOwn(chartLayers,key))return;
+  chartLayers[key]=control.checked;selector='[data-chart-layer="'+key+'"]';
+ }
+ const row=findInstrument(detailSymbol);
+ if(row){
+  const chart=$('detail-chart');
+  chart.innerHTML=detailChart(row);
+  chart.querySelector(selector)?.focus({preventScroll:true});
+ }
+});
 
 initOverviewLayout();
 initResearch();

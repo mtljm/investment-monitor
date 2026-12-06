@@ -17,7 +17,7 @@ testCases("ETF 후보 유효성·선정·전체 지표 수집", [
   }],
   ['거래량 조회 후 선정된 5개만 전체 지표를 수집한다', async()=>{
    let collected=0,calls=0;
-   const result=await collectEtfWatch(config,[],async items=>{collected=items.length;return items.map(r=>({...r,status:'ok',bar_time_utc:'2026-11-18T14:30:00Z',close:100}));},async()=>{calls++;return {chart:{result:[{timestamp:[Date.parse('2026-11-18T14:30:00Z')/1000],indicators:{quote:[{close:[100],volume:[1000+calls]}]}}]}};});
+   const result=await collectEtfWatch(config,[],async items=>{collected=items.length;return items.map(r=>({...r,status:'ok',bar_time_utc:'2026-11-18T14:30:00Z',close:100}));},async url=>{calls++;return {chart:{result:[{meta:{symbol:decodeURIComponent(new URL(url).pathname.split('/').at(-1)),dataGranularity:'1d'},timestamp:[Date.parse('2026-11-18T14:30:00Z')/1000],indicators:{quote:[{close:[100],volume:[1000+calls]}]}}]}};});
    assert.equal(result.ranking_method,'close_times_volume_usd');assert.ok(result.rows.every(r=>r.ranking_dollar_volume>0));assert.equal(calls,16);assert.equal(collected,5);assert.equal(result.status,'ok');assert.equal(result.rows.length,5);assert.equal(new Set(result.rows.map(r=>r.concept)).size,5);
   }],
 ]);

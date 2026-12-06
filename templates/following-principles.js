@@ -10,16 +10,25 @@ function inverseBaseObservation(samples,reading){
  const converging=inverse&&spreads.slice(1).every((v,i)=>v<spreads[i]-1e-9)&&spreadPct<=inverseBaseRules.compressionPct+1e-9&&narrowingPct>=inverseBaseRules.narrowingPct-1e-9;
  return {status:'ok',watch:converging&&reading.baseStable===true,converging,spreadPct,narrowingPct};
 }
+const timeframesByReport=new WeakMap();
+function timeframeFor(report,key){
+ if(!Array.isArray(report?.rows))return;
+ let frames=timeframesByReport.get(report);
+ if(!frames){
+  frames=new Map(report.rows.map(frame=>[frame.key,frame]));
+  timeframesByReport.set(report,frames);
+ }
+ return frames.get(key);
+}
 function principleReading(reading,row,market){
  if(reading?.missing)return reading;
  let daily=reading.entryPrinciples;
  if(market==='US'){
-  let bars=(row.history||[]).filter(b=>new Date(b.time*1000).toISOString().slice(0,10)<=reading.day);
-  const proxy={'^GSPC':'SPY','^NDX':'QQQ','^DJI':'DIA','^RUT':'IWM'}[row.symbol];
-  if(proxy){const volumes=new Map((data.rows.find(r=>r.symbol===proxy&&r.status==='ok')?.history||[]).map(b=>[new Date(b.time*1000).toISOString().slice(0,10),b.volume]));bars=bars.map(b=>({...b,volume:volumes.get(new Date(b.time*1000).toISOString().slice(0,10))??null}));}
+  const history=row.group==='지수'?followingChartRow(row).history:row.history;
+  const bars=(history||[]).filter(b=>new Date(b.time*1000).toISOString().slice(0,10)<=reading.day);
   daily=trendSignal(bars);
  }
- const sample=data.timeframes?.rows?.find(r=>r.key===market+':'+row.symbol),sourceAt=market==='KR'?data.korea_screen?.collected_at_utc:data.collected_at_utc;
+ const sample=timeframeFor(data.timeframes,market+':'+row.symbol),sourceAt=market==='KR'?data.korea_screen?.collected_at_utc:data.collected_at_utc;
  const fresh=sample?.day===reading.day&&Date.parse(sample.collected_at_utc)>=Date.parse(sourceAt)&&Date.parse(sample.collected_at_utc)<=Date.now()+300000;
  const frames=fresh?sample:null,agreement=timeframeAgreement(daily,frames?.hourly,frames?.fourHour);
  const samples=market==='KR'?(row.recent||[]).filter(b=>b.day<=reading.day).map(b=>({...b,sma20:b.fast,sma50:b.medium,sma200:b.slow})):(row.history||[]).filter(b=>Number.isFinite(b.time)&&new Date(b.time*1000).toISOString().slice(0,10)<=reading.day).map(b=>({...b,day:new Date(b.time*1000).toISOString().slice(0,10)}));

@@ -1,4 +1,4 @@
-import {fetchMarketJson} from './fetch-market.mjs';
+import {dailyMarketChart,fetchMarketJson} from './fetch-market.mjs';
 export function validateEtfWatch(config,existing=[]){
  const seen=new Set(),reserved=new Set(existing.map(r=>r.symbol));
  if(!Array.isArray(config?.candidates)||config.candidates.length<5||config.candidates.length>24)throw Error('ETF 후보는 5~24개여야 합니다.');
@@ -21,7 +21,7 @@ export async function collectEtfWatch(config,existing,collector,get=fetchMarketJ
  const candidates=validateEtfWatch(config,existing),scans=new Array(candidates.length);let cursor=0;
  await Promise.all(Array.from({length:4},async()=>{while(cursor<candidates.length){const i=cursor++,item=candidates[i];try{
   const body=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(item.symbol)+'?range=5d&interval=1d');
-  const result=body.chart?.result?.[0],quote=result?.indicators?.quote?.[0];
+  const result=dailyMarketChart(body,item.symbol),quote=result.indicators.quote[0];
   const bars=(result?.timestamp||[]).map((time,i)=>({time,volume:quote?.volume?.[i],close:quote?.close?.[i]})).filter(r=>Number.isFinite(r.time)&&Number.isFinite(r.close)&&Number.isFinite(r.volume)&&r.volume>0).sort((a,b)=>a.time-b.time);
   const last=bars.at(-1);if(!last)throw Error('거래량 없음');
   scans[i]={...item,status:'ok',volume:last.volume,dollar_volume:last.close*last.volume,volume_day:new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(last.time*1000))};

@@ -14,7 +14,11 @@ const marketHolidays={
  2027:['01-01','01-18','02-15','03-26','05-31','06-18','07-05','09-06','11-25','12-24'],
  2028:['01-17','02-21','04-14','05-29','06-19','07-04','09-04','11-23','12-25']
 };
-function dateParts(time,zone){return Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(time)).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));}
+const zoneFormats=new Map();
+function dateParts(time,zone){
+ if(!zoneFormats.has(zone))zoneFormats.set(zone,new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}));
+ return Object.fromEntries(zoneFormats.get(zone).formatToParts(new Date(time)).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+}
 function expectedMarketDay(now=Date.now()){
  const p=dateParts(now,'America/New_York');
  let d=new Date(Date.UTC(+p.year,+p.month-1,+p.day));

@@ -5,12 +5,21 @@ function researchMetric(label,value,note=''){return '<div class="research-metric
 function followingTargets(){return data.rows.filter(r=>['대형주','지수 ETF','지수'].includes(r.group));}
 const followingVolumeProxies={'^GSPC':'SPY','^NDX':'QQQ','^DJI':'DIA','^RUT':'IWM'};
 function followingVolumeProxy(row){return data.rows.find(r=>r.symbol===followingVolumeProxies[row.symbol]);}
-function followingFor(row,asOf){return followingReading(row,asOf,marketHolidays,followingVolumeProxy(row));}
+const followingReadings=new WeakMap();
+function followingFor(row,asOf){
+ const proxy=followingVolumeProxy(row);
+ let cached=followingReadings.get(row);
+ if(!cached||cached.proxy!==proxy){
+  cached={proxy,days:new Map()};followingReadings.set(row,cached);
+ }
+ if(!cached.days.has(asOf))cached.days.set(asOf,followingReading(row,asOf,marketHolidays,proxy));
+ return cached.days.get(asOf);
+}
 function followingChartRow(row){
  if(row.group!=='지수')return row;
  const proxy=followingVolumeProxy(row);
- const volumes=new Map((proxy?.status==='ok'?proxy.history||[]:[]).map(b=>[new Date(b.time*1000).toISOString().slice(0,10),b.volume]));
- return {...row,chartVolumeSymbol:proxy?.symbol,history:(row.history||[]).map(b=>({...b,volume:volumes.get(new Date(b.time*1000).toISOString().slice(0,10))??null}))};
+ const volumes=followingProxyVolumes(proxy);
+ return {...row,chartVolumeSymbol:proxy?.symbol,history:(row.history||[]).map(b=>({...b,volume:volumes.get(followingBarDay(b))??null}))};
 }
 function followingChoice(row,reading){
  const selected=followingSymbol===row.symbol;
@@ -84,8 +93,12 @@ function renderFollowing(){
 }
 function renderPositionPlan(){const unit=$('following-market')?.value==='KR'?'KRW':'USD',r=positionPlan(researchInput('plan-capital'),researchInput('plan-risk'),researchInput('plan-entry'),researchInput('plan-stop'));$('plan-result').innerHTML=r?'<p><strong>입력 조건 기준 '+num(r.shares,0)+'주</strong> · 투입액 '+num(r.cost)+' '+unit+' · 계획 손실 '+num(r.plannedRisk)+' '+unit+'</p><p>위험 예산 '+num(r.riskBudget)+' '+unit+' · 주당 위험 '+num(r.unitRisk)+' '+unit+' · 현금 한도 내 정수 수량</p>':'<p>진입가보다 낮은 양의 손절가와 자본, 위험 비율(0% 초과~5%)을 입력하세요.</p>';}
 
+let renderedReleaseReport,renderedReleaseFilter;
 function renderReleaseNotes(){
- const report=data.release_notes,filter=$('release-filter').value,commits=(report?.commits||[]).filter(c=>filter==='all'||c.category===filter);
+ const report=data.release_notes,filter=$('release-filter').value;
+ if(renderedReleaseReport===report&&renderedReleaseFilter===filter)return;
+ renderedReleaseReport=report;renderedReleaseFilter=filter;
+ const commits=(report?.commits||[]).filter(c=>filter==='all'||c.category===filter);
  $('release-summary').textContent=(report?.status==='ok'?'게시 버전 '+report.sha.slice(0,7):'Git 이력 확인 불가')+' · 빌드 '+localTime(report?.built_at_utc)+' · 최근 최대 20개 커밋 · 배포 버전에 포함된 변경 이력';
  $('release-list').innerHTML=commits.map(c=>'<article class="release-entry"><header><span>'+esc(c.category)+'</span><time>'+esc(localTime(c.date))+'</time></header><h3>'+esc(c.title)+'</h3><a href="https://github.com/mtljm/investment-monitor/commit/'+c.sha+'" target="_blank" rel="noopener noreferrer">커밋 '+c.sha.slice(0,7)+'</a><details><summary>변경 파일 '+c.files.length+'개</summary><ul>'+c.files.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></details></article>').join('')||'<p>표시할 변경 이력이 없습니다.</p>';
 }
