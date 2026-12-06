@@ -31,3 +31,18 @@ test('종합 평가: 과열/과매도/이력 부족/거래량 충돌과 지수 E
  const a=assessTechnical(row,{status:'ok',symbol:'SPY',obv:1000,obv_change20:10,obv_flow20:5});
  assert.match(a.cards[3].meaning,/SPY ETF/);assert.equal(a.cards[3].state,'20일 OBV 순증');
 });
+
+test('OBV ignores the unused initial volume and can verify the recent window independently of older gaps',()=>{
+ const baseline=priceVolumeIndicators(bars),initialMissing=priceVolumeIndicators(bars.map((b,i)=>({...b,volume:i===0?null:b.volume})));
+ assert.equal(initialMissing.obv,baseline.obv);assert.equal(initialMissing.obv_change20,baseline.obv_change20);assert.equal(initialMissing.obv_flow20,baseline.obv_flow20);
+ const olderGap=priceVolumeIndicators(bars.map((b,i)=>({...b,volume:i===30?null:b.volume})));
+ assert.equal(olderGap.obv,null);assert.equal(olderGap.obv_change20,2000);assert.equal(olderGap.obv_flow20,100);
+ for(const volume of [null,-1,NaN]){
+  const recentGap=priceVolumeIndicators(bars.map((b,i)=>({...b,volume:i===50?volume:b.volume})));
+  assert.equal(recentGap.obv,null);assert.equal(recentGap.obv_change20,null);assert.equal(recentGap.obv_flow20,null);
+ }
+ const weighted=priceVolumeIndicators(bars.map((b,i)=>({...b,close:i%2?101:100,volume:i===30?null:i%2?100:200})));
+ assert.equal(weighted.obv_change20,-1000);assert.ok(Math.abs(weighted.obv_flow20+100/3)<1e-10);
+ const flat=priceVolumeIndicators(bars.map((b,i)=>({...b,close:100,volume:i===30?null:b.volume})));
+ assert.equal(flat.obv_change20,0);assert.equal(flat.obv_flow20,0);
+});
