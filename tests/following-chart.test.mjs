@@ -1,3 +1,4 @@
+import {testCases} from './helpers/test-cases.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -14,59 +15,71 @@ const points=[
  {day:'2026-12-04',close:111,sma20:101,fast:101,medium:102,slow:103,volumeRatio:2}
 ];
 
-test('Korean chart uses recorded closes and ratios, preserving unavailable days and excluding future bars',()=>{
- const history=followingChartPoints({recent:[...points,{...points[0],day:'2026-12-01',close:null}]},'KR','2026-12-03');
- assert.equal(history.length,3);
- assert.equal(history[0].close,null);
- assert.equal(history.at(-1).volume,1.25);
- const result=followingChart({name:'KR',unit:'KRW',recent:points},
-  {missing:false,day:'2026-12-03',...points[1],high60:102,exitLine:101,sma20Recovery:true,sma20CrossAge:0,checks:[false,false,true,true,false]},
-  'KR','2026-12-03',{relative_days:20,relative_min_pct:0});
- assert.match(result,/판정 기준일 2026-12-03/);
- assert.match(result,/1\.25배/);
- assert.match(result,/돌파일 2026-12-03/);
- assert.doesNotMatch(result,/2026-12-04/);
-});
+testCases("추세추종 차트의 시장별 이력과 판정선 범위", [
+  ['Korean chart uses recorded closes and ratios, preserving unavailable days and excluding future bars', ()=>{
+   const history=followingChartPoints({recent:[...points,{...points[0],day:'2026-12-01',close:null}]},'KR','2026-12-03');
+   assert.equal(history.length,3);
+   assert.equal(history[0].close,null);
+   assert.equal(history.at(-1).volume,1.25);
+   const result=followingChart({name:'KR',unit:'KRW',recent:points},
+    {missing:false,day:'2026-12-03',...points[1],high60:102,exitLine:101,sma20Recovery:true,sma20CrossAge:0,checks:[false,false,true,true,false]},
+    'KR','2026-12-03',{relative_days:20,relative_min_pct:0});
+   assert.match(result,/판정 기준일 2026-12-03/);
+   assert.match(result,/1\.25배/);
+   assert.match(result,/돌파일 2026-12-03/);
+   assert.doesNotMatch(result,/2026-12-04/);
+  }],
+  ['US chart retains older history without displaying current threshold lines for held analysis', ()=>{
+   const history=points.map(p=>({...p,time:Date.parse(p.day)/1000,sma50:p.medium,sma200:p.slow,high:p.close+1,low:p.close-1,volume:500}));
+   const result=followingChart({name:'US',unit:'USD',history},{missing:true,exitLine:101},'US','2026-12-05');
+   assert.match(result,/2026-12-04까지의 참고 이력/);
+   assert.match(result,/일별 거래량/);
+   assert.doesNotMatch(result,/이탈 관찰선|NaN/);
+  }],
+  ['차트 탐색은 보유 이력 범위로 제한하고 과거 구간에 최신 판정선을 소급하지 않는다', ()=>{
+   const first=Date.parse('2026-09-01'),history=Array.from({length:90},(_,i)=>({time:first/1000+i*86400,close:100+i,sma20:98+i,high:101+i,low:99+i,volume:200+i}));
+   const day=new Date(history.at(-1).time*1000).toISOString().slice(0,10),row={symbol:'ZOOM',name:'Zoom Test',unit:'USD',history};
+   const reading={missing:false,day,close:189,high60:188,exitLine:175,checks:[true,true,true,true]};
+   const {available,navigation}=followingChartView(row,'US',day);
+   assert.equal(available.length,90);
+   assert.equal(followingChartWindow(available,30,999).start,0);
+   assert.equal(followingChartWindow(available,30,-2).lag,0);
+   assert.match(followingChart(row,reading,'US',day),/이탈 관찰선 · 기준일/);
+   navigation.size=10;navigation.offset=20;
+   const earlier=followingChart(row,reading,'US',day);
+   assert.match(earlier,/10개 종가.*과거 구간/);
+   assert.match(earlier,/판정 기준일/);
+   assert.doesNotMatch(earlier,/이탈 관찰선 · 기준일/);
+   assert.match(followingChart({...row,symbol:'OTHER'},reading,'US',day),/60개 종가/);
+  }],
+]);
 
-test('US chart retains older history without displaying current threshold lines for held analysis',()=>{
- const history=points.map(p=>({...p,time:Date.parse(p.day)/1000,sma50:p.medium,sma200:p.slow,high:p.close+1,low:p.close-1,volume:500}));
- const result=followingChart({name:'US',unit:'USD',history},{missing:true,exitLine:101},'US','2026-12-05');
- assert.match(result,/2026-12-04까지의 참고 이력/);
- assert.match(result,/일별 거래량/);
- assert.doesNotMatch(result,/이탈 관찰선|NaN/);
-});
-
-test('차트 탐색은 보유 이력 범위로 제한하고 과거 구간에 최신 판정선을 소급하지 않는다',()=>{
- const first=Date.parse('2026-09-01'),history=Array.from({length:90},(_,i)=>({time:first/1000+i*86400,close:100+i,sma20:98+i,high:101+i,low:99+i,volume:200+i}));
- const day=new Date(history.at(-1).time*1000).toISOString().slice(0,10),row={symbol:'ZOOM',name:'Zoom Test',unit:'USD',history};
- const reading={missing:false,day,close:189,high60:188,exitLine:175,checks:[true,true,true,true]};
- const {available,navigation}=followingChartView(row,'US',day);
- assert.equal(available.length,90);
- assert.equal(followingChartWindow(available,30,999).start,0);
- assert.equal(followingChartWindow(available,30,-2).lag,0);
- assert.match(followingChart(row,reading,'US',day),/이탈 관찰선 · 기준일/);
- navigation.size=10;navigation.offset=20;
- const earlier=followingChart(row,reading,'US',day);
- assert.match(earlier,/10개 종가.*과거 구간/);
- assert.match(earlier,/판정 기준일/);
- assert.doesNotMatch(earlier,/이탈 관찰선 · 기준일/);
- assert.match(followingChart({...row,symbol:'OTHER'},reading,'US',day),/60개 종가/);
-});
-
-test('공통 가격 도면에서 기간 등락 색상, 지표, 판정선을 함께 처리한다',()=>{
- const points=[{close:100,sma20:98,bb_upper:102,bb_lower:96},{close:102,sma20:99,bb_upper:104,bb_lower:97}];
- const plot=buildPriceChart(points,{averages:[{key:'sma20',label:'SMA20',color:'#bc6c25'}],bollinger:true,levels:[{value:105,label:'기준선'}],currentLabel:true});
- assert.equal(plot.closeColor,'#c63d45');
- assert.equal(plot.overlays.length,1);
- assert.match(plot.markup,/<path data-price-series="sma20"[^>]*stroke-width="1\.2" stroke-dasharray="5 3"/);
- assert.match(plot.markup,/<path data-price-series="close"[^>]*stroke-width="2\.8" stroke-linejoin/);
- assert.match(priceChartLegend([plot.closeStyle,...plot.overlays]),/stroke-dasharray="5 3"/);
- assert.equal(plot.hasBand,true);
- assert.match(plot.markup,/<polygon/);
- assert.match(plot.markup,/기준선/);
- assert.match(plot.markup,/현재 102\.00/);
- assert.equal(buildPriceChart([...points].reverse()).closeColor,'#2867bd');
-});
+testCases("공통 가격 도면의 선 스타일과 볼린저 누락 구간", [
+  ['공통 가격 도면에서 기간 등락 색상, 지표, 판정선을 함께 처리한다', ()=>{
+   const points=[{close:100,sma20:98,bb_upper:102,bb_lower:96},{close:102,sma20:99,bb_upper:104,bb_lower:97}];
+   const plot=buildPriceChart(points,{averages:[{key:'sma20',label:'SMA20',color:'#bc6c25'}],bollinger:true,levels:[{value:105,label:'기준선'}],currentLabel:true});
+   assert.equal(plot.closeColor,'#c63d45');
+   assert.equal(plot.overlays.length,1);
+   assert.match(plot.markup,/<path data-price-series="sma20"[^>]*stroke-width="1\.2" stroke-dasharray="5 3"/);
+   assert.match(plot.markup,/<path data-price-series="close"[^>]*stroke-width="2\.8" stroke-linejoin/);
+   assert.match(priceChartLegend([plot.closeStyle,...plot.overlays]),/stroke-dasharray="5 3"/);
+   assert.equal(plot.hasBand,true);
+   assert.match(plot.markup,/<polygon/);
+   assert.match(plot.markup,/기준선/);
+   assert.match(plot.markup,/현재 102\.00/);
+   assert.equal(buildPriceChart([...points].reverse()).closeColor,'#2867bd');
+  }],
+  ['Bollinger shading does not bridge missing indicator observations', ()=>{
+   const point=(close,band=true)=>({close,bb_upper:band?close+2:null,bb_lower:band?close-2:null});
+   const separated=buildPriceChart([point(100),point(101,false),point(102)],{bollinger:true});
+   assert.doesNotMatch(separated.markup,/<polygon/);
+   const runs=buildPriceChart([point(100),point(101),point(102,false),point(103),point(104)],{bollinger:true});
+   assert.equal((runs.markup.match(/<polygon/g)||[]).length,2);
+   assert.doesNotMatch(runs.markup,/NaN|Infinity/);
+   const complete=buildPriceChart([point(100),point(101),point(102)],{bollinger:true});
+   assert.equal((complete.markup.match(/<polygon/g)||[]).length,1);
+  }],
+]);
 
 test('Date inspection aligns the cursor and price point with the plotted first, middle and final closes',()=>{
  for(const mobile of [false,true]){
@@ -86,15 +99,4 @@ test('Date inspection aligns the cursor and price point with the plotted first, 
    const clientX=100+expected/2;handlers.pointermove({pointerType:'mouse',clientX});assert.equal(scrub.value,String(index));
   }
  }
-});
-
-test('Bollinger shading does not bridge missing indicator observations',()=>{
- const point=(close,band=true)=>({close,bb_upper:band?close+2:null,bb_lower:band?close-2:null});
- const separated=buildPriceChart([point(100),point(101,false),point(102)],{bollinger:true});
- assert.doesNotMatch(separated.markup,/<polygon/);
- const runs=buildPriceChart([point(100),point(101),point(102,false),point(103),point(104)],{bollinger:true});
- assert.equal((runs.markup.match(/<polygon/g)||[]).length,2);
- assert.doesNotMatch(runs.markup,/NaN|Infinity/);
- const complete=buildPriceChart([point(100),point(101),point(102)],{bollinger:true});
- assert.equal((complete.markup.match(/<polygon/g)||[]).length,1);
 });
