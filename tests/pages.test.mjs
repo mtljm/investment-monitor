@@ -5,7 +5,9 @@ const input={collected_at_utc:'2026-11-17T00:00:00Z',token:'PRIVATE',rows:[
  {group:'대형주',symbol:'TEST',name:'Test',unit:'USD',status:'error',error:'SECRET',
   account:'SECRET',source:'PRIVATE',history:[{time:1,close:10,token:'SECRET'}]}]};
 test('시장 표시 필드만 내보낸다',()=>{
- const out=JSON.stringify(publicData(input));assert.ok(!out.includes('PRIVATE'));assert.ok(!out.includes('SECRET'));
+ const published=publicData({...input,gurus:{secret:'OLD'}});
+ assert.ok(!Object.hasOwn(published,'gurus'));
+ const out=JSON.stringify(published);assert.ok(!out.includes('PRIVATE'));assert.ok(!out.includes('SECRET'));
  assert.throws(()=>publicData({rows:[{group:'보유 자산'}]}));
 });
 

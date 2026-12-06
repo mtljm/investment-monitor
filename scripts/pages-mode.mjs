@@ -12,12 +12,6 @@ export function changedMarket(files){
  const us=files.some(p=>usFiles.has(p)),asia=files.some(p=>asiaFiles.has(p));
  return us&&asia?'all':us?'us':asia?'asia':'reuse';
 }
-export function pagesMode(event,files=[],refresh=true){
- if(event==='schedule')return 'collect';
- if(event==='workflow_dispatch')return refresh?'collect':'reuse';
- if(event!=='push')throw Error('지원하지 않는 배포 이벤트');
- return changedMarket(files)==='reuse'?'reuse':'collect';
-}
 const batchSchedules=JSON.parse(readFileSync(new URL('../config/batch-schedules.json',import.meta.url),'utf8'));
 export function scheduledMarket(cron){
  const matches=['us','asia','korea-rebalance'].filter(key=>batchSchedules[key]?.cron===cron);

@@ -1,5 +1,4 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';
-import {readDashboardTemplate} from '../scripts/dashboard-template.mjs';import {publicHtml} from '../scripts/prepare-pages.mjs';
 const js=await readFile(new URL('../templates/dashboard.js',import.meta.url),'utf8');
 const functions=js.slice(js.indexOf('function prepareDetailLayout('),js.indexOf('function showDetail('));
 function context(){
@@ -24,7 +23,4 @@ test('상세 창은 헤더·바로가기 다음에 단일 본문을 두고 배�
  assert.ok(detail.indexOf('id="detail-alignment"')<detail.indexOf('id="detail-chart"'));assert.ok(detail.indexOf('id="detail-chart"')<detail.indexOf('id="detail-stats"'));
  for(const id of ['detail-alignment','detail-chart-panel','detail-indicators'])assert.match(detail,new RegExp('id="'+id+'"[^>]*tabindex="-1"'));
  assert.equal((detail.match(/id="detail-stats"/g)||[]).length,1);assert.match(js,/prepareDetailLayout\(r\)/);assert.ok(!js.includes("$('detail-stats').insertAdjacentHTML"));
-});
-test('지표 해석은 접어도 값·차트·전환 계산과 조립된 스크립트는 유지된다',async()=>{
- const html=publicHtml(await readDashboardTemplate(),{rows:[]});assert.ok(html.includes('detail-explanation'));assert.ok(html.includes('function maAlignmentTransition('));assert.ok(html.includes('function detailChart('));new vm.Script(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
 });

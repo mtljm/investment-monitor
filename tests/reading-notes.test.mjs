@@ -1,6 +1,55 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';import {validateReadingNotes} from '../scripts/reading-notes.mjs';import {readDashboardTemplate} from '../scripts/dashboard-template.mjs';import {publicData,publicHtml} from '../scripts/prepare-pages.mjs';
-const notes=JSON.parse(await readFile(new URL('../config/reading-notes.json',import.meta.url),'utf8'));
-test('공유한 4개 글을 등록 순서대로 보존하고 원문과 추가 검토를 구분한다',()=>{const n=validateReadingNotes(notes);assert.equal(n.items.length,4);assert.deepEqual(n.items.map(x=>x.order),[1,2,3,4]);assert.match(n.items[3].sections[1].heading,/추가 확인/);assert.equal(n.items[2].url,'https://www.fmkorea.com/10611795568');});
-test('잘못된 링크·날짜·중복 식별자·중복 순서·빈 본문을 거부한다',()=>{for(const change of [n=>n.items[0].url='javascript:alert(1)',n=>n.items[0].url='https://user:pass@example.com',n=>n.items[0].added='2026-02-30',n=>n.items[1].id=n.items[0].id,n=>n.items[1].order=1,n=>n.items[0].sections[0].paragraphs=['']]){const n=structuredClone(notes);change(n);assert.throws(()=>validateReadingNotes(n));}});
-test('게시 HTML은 구루·IB 화면을 포함하지 않고 글 저장·백업과 순차 읽기를 포함한다',async()=>{const html=publicHtml(await readDashboardTemplate(),{rows:[]});assert.ok(!html.includes('id="nav-gurus"'));assert.ok(!html.includes('id="nav-ib"'));assert.ok(!html.includes('id="gurus"'));assert.ok(!html.includes('id="ib"'));for(const id of ['reading-cards','reading-detail','reading-form','reading-import','reading-export'])assert.ok(html.includes('id="'+id+'"'));new vm.Script(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);assert.ok(!Object.hasOwn(publicData({rows:[],gurus:{secret:'OLD'}}),'gurus'));});
-test('카드 검색·순서·상세 출력은 HTML을 실행하지 않고 텍스트로 표시한다',async()=>{const source=(await readFile(new URL('../templates/reading-library.js',import.meta.url),'utf8')).replace('__READING_NOTES__',JSON.stringify(notes));const nodes=Object.fromEntries(['reading-search','reading-order','reading-count','reading-cards','reading-detail'].map(id=>[id,{value:id==='reading-order'?'asc':'',hidden:false,innerHTML:''}]));const ctx={$:id=>nodes[id],esc:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')};vm.createContext(ctx);vm.runInContext(source+';renderReadings();',ctx);assert.equal((nodes['reading-cards'].innerHTML.match(/class="reading-card"/g)||[]).length,4);nodes['reading-search'].value='CES';vm.runInContext('renderReadings();',ctx);assert.equal((nodes['reading-cards'].innerHTML.match(/class="reading-card"/g)||[]).length,1);nodes['reading-search'].value='';nodes['reading-order'].value='desc';const ids=vm.runInContext('readingMatches().map(x=>x.id)',ctx);assert.equal(ids[0],'ces-seasonality');vm.runInContext("localReadings=[{...READING_NOTES.items[0],id:'local-test',order:5,title:'<img src=x onerror=alert(1)>'}];readingSelected='local-test';renderReadings();",ctx);assert.ok(nodes['reading-detail'].innerHTML.includes('&lt;img'));assert.ok(!nodes['reading-detail'].innerHTML.includes('<img'));assert.match(nodes['reading-detail'].innerHTML,/이전 글/);assert.match(nodes['reading-detail'].innerHTML,/다음 글/);});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {validateReadingNotes} from '../scripts/reading-notes.mjs';
+
+const first={
+ id:'trend-note',order:1,added:'2026-11-20',title:'추세 확인 기록',author:'작성자',
+ url:'https://example.com/trend',tags:['추세'],summary:'상승 확인 기준을 정리한 글',
+ sections:[{heading:'원문 요지',paragraphs:['종가를 비교한다.']},{heading:'추가 확인',paragraphs:['거래량도 점검한다.']}]
+};
+const second={...first,id:'ces-note',order:2,title:'CES 기록',url:''};
+const notes={version:1,items:[first,second]};
+
+test('등록 순서로 정렬하고 원문 주소와 추가 확인 내용을 보존한다',()=>{
+ const result=validateReadingNotes({version:1,items:[second,first]});
+ assert.deepEqual(result.items,[first,second]);
+});
+
+test('잘못된 링크·날짜·중복 식별자·중복 순서·빈 본문을 거부한다',()=>{
+ for(const change of [
+  n=>n.items[0].url='javascript:alert(1)',
+  n=>n.items[0].url='https://user:pass@example.com',
+  n=>n.items[0].added='2026-02-30',
+  n=>n.items[1].id=n.items[0].id,
+  n=>n.items[1].order=n.items[0].order,
+  n=>n.items[0].sections[0].paragraphs=['']
+ ]){
+  const invalid=structuredClone(notes);change(invalid);
+  assert.throws(()=>validateReadingNotes(invalid));
+ }
+});
+
+test('글 카드의 검색·역순 표시와 상세 제목 이스케이프를 검증한다',async()=>{
+ const source=(await readFile(new URL('../templates/reading-library.js',import.meta.url),'utf8'))
+  .replace('__READING_NOTES__',JSON.stringify(notes));
+ const ids=['reading-search','reading-order','reading-count','reading-cards','reading-detail'];
+ const nodes=Object.fromEntries(ids.map(id=>[id,{value:id==='reading-order'?'asc':'',hidden:false,innerHTML:''}]));
+ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const ctx=vm.createContext({$:id=>nodes[id],esc});
+ vm.runInContext(source+';renderReadings();',ctx);
+ assert.equal((nodes['reading-cards'].innerHTML.match(/class="reading-card"/g)||[]).length,notes.items.length);
+ nodes['reading-search'].value='CES';
+ vm.runInContext('renderReadings();',ctx);
+ assert.match(nodes['reading-cards'].innerHTML,/ces-note/);
+ assert.doesNotMatch(nodes['reading-cards'].innerHTML,/trend-note/);
+ nodes['reading-search'].value='';
+ nodes['reading-order'].value='desc';
+ assert.deepEqual([...vm.runInContext('readingMatches().map(x=>x.id)',ctx)],[second.id,first.id]);
+ vm.runInContext("localReadings=[{...READING_NOTES.items[0],id:'local-test',order:3,title:'<img src=x onerror=alert(1)>'}];readingSelected='local-test';renderReadings();",ctx);
+ assert.match(nodes['reading-detail'].innerHTML,/&lt;img/);
+ assert.doesNotMatch(nodes['reading-detail'].innerHTML,/<img/);
+ assert.match(nodes['reading-detail'].innerHTML,/이전 글/);
+ assert.match(nodes['reading-detail'].innerHTML,/다음 글/);
+});

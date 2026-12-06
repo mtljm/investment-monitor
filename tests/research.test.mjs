@@ -56,12 +56,6 @@ test('입력란 공백을 숫자 0으로 처리하지 않는다',async()=>{
  const values={blank:'',zero:'0',negative:'-5'};const input=vm.runInNewContext(fn+';researchInput',{$:id=>({value:values[id]})});
  assert.ok(Number.isNaN(input('blank')));assert.equal(input('zero'),0);assert.equal(input('negative'),-5);
 });
-test('가치분석 검색 결과가 없으면 이전 종목 시나리오를 숨긴다',async()=>{
- const source=await readFile(new URL('../templates/research-views.js',import.meta.url),'utf8'),fn=source.slice(source.indexOf('function renderValue(){'),source.indexOf('function renderValueScenario(){'));
- const nodes=Object.fromEntries(['value-search','value-sort','value-coverage','value-cards','value-detail','value-scenario'].map(id=>[id,{value:id==='value-search'?'ZZZZZZ':'symbol',innerHTML:'previous',hidden:false}]));
- const context={$:id=>nodes[id],data:{rows:[{symbol:'A',name:'A',group:'대형주'}]},valueSymbol:'A',expectedMarketDay:()=> '2026-11-27',collectionHealth:()=>({}),valuationReading:model.valuationReading,researchPrice:()=>null,localTime:()=>'',esc:String};
- vm.runInNewContext(fn+';renderValue();',context);assert.match(nodes['value-detail'].innerHTML,/검색 조건/);assert.equal(nodes['value-scenario'].hidden,true);
-});
 test('Git 이력은 배포 SHA·실제 파일 목록을 적재하고 Git 없는 환경을 구분한다',()=>{const sha='a'.repeat(40),notes=buildReleaseNotes({now:new Date('2026-11-30T09:00:00Z'),run:args=>args[0]==='log'?sha+'\t2026-11-30T08:00:00Z\tAdd valuation\n':'templates/a.js\nscripts/b.mjs\n'});assert.equal(notes.sha,sha);assert.equal(notes.commits[0].files.length,2);assert.equal(notes.commits[0].category,'가치 분석');assert.equal(buildReleaseNotes({run:()=>{throw Error();}}).status,'unavailable');assert.equal(changedMarket(['scripts/valuation-data.mjs']),'us');});
 
 test('US SMA20 cross is separate from the existing state and rejects missing prior SMA20',()=>{

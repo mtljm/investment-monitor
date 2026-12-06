@@ -10,7 +10,7 @@ test('변경 파일을 미국·아시아·공통 수집으로 구분한다',()=>
  for(const p of ['config/monitor.json','scripts/dashboard-context.mjs'])assert.equal(changedMarket([p]),'us');
  for(const p of ['scripts/monitor.mjs','scripts/high52.mjs','scripts/fetch-market.mjs','scripts/technical-indicators.mjs'])assert.equal(changedMarket([p]),'all');
  assert.equal(changedMarket(['config/asia.json','config/monitor.json']),'all');
- assert.equal(changedMarket(['templates/dashboard.js','tests/asia.test.mjs']),'reuse');
+ for(const path of ['templates/dashboard.js','tests/asia.test.mjs','scripts/render-dashboard.mjs','scripts/prepare-pages.mjs'])assert.equal(changedMarket([path]),'reuse');
 });
 test('아시아 일부·전체 실패와 유효 가격 누락은 게시 전에 차단한다',()=>{
  const valid={collected_at_utc:'2026-11-18T08:30:00Z',rows:[{symbol:'A',status:'ok',close:10}]};

@@ -9,8 +9,8 @@ test('분리 소스를 독립 실행 가능한 HTML로 조립한다',async()=>{
  assert.ok(!shell.includes('function render('));assert.ok(!shell.includes('.analysis-table{'));
  const html=publicHtml(await readDashboardTemplate(),{rows:[]});
  assert.ok(!html.includes('__DASHBOARD_'));assert.ok(!html.includes('src="dashboard.js"'));
- assert.ok(html.includes('function renderTemperature('));assert.doesNotMatch(html, /id="(?:next-session-monitor|overview-sectors|ib-reports)"|data-overview-jump="overview-sectors"|function (?:renderNextSession|sectorRects)\(/);
- for(const id of ['snapshot-ftd','snapshot-breadth','snapshot-leaders'])assert.equal(html.split('id="'+id+'"').length,2);
+ assert.ok(html.includes('function renderTemperature('));assert.doesNotMatch(html, /id="(?:next-session-monitor|overview-sectors|ib-reports|nav-gurus|nav-ib|gurus|ib)"|data-overview-jump="overview-sectors"|function (?:renderNextSession|sectorRects)\(/);
+ for(const id of ['snapshot-ftd','snapshot-breadth','snapshot-leaders','reading-cards','reading-detail','reading-form','reading-import','reading-export'])assert.equal(html.split('id="'+id+'"').length,2);
  new vm.Script(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
 });
 
