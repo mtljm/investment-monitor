@@ -33,6 +33,12 @@ jobs:
         if: inputs.market == 'us' || inputs.market == 'all'
         timeout-minutes: 6
         run: node scripts/monitor.mjs --limit 20
+      - name: 미국 지수 편입 종목 랠리 점검
+        id: rally
+        if: inputs.market == 'us' || inputs.market == 'all'
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node scripts/collect-rally-quality.mjs
       - name: 아시아장만 수집
         if: inputs.market == 'asia' || inputs.market == 'all'
         timeout-minutes: 3
@@ -59,6 +65,7 @@ jobs:
         id: site
         env:
           KOREA_COLLECTION_OUTCOME: ${{ steps.korea.outcome }}
+          RALLY_COLLECTION_OUTCOME: ${{ steps.rally.outcome }}
           TIMEFRAME_COLLECTION_OUTCOME: ${{ steps.timeframes.outcome }}
           PUBLISH_MARKET: ${{  inputs.market  }}
           PAGES_BASE_URL: https://mtljm.github.io/investment-monitor/

@@ -64,7 +64,7 @@ function updateFreshness(){
   if(data.research_revision)return;
  }
  if(!$('asia').hidden){asiaNotice();return;}
- if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();renderTemperature();}
+ if(!$('overview').hidden){renderThreeLow();renderRallyQuality(renderReversal());renderParticipation();renderTemperature();}
  const health=collectionHealth(data),now=Date.now();
  const counts=collectionStats(data,now),staleCount=counts.stale,unknown=counts.unknown,failed=counts.error;
  if(!$('data-status').hidden){

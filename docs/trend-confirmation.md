@@ -22,3 +22,11 @@ SPY·QQQ 거래량을 대용으로 사용합니다. 나스닥100은 나스닥종
 개념 참고: [Charles Schwab 추세 확인](https://www.schwab.com/learn/story/how-to-read-stock-charts-and-trading-patterns), [AAII의 후속 상승일 설명](https://www.aaii.com/journal/article/the-big-picture-how-to-determine-the-stock-market-s-direction). 이 자료의 특정 수치나 공식 신호를 그대로 재현하는 모델은 아닙니다.
 
 검증: `node --test tests/trend-reversal.test.mjs`에서 조기 급등, 전일 거래량 미충족, 후보 저점 이탈, 유지 기간, 장중 제외, 완료 주봉, 자료 부족, 복합 충족 경로와 공개 데이터 보존을 검사합니다.
+
+## 지수별 랠리 품질
+
+기존 FTD 확인표 아래에서 S&P 500과 나스닥100을 각각 9개 조건으로 평가합니다. 준수 여부는 충족·형성 중·미충족·자료 미확인으로 표시합니다. 종목 집계에는 현재 편입 목록을 사용합니다. S&P 500의 목록과 GICS 업종은 [공개 구성표](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies), 나스닥100 목록은 [Nasdaq](https://www.nasdaq.com/market-activity/quotes/nasdaq-ndx-index), 일봉은 Yahoo Finance를 사용합니다. 나스닥100의 성장 업종 분석은 GICS를 확인할 수 있는 S&P 500 공통 편입주로 계산하고 화면에 분류 범위를 표시합니다.
+
+신고가·신저가는 이전 252거래일 가격 이력과 비교하고, 판정 가능한 종목이 90% 미만인 거래일은 미확인으로 표시합니다. FTD 기준일 다음 거래일부터 집계하며, 분석 가능한 최근 최대 90거래일보다 오래된 구간은 미확인으로 남깁니다. 최초 돌파 후 3거래일 유지 및 상승 여부도 편입주별로 평가합니다. 변동폭과 시초가 갭은 지수 완료 일봉으로, 약세 회복은 당일 종가에서 회복된 낙폭으로 측정합니다. CIBR·SMH는 지수별 표에서 함께 보는 업종 참고 ETF입니다.
+
+사진의 정성적 조건을 계산할 수 있도록 판정 기준을 정의했으며 상세 수치와 분모는 화면의 ‘판정 기준과 편입 자료’에 표시합니다. 미국 수집 때에만 지수 편입 자료를 갱신합니다. 수집 시간 한도나 공급자 오류로 충분한 자료를 얻지 못하면 해당 조건을 미확인으로 표시합니다.
