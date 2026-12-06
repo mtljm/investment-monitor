@@ -37,26 +37,27 @@ function followingNotes(symbol,content){
  const open=current?.dataset.symbol===symbol&&current.open;
  return '<details class="following-notes" data-symbol="'+esc(symbol)+'"'+(open?' open':'')+'><summary>세부 판정 및 관찰 이력</summary>'+content+'</details>';
 }
-let researchRequest=null,researchLoadFailed=false;
+let researchRequest=null,researchLoadError=null;
 function researchReady(){
  const root=$('following');
- root.setAttribute('aria-busy',String(!!data.research_revision&&!researchLoadFailed));
+ root.setAttribute('aria-busy',String(!!data.research_revision&&!researchLoadError));
  if(!data.research_revision)return true;
- const message=researchLoadFailed?'추세추종 데이터를 불러오지 못했습니다.':'추세추종 데이터를 불러오는 중입니다.';
+ const changed=researchLoadError?.code==='RESEARCH_REVISION_MISMATCH';
+ const message=changed?'페이지와 분석 자료의 배포 버전이 다릅니다.':researchLoadError?'추세추종 데이터를 불러오지 못했습니다.':'추세추종 데이터를 불러오는 중입니다.';
  $('following-summary').textContent=message;
  $('following-match-count').textContent='';
  $('following-cards').innerHTML='';
- const retry=researchLoadFailed?'<button class="btn" type="button" data-research-retry>다시 불러오기</button>':'';
+ const retry=changed?'<button class="btn" type="button" data-research-refresh>페이지 새로고침</button>':researchLoadError?'<button class="btn" type="button" data-research-retry>다시 불러오기</button>':'';
  $('following-detail').innerHTML='<p>'+message+'</p>'+retry;
  $('position-plan').hidden=true;clearPrincipleTrail();
- setDataNotice(message,researchLoadFailed?'페이지를 새로고침한 뒤 다시 시도할 수 있습니다.':'한국 종목과 시간축 분석 자료를 불러오고 있습니다.',researchLoadFailed);
- if(!researchRequest&&!researchLoadFailed){
+ setDataNotice(message,changed?'페이지를 새로고침해 같은 버전의 자료를 여세요.':researchLoadError?'연결 상태를 확인하고 다시 불러오세요.':'한국 종목과 시간축 분석 자료를 불러오고 있습니다.',!!researchLoadError);
+ if(!researchRequest&&!researchLoadError){
   const url=new URL('research.json',location.href);url.searchParams.set('v',data.research_revision);
   researchRequest=fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(response=>{
    if(!response.ok)throw Error('추세추종 데이터 HTTP '+response.status);
    return response.json();
   }).then(envelope=>attachDashboardResearch(data,envelope)).then(merged=>{data=merged;})
-   .catch(()=>{researchLoadFailed=true;})
+   .catch(error=>{researchLoadError=error;})
    .finally(()=>{
     researchRequest=null;
     if(!$('watchlist').hidden&&!root.hidden)updateFreshness();
@@ -106,8 +107,9 @@ function initResearch(){
  for(const id of ['trail-entry','trail-day','trail-stop','trail-side'])$(id).addEventListener('input',renderPrincipleTrail);
  initFollowingFilters();
  $('following-detail').addEventListener('click',event=>{
+  if(event.target.closest('[data-research-refresh]')){location.reload();return;}
   if(!event.target.closest('[data-research-retry]'))return;
-  researchLoadFailed=false;renderFollowing();
+  researchLoadError=null;renderFollowing();
  });
  $('following-cards').addEventListener('click',e=>{const button=e.target.closest('[data-following-symbol]');if(button){followingSymbol=button.dataset.followingSymbol;renderFollowing();if(!window.matchMedia('(max-width:760px)').matches)$('following-detail').focus({preventScroll:true});else focusResearch('following-detail');}});
  for(const id of ['plan-capital','plan-risk','plan-entry','plan-stop'])$(id).addEventListener('input',renderPositionPlan);

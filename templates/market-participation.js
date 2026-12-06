@@ -4,7 +4,7 @@ function breadthThrust(report,exchange,asOf,holidays){
  if(!snapshots.length)return {known:false,label:'마감 집계 없음',dates:[],observed:0};
  const map=new Map(snapshots.map(s=>[s.day,s.exchanges.find(r=>r.exchange===exchange)]));
  const dates=[];let observed=0,lastDown=null,gaps=0;const d=new Date(snapshots[0].day+'T12:00:00Z');
- for(let guard=0;guard<200&&d.toISOString().slice(0,10)<=asOf;guard++,d.setUTCDate(d.getUTCDate()+1)){
+ for(;d.toISOString().slice(0,10)<=asOf;d.setUTCDate(d.getUTCDate()+1)){
   const day=d.toISOString().slice(0,10),calendar=holidays[d.getUTCFullYear()];
   if(!calendar)return {known:false,label:'거래일 달력 확인 필요',dates:[],observed};
   if([0,6].includes(d.getUTCDay())||calendar.includes(day.slice(5)))continue;

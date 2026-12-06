@@ -14,7 +14,10 @@ testCases("시장 폭 마감 집계·수집 실패·공개 필드", [
 
 testCases("10:1 상승 거래량의 반복·하락·누락·휴일", [
   ['상승 거래량 10:1 경계, 두 번 반복, 중간 하락과 누락을 구분한다', ()=>{const h=[snapshot('2026-11-16'),snapshot('2026-11-17',40,60),snapshot('2026-11-18')];const calc=history=>model.breadthThrust({history},'NYSE','2026-11-18',{2026:[]});assert.equal(calc(h).repeat,true);assert.equal(calc([h[0],snapshot('2026-11-17',10,100),h[2]]).repeat,false);assert.equal(calc([h[0],h[2]]).repeat,false);assert.equal(calc([h[0],h[2]]).gaps,1);assert.equal(calc([snapshot('2026-11-18',99,10)]).upDay,false);assert.equal(calc([snapshot('2026-11-18',100,0)]).upDay,true);assert.equal(model.breadthThrust({history:h},'NYSE','2026-11-19',{2026:[]}).known,false);}],
-  ['거래일이 아닌 휴일은 누락으로 보지 않는다', ()=>{const r=model.breadthThrust({history:[snapshot('2026-11-25'),snapshot('2026-11-27')]},'NYSE','2026-11-27',{2026:['11-26']});assert.equal(r.repeat,true);assert.equal(r.gaps,0);}],
+  ['거래일이 아닌 휴일은 누락으로 보지 않는다', ()=>{const r=model.breadthThrust({history:[snapshot('2026-11-25'),snapshot('2026-11-27')]},'NYSE','2026-11-27',{2026:['11-26']});assert.equal(r.repeat,true);assert.equal(r.gaps,0);
+   const afterGap=model.breadthThrust({history:[snapshot('2026-01-02'),snapshot('2026-11-25'),snapshot('2026-11-27')]},'NYSE','2026-11-27',{2026:['11-26']});
+   assert.equal(afterGap.repeat,true);assert.equal(afterGap.observed,3);
+   assert.deepEqual([...afterGap.dates],['2026-11-25','2026-11-27']);}],
 ]);
 
 testCases("주도주 후보와 공통 표본 기준 증감", [

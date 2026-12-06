@@ -5,6 +5,10 @@ const safety=vm.runInNewContext((await readFile(new URL('../templates/dashboard-
 const now=Date.parse('2026-11-30T07:00:00Z');
 const row=()=>({group:'지수',symbol:'^TEST',status:'ok',close:100,sma20:99,bar_time_utc:'2026-11-27T14:30:00Z',quote_time_utc:'2026-11-27T18:00:00Z',history:[{time:Date.parse('2026-11-27T14:30:00Z')/1000,close:100,high:101,low:99,volume:0}]});
 
+const configuredIndices=JSON.parse(await readFile(new URL('../config/monitor.json',import.meta.url),'utf8')).instruments.filter(r=>r.group==='지수');
+const indexRows=()=>configuredIndices.map(r=>({...row(),symbol:r.symbol}));
+const asiaConfig=JSON.parse(await readFile(new URL('../config/asia.json',import.meta.url),'utf8'));
+const fridayAsia={collected_at_utc:'2026-11-27T08:31:00Z',rows:asiaConfig.instruments.map(r=>({...row(),...r,bar_time_utc:'2026-11-27T00:00:00Z',quote_time_utc:'2026-11-27T07:00:00Z'}))};
 testCases("시세 공개 숫자·시각·가격 정규화", [
   ['형식 변환은 수집 시각을 새로 만들지 않고 숫자·UTC·KST를 멱등 처리한다', ()=>{
    const input={collected_at_utc:'2026-11-30T16:00:00+09:00',collected_at_kst:'incorrect',rows:[{...row(),close:'100',sma20:'99',volume:'0'}]};const out=publicData(input);
@@ -26,13 +30,16 @@ testCases("진행 중 일봉과 수집 결과의 기준일 검증", [
    assert.equal(safety.priceHealth({...current,bar_time_utc:'2026-11-30T14:30:00Z'},Date.parse('2026-11-30T22:00:00Z')),'current');
   }],
   ['게시 점검은 숫자 형식·미래시각·일봉 기준일 불일치를 각각 찾는다', ()=>{
-   const base={data:{collected_at_utc:'2026-11-30T07:00:00Z',rows:[row()]}};assert.equal(auditMarketSnapshot(base,now).passed,true);
+   const base={data:{collected_at_utc:'2026-11-30T07:00:00Z',rows:indexRows(),asia:fridayAsia}};assert.equal(auditMarketSnapshot(base,now).passed,true);
    const bad=structuredClone(base);bad.data.rows[0].sma20='bad';assert.equal(auditMarketSnapshot(bad,now).format.invalid_numbers,1);assert.equal(auditMarketSnapshot(bad,now).passed,false);
    const future=structuredClone(base);future.data.rows[0].quote_time_utc='2026-11-30T08:00:00Z';assert.equal(auditMarketSnapshot(future,now).format.future_times,1);
    const mismatch=structuredClone(base);mismatch.data.rows[0].history[0].time-=86400;assert.equal(auditMarketSnapshot(mismatch,now).bar_history_mismatches,1);
    const diverged=structuredClone(base);diverged.data.rows[0].close+=1;
    const audit=auditMarketSnapshot(diverged,now);assert.equal(audit.passed,false);assert.equal(audit.bar_history_mismatches,1);
-   assert.equal(audit.indices[0].close,101);assert.equal(audit.indices[0].last_history_close,100);
+   assert.equal(audit.indices[0].close_matches_history,false);
+   const incomplete=structuredClone(base),removed=incomplete.data.rows.pop();
+   const partial=auditMarketSnapshot(incomplete,now);assert.equal(partial.passed,false);assert.deepEqual(partial.us.missing_indices,[removed.symbol]);
+   delete base.data.asia;const missingAsia=auditMarketSnapshot(base,now);assert.equal(missingAsia.passed,false);assert.equal(missingAsia.asia.collection_state,'missing');
   }],
 ]);
 
@@ -44,7 +51,7 @@ testCases("시장별 최신성·대상 누락 점검", [
   ['Fresh Asia timestamps cannot conceal a missing, failed or stale configured index', async()=>{
    const config=JSON.parse(await readFile(new URL('../config/asia.json',import.meta.url),'utf8'));
    const at=Date.parse('2026-11-30T10:00:00Z');
-   const snapshot={data:{collected_at_utc:'2026-11-30T07:00:00Z',rows:[row()],asia:{collected_at_utc:'2026-11-30T08:31:00Z',rows:config.instruments.map(item=>({...item,status:'ok',close:100,bar_time_utc:'2026-11-30T00:00:00Z',quote_time_utc:'2026-11-30T08:00:00Z',history:[]}))}}};
+   const snapshot={data:{collected_at_utc:'2026-11-30T07:00:00Z',rows:indexRows(),asia:{collected_at_utc:'2026-11-30T08:31:00Z',rows:config.instruments.map(item=>({...item,status:'ok',close:100,bar_time_utc:'2026-11-30T00:00:00Z',quote_time_utc:'2026-11-30T08:00:00Z',history:[]}))}}};
    assert.equal(auditMarketSnapshot(snapshot,at).passed,true);
    const failed=structuredClone(snapshot);failed.data.asia.rows[0].status='error';assert.equal(auditMarketSnapshot(failed,at).passed,false);
    const missing=structuredClone(snapshot);missing.data.asia.rows.pop();const missingReport=auditMarketSnapshot(missing,at);assert.equal(missingReport.passed,false);assert.deepEqual(missingReport.asia.missing_symbols,[config.instruments.at(-1).symbol]);

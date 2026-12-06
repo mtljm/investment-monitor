@@ -59,7 +59,10 @@ function updateFreshness(){
  if(!$('watchlist').hidden&&!$('following').hidden&&$('following-market').value==='KR'){renderFollowing();return;}
  if(!$('watchlist').hidden){$('import-btn').title='GitHub Actions → Run workflow → market: us로 미국 데이터를 갱신합니다.';}
  if(!$('readings').hidden){$('data-context').hidden=true;return;}
- if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden)renderFollowing();
+ if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden){
+  renderFollowing();
+  if(data.research_revision)return;
+ }
  if(!$('asia').hidden){asiaNotice();return;}
  if(!$('overview').hidden){renderThreeLow();renderReversal();renderParticipation();renderTemperature();}
  const health=collectionHealth(data),now=Date.now();
