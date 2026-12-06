@@ -3675,3 +3675,15 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
  .following-chart-tools {margin:2px 0 6px}
  .following-chart-navigation button {min-height:39px;min-width:39px}
 }
+
+.daily-tools,.daily-layers,.daily-switch,.daily-readout>div,.daily-scrub{display:flex;align-items:center;gap:8px}
+.daily-tools{justify-content:space-between;flex-wrap:wrap}.daily-switch{gap:2px;padding:3px;background:#edf1f5;border-radius:8px}
+.daily-switch button{border:0;background:transparent;color:#465668;border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit}
+.daily-switch button[aria-pressed=true]{background:#fff;color:#182c40;box-shadow:0 1px 4px #22354b22;font-weight:700}
+.daily-switch button:disabled{opacity:.45;cursor:default}.daily-layers{flex-wrap:wrap;margin:10px 0;color:#485b6d;font-size:.82rem}
+.daily-readout{padding:10px 0;border-block:1px solid #dce4eb;font-variant-numeric:tabular-nums}
+.daily-readout time,.daily-readout dt,.daily-stamp,.daily-scrub{color:#536778;font-size:.78rem}.daily-readout strong{font-size:1.15rem}
+.daily-readout dl{display:flex;flex-wrap:wrap;gap:4px 18px;margin:5px 0 0}.daily-readout dl div{display:flex;align-items:baseline;gap:5px}.daily-readout dd{margin:0;font-size:.82rem}
+.daily-plot svg.overlay-chart{display:block;max-height:none;min-height:0;cursor:crosshair}.daily-plot text{fill:#526577;font-size:10px}
+.daily-cursor{pointer-events:none}.daily-cursor line{stroke:#718699;stroke-width:1;stroke-dasharray:3 4}.daily-cursor circle{fill:#253e54;stroke:white}
+.daily-scrub{margin:6px 0}.daily-scrub input{flex:1;min-width:0;accent-color:#365d7b}

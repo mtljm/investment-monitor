@@ -119,10 +119,10 @@ function jumpDetailSection(id){
 }
 function showDetail(symbol){
  const r=findInstrument(symbol);if(!r)return;
- detailSymbol=symbol;
+ detailSymbol=symbol;detailSelectedTime=null;
  $('detail-symbol').textContent=r.symbol+' / '+r.group;
  $('detail-title').textContent=r.name;
- $('detail-price').innerHTML='<strong>'+num(r.close)+'</strong> <span class="neutral">'+esc(r.unit)+'</span> <span class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</span>';
+ $('detail-price').innerHTML='<strong>'+num(r.close)+'</strong> <span class="neutral">'+esc(r.unit)+'</span> <span class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</span> <small class="daily-stamp">'+esc((r.bar_time_utc||'').slice(0,10)||'날짜 미확인')+' 일봉</small>';
  $('detail-high52').textContent=high52Text(r)+' · '+high52Meta(r);
  $('detail-etf').hidden=!r.concept_name;$('detail-etf').textContent=r.concept_name?'컨셉: '+r.concept_name+' · '+(r.description||'')+' · 선정 일봉 '+(r.volume_day||'미확인')+' · 추정 거래대금 '+dollarAmount(dollarVolume(r))+' (종가 × 거래량) · 선정 거래량 '+num(r.ranking_volume,0)+'주':'';
  $('detail-chart').innerHTML=detailChart(r);
@@ -276,7 +276,7 @@ function technicalDetailHtml(r){
 }
 
 const chartLayers={sma:true,bb:true,fib:true};
-let detailRange=90;
+let detailRange=3,detailMode='line',detailGuides=false,detailInspect=null,detailSelectedTime=null;
 let detailSymbol=null;
 function signalMeta(value){
  const t=String(value||'');
@@ -304,40 +304,98 @@ function renderBriefing(){
  $('overview-briefing').innerHTML = '<div class="brief-grid"><article><h3>대형주 상위 20개 등락</h3><p>' + breadth + '</p></article><article><h3>새 기술 신호</h3><p>' + changes + dates + '</p></article></div>' + (events ? '<div class="brief-events">' + events + '</div>' : '');
 }
 function detailChart(r){
- const points=instrumentHistory(r).slice(-detailRange);
- if(points.length<2)return '<p class="neutral">가격 이력이 없습니다.</p>';
+ detailInspect=null;
+ const source=r.group==='지수'&&r.market_region!=='ASIA'?followingChartRow(r):r;
+ const all=instrumentHistory(source);
+ if(all.length<2)return '<p class="neutral">표시할 일봉이 부족합니다.</p>';
+ const last=all.at(-1),cut=new Date(last.time*1000);
+ // Clamp month-end dates before filtering, including leap years.
+ const endDay=cut.getUTCDate();cut.setUTCDate(1);cut.setUTCMonth(cut.getUTCMonth()-detailRange);
+ const monthEnd=new Date(Date.UTC(cut.getUTCFullYear(),cut.getUTCMonth()+1,0)).getUTCDate();
+ cut.setUTCDate(Math.min(endDay,monthEnd));cut.setUTCHours(0,0,0,0);
+ const points=detailRange===0?all:all.filter(b=>b.time>=cut.getTime()/1000);
+ if(points.length<2)return '<p>이 기간에는 비교할 일봉이 부족합니다.</p>'+detailPeriodButtons();
+ const full=points.every(b=>[b.open,b.high,b.low].every(Number.isFinite)&&b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close));
+ const candles=full&&detailMode==='candles';
  const averages=chartLayers.sma?[20,50,200].map(n=>({key:'sma'+n,label:'SMA'+n,color:priceChartColors['sma'+n]})):[];
- const fib=chartLayers.fib&&Array.isArray(r.fibonacci?.levels)?r.fibonacci.levels:[];
- const levels=fib.map(l=>{
-  const near=l.price===r.fibonacci?.support?.price||l.price===r.fibonacci?.resistance?.price;
-  return {value:l.price,from:Math.max(0,points.length-60),emphasis:near,opacity:near?.8:.35,label:near?'Fib '+num(l.ratio*100,1)+'% · '+num(l.price):null};
- });
- const plot=buildPriceChart(points,{averages,levels,bollinger:chartLayers.bb,currentLabel:true});
- const legend=[plot.closeStyle,...plot.overlays];
+ const fib=chartLayers.fib?r.fibonacci?.levels||[]:[];
+ const levels=fib.map(l=>({value:l.price,from:Math.max(0,points.length-60),emphasis:l.price===r.fibonacci.support?.price||l.price===r.fibonacci.resistance?.price}));
+ const health=collectionHealth(data);
+ const reading=['지수','대형주'].includes(r.group)&&r.market_region!=='ASIA'&&!health.invalid&&!health.late&&health.expectedDay?followingFor(r,health.expectedDay):null;
+ const guides=reading&&!reading.missing?[{value:reading.high60,label:'돌파 기준',color:'#28816b'},{value:reading.exitLine,label:'이탈 관찰선',color:'#a34f45'}]:[];
+ if(detailGuides)levels.push(...guides);
+ const plot=buildPriceChart(points,{averages,levels,bollinger:chartLayers.bb,candles,currentLabel:true});
+ const legend=[...(candles?[]:[plot.closeStyle]),...plot.overlays];
  if(plot.hasBand)legend.push({label:'볼린저',color:priceChartColors.band,dash:'2 4'});
- if(levels.some(level=>Number.isFinite(level.value)))legend.push({label:'피보나치 60일',color:priceChartColors.reference,dash:'5 4'});
- const from=new Date(points[0].time*1000).toISOString().slice(0,10),to=new Date(points.at(-1).time*1000).toISOString().slice(0,10);
- const controls='<div class="chart-controls" role="group" aria-label="차트 지표 표시"><label>표시 범위 <select id="detail-range" aria-label="차트 일봉 표시 범위">'+[30,60,90].map(n=>'<option value="'+n+'" '+(n===detailRange?'selected':'')+'>'+n+'개 일봉</option>').join('')+'</select></label>'+[['sma','SMA20 / 50 / 200'],['bb','볼린저 밴드'],['fib','피보나치']].map(([key,label])=>'<label><input type="checkbox" data-chart-layer="'+key+'" '+(chartLayers[key]?'checked':'')+'> '+label+'</label>').join('')+'</div>';
- return controls+'<div class="price-chart-plot"><svg class="chart overlay-chart" viewBox="0 0 '+plot.width+' '+plot.height+'" role="img" aria-label="'+esc(r.name)+' 가격과 이동평균·볼린저·피보나치 비교 차트">'+plot.markup+'</svg>'+priceChartLegend(legend)+'</div><p class="toolbar-note">'+from+' ~ '+to+' · '+esc(r.unit)+' · 종가 기준 · 기간은 표시 범위이며 지표 계산 기간과 다릅니다.'+(!points.some(p=>Number.isFinite(p.sma20))?' · 이전 보고서에는 차트 지표 이력이 없습니다.':'')+'</p>';
+ if(fib.length)legend.push({label:'피보나치 60일',color:priceChartColors.reference,dash:'5 4'});
+ const volumes=points.map(b=>Number.isFinite(b.volume)&&b.volume>=0?b.volume:null);
+ const maxVol=Math.max(1,...volumes),hasVolume=volumes.some(v=>v!==null);
+ const vTop=plot.bottom+25,vBase=vTop+42;
+ const bars=hasVolume?volumes.map((v,i)=>{
+  if(v===null)return '';
+  const h=42*v/maxVol,w=Math.max(1,plot.step*.62);
+  return '<rect x="'+(plot.x(i)-w/2)+'" y="'+(vBase-h)+'" width="'+w+'" height="'+h+'" fill="'+(points[i].close>=(points[i-1]?.close??points[i].close)?'#cd9398':'#85a8c2')+'"/>';
+ }).join(''):'';
+ const base=hasVolume?vBase:plot.bottom;
+ const dates=[...new Set([0,Math.floor((points.length-1)/2),points.length-1])].map(i=>'<text x="'+plot.x(i)+'" y="'+(base+17)+'" text-anchor="'+(i===0?'start':i===points.length-1?'end':'middle')+'">'+dailyDate(points[i]).slice(5)+'</text>').join('');
+ const controls='<div class="daily-tools">'+detailPeriodButtons()+'<div class="daily-switch" aria-label="차트 유형">'+[['line','선'],['candles','캔들']].map(([key,label])=>'<button type="button" data-daily-mode="'+key+'" aria-pressed="'+((candles?'candles':'line')===key)+'" '+(key==='candles'&&!full?'disabled title="시가·고가·저가 이력이 필요합니다."':'')+'>'+label+'</button>').join('')+'</div></div>';
+ const layers=[['sma','이동평균'],['bb','볼린저'],['fib','피보나치'],...(guides.length?[['guides','판정선']]:[])];
+ const tools='<div class="daily-layers">'+layers.map(([k,label])=>'<label><input type="checkbox" data-chart-layer="'+k+'" '+((k==='guides'?detailGuides:chartLayers[k])?'checked':'')+'> '+label+'</label>').join('')+'</div>';
+ const idx=points.findIndex(b=>b.time===detailSelectedTime),selected=idx<0?points.length-1:idx;
+ detailInspect={points,all,plot,base,unit:r.unit,proxy:source.chartVolumeSymbol};
+ const date=dailyDate(points[selected]);
+ return controls+tools+'<div class="daily-readout">'+detailQuote(selected)+'</div><div class="price-chart-plot daily-plot"><svg class="chart overlay-chart" viewBox="0 0 '+plot.width+' '+(base+24)+'" role="img" aria-label="'+esc(r.name)+' 일봉 가격과 거래량">'+plot.markup+(hasVolume?'<text x="'+plot.left+'" y="'+(vTop-3)+'">거래량'+(source.chartVolumeSymbol?' · '+esc(source.chartVolumeSymbol)+' 대용':'')+'</text>'+bars:'')+dates+detailCursor(selected)+'</svg>'+priceChartLegend(legend)+'</div><label class="daily-scrub">거래일 탐색<input type="range" min="0" max="'+(points.length-1)+'" value="'+selected+'" aria-valuetext="'+date+'" data-daily-scrub></label>';
 }
-$('detail-chart').addEventListener('change',event=>{
- const control=event.target;
- let selector;
- if(control.id==='detail-range'){
-  const range=Number(control.value);
-  if(![30,60,90].includes(range))return;
-  detailRange=range;selector='#detail-range';
- }else{
-  const key=control.dataset.chartLayer;
-  if(!Object.hasOwn(chartLayers,key))return;
-  chartLayers[key]=control.checked;selector='[data-chart-layer="'+key+'"]';
- }
- const row=findInstrument(detailSymbol);
- if(row){
-  const chart=$('detail-chart');
-  chart.innerHTML=detailChart(row);
-  chart.querySelector(selector)?.focus({preventScroll:true});
- }
+function dailyDate(bar){return new Date(bar.time*1000).toISOString().slice(0,10);}
+function detailPeriodButtons(){
+ return '<div class="daily-switch" aria-label="표시 기간">'+[[1,'1개월'],[3,'3개월'],[0,'전체']].map(([n,label])=>'<button type="button" data-daily-range="'+n+'" aria-pressed="'+(n===detailRange)+'">'+label+'</button>').join('')+'</div>';
+}
+function detailQuote(i){
+ const {points,all,unit}=detailInspect,b=points[i],previous=all[all.length-points.length+i-1],change=previous?.close>0?(b.close/previous.close-1)*100:null;
+ const fields=[['시가',b.open],['고가',b.high],['저가',b.low],['거래량',b.volume]];
+ if(chartLayers.sma)for(const period of [20,50,200])if(Number.isFinite(b['sma'+period]))fields.push(['SMA'+period,b['sma'+period]]);
+ return '<div><time>'+dailyDate(b)+'</time><strong>'+num(b.close)+' <small>'+esc(unit)+'</small></strong><b class="'+cls(change)+'">'+pct(change)+'</b></div><dl>'+fields.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+num(v,k==='거래량'?0:2)+'</dd></div>').join('')+'</dl>';
+}
+function detailCursor(i){
+ const {points,plot,base}=detailInspect,x=plot.x(i),y=plot.y(points[i].close);
+ return '<g class="daily-cursor"><line x1="'+x+'" x2="'+x+'" y1="'+plot.top+'" y2="'+base+'"/><line x1="'+plot.left+'" x2="'+plot.right+'" y1="'+y+'" y2="'+y+'"/><circle cx="'+x+'" cy="'+y+'" r="3"/></g>';
+}
+const dailyHost=$('detail-chart');
+function selectDaily(i){
+ if(!detailInspect)return;
+ const b=detailInspect.points[i];if(!b||detailSelectedTime===b.time)return;
+ detailSelectedTime=b.time;
+ dailyHost.querySelector('.daily-readout').innerHTML=detailQuote(i);
+ dailyHost.querySelector('.daily-cursor').outerHTML=detailCursor(i);
+ const slider=dailyHost.querySelector('[data-daily-scrub]');slider.value=i;slider.setAttribute('aria-valuetext',dailyDate(b)+' · 종가 '+num(b.close));
+}
+function inspectPointer(event){
+ const svg=event.target.closest('.daily-plot svg.overlay-chart');
+ if(!svg||!detailInspect)return;
+ const matrix=svg.getScreenCTM();if(!matrix)return;
+ const {x}=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse()),{plot,points}=detailInspect;
+ if(x>=plot.left&&x<=plot.right)selectDaily(Math.round((x-plot.left)/plot.step));
+}
+dailyHost.addEventListener('pointermove',event=>{if(event.pointerType==='mouse')inspectPointer(event);});
+dailyHost.addEventListener('input',event=>{if(event.target.matches('[data-daily-scrub]'))selectDaily(Number(event.target.value));});
+function refreshDaily(selector){
+ const row=findInstrument(detailSymbol);if(!row)return;
+ dailyHost.innerHTML=detailChart(row);dailyHost.querySelector(selector)?.focus({preventScroll:true});
+}
+dailyHost.addEventListener('click',event=>{
+ const button=event.target.closest('button');
+ if(button?.hasAttribute('data-daily-range')){
+  detailRange=Number(button.dataset.dailyRange);detailSelectedTime=null;refreshDaily('[data-daily-range="'+detailRange+'"]');
+ }else if(button?.hasAttribute('data-daily-mode')){
+  detailMode=button.dataset.dailyMode;refreshDaily('[data-daily-mode="'+detailMode+'"]');
+ }else inspectPointer(event);
+});
+dailyHost.addEventListener('change',event=>{
+ const key=event.target.dataset.chartLayer;
+ if(key==='guides')detailGuides=event.target.checked;
+ else if(Object.hasOwn(chartLayers,key))chartLayers[key]=event.target.checked;
+ else return;
+ refreshDaily('[data-chart-layer="'+key+'"]');
 });
 
 initOverviewLayout();
@@ -353,9 +411,3 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateFres
 
 
 $('asia-market-filter').addEventListener('change',renderAsia);
-
-
-
-
-
-

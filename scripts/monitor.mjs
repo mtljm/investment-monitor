@@ -43,7 +43,7 @@ async function collect(item) {
   const chart=dailyMarketChart(body,item.symbol);
   const quote=chart.indicators.quote[0];
   const bars = normalizeDailyBars((chart.timestamp || []).map((time,i)=>({
-    time,close:quote.close?.[i],volume:quote.volume?.[i],high:quote.high?.[i],low:quote.low?.[i]
+    time,open:quote.open?.[i],close:quote.close?.[i],volume:quote.volume?.[i],high:quote.high?.[i],low:quote.low?.[i]
   })));
   if(bars.some(b=>b.time>Date.now()/1000+300))throw new Error('미래 일봉 시각 오류');
   const stats = summarize(bars);
@@ -168,8 +168,3 @@ export async function main() {
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   main().catch(e=>{ console.error(e.message); process.exitCode=1; });
 }
-
-
-
-
-

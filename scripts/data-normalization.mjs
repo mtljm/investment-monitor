@@ -30,17 +30,18 @@ export function normalizeDailyBars(input){
   if(!b||typeof b!=='object')continue;
   const time=marketEpochSeconds(b.time),close=marketNumber(b.close);if(time===null||close===null)continue;
   const row={time,close};
-  for(const key of ['high','low','volume','sma20','sma50','sma200','bb_middle','bb_upper','bb_lower'])if(b[key]!==undefined)row[key]=marketNumber(b[key]);
+  for(const key of ['open','high','low','volume','sma20','sma50','sma200','bb_middle','bb_upper','bb_lower'])if(b[key]!==undefined)row[key]=marketNumber(b[key]);
   if(row.volume!==undefined&&(row.volume<0||!Number.isSafeInteger(row.volume)))row.volume=null;
   if(row.high!==undefined&&row.high!==null&&row.high<close)row.high=null;
   if(row.low!==undefined&&row.low!==null&&row.low>close)row.low=null;
+  if(row.open!=null&&(row.open<=0||row.high!=null&&row.open>row.high||row.low!=null&&row.open<row.low))row.open=null;
   rows.push(row);
  }
  rows.sort((a,b)=>a.time-b.time);const byDay=new Map();
  for(const row of rows){
   const day=new Date(row.time*1000).toISOString().slice(0,10),prior=byDay.get(day);
   if(prior){
-   const keys=['close','high','low','volume','sma20','sma50','sma200','bb_middle','bb_upper','bb_lower'];
+   const keys=['close','open','high','low','volume','sma20','sma50','sma200','bb_middle','bb_upper','bb_lower'];
    if(keys.some(k=>(prior[k]??null)!==(row[k]??null)))throw Error('동일 거래일의 일봉 값 충돌: '+day);
    continue;
   }

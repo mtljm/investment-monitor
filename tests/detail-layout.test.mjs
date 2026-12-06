@@ -22,7 +22,7 @@ testCases("종목 상세의 상태 초기화·구조·키보드 탐색", [
   ['상세 창은 헤더·바로가기 다음에 단일 본문을 두고 배열을 지표 그리드와 분리한다', async()=>{
    const shell=await readFile(new URL('../templates/dashboard.html',import.meta.url),'utf8');const detail=shell.slice(shell.indexOf('<dialog id="detail"'),shell.indexOf('</dialog>'));
    assert.ok(detail.indexOf('class="dialog-head"')<detail.indexOf('id="detail-body"'));assert.ok(detail.indexOf('class="detail-nav"')<detail.indexOf('id="detail-body"'));
-   assert.ok(detail.indexOf('id="detail-alignment"')<detail.indexOf('id="detail-chart"'));assert.ok(detail.indexOf('id="detail-chart"')<detail.indexOf('id="detail-stats"'));
+   assert.ok(detail.indexOf('id="detail-chart"')<detail.indexOf('id="detail-alignment"'));assert.ok(detail.indexOf('id="detail-chart"')<detail.indexOf('id="detail-stats"'));
    for(const id of ['detail-alignment','detail-chart-panel','detail-indicators'])assert.match(detail,new RegExp('id="'+id+'"[^>]*tabindex="-1"'));
    assert.equal((detail.match(/id="detail-stats"/g)||[]).length,1);assert.match(js,/prepareDetailLayout\(r\)/);assert.ok(!js.includes("$('detail-stats').insertAdjacentHTML"));
   }],

@@ -56,10 +56,10 @@ __DASHBOARD_CSS__
 </section><footer><div>INVESTMENT MONITOR · 개인 시장 관찰 도구<br>출처: Yahoo Finance · 시세 지연 및 수집 오류 가능</div><div><a id="universe-link" href="https://stockanalysis.com/list/largest-us-companies/" target="_blank" rel="noopener noreferrer">대형주 선정 출처 ↗</a> · <a href="https://www.ssga.com/us/en/individual/capabilities/equities/sector-investing/select-sector-etfs" target="_blank" rel="noopener noreferrer">섹터 ETF 출처 ↗</a><br><span id="universe-date"></span></div></footer></main></div>
 <dialog id="detail" aria-labelledby="detail-title">
 <div class="dialog-head"><div><div class="eyebrow" id="detail-symbol"></div><h2 class="dialog-title" id="detail-title"></h2><div id="detail-price"></div></div><button type="button" class="btn" id="close-dialog" aria-label="상세 화면 닫기">닫기 ✕</button></div>
-<nav class="detail-nav" aria-label="상세 화면 바로가기"><button type="button" id="detail-alignment-jump" data-detail-jump="detail-alignment">배열·전환</button><button type="button" data-detail-jump="detail-chart-panel">가격 차트</button><button type="button" data-detail-jump="detail-indicators">기술적 분석</button></nav>
+<nav class="detail-nav" aria-label="상세 화면 바로가기"><button type="button" data-detail-jump="detail-chart-panel">가격 차트</button><button type="button" id="detail-alignment-jump" data-detail-jump="detail-alignment">배열·전환</button><button type="button" data-detail-jump="detail-indicators">기술적 분석</button></nav>
 <div id="detail-body" class="detail-body" tabindex="0" aria-label="상세 내용">
-<section id="detail-alignment" tabindex="-1" aria-label="이평선 배열과 전환 상태"></section>
 <section id="detail-chart-panel" class="detail-chart-panel" tabindex="-1" aria-labelledby="detail-chart-title"><h3 id="detail-chart-title">가격 흐름</h3><div id="detail-chart"></div><div class="detail-context"><p id="detail-etf" class="high52-detail" hidden></p><p id="detail-high52" class="high52-detail"></p></div></section>
+<section id="detail-alignment" tabindex="-1" aria-label="이평선 배열과 전환 상태"></section>
 <section id="detail-indicators" class="detail-indicators" tabindex="-1" aria-labelledby="detail-indicators-title"><h3 id="detail-indicators-title">기술적 분석</h3><div class="indicator-layout" id="detail-stats"></div><details class="detail-source" id="detail-method"><summary>계산 기준과 해석의 한계</summary><p>MA는 이동평균의 통칭입니다. SMA20·50·200과 EMA20을 사용합니다. RSI14는 Wilder 방식, 볼린저는 20일·2표준편차입니다. 지수 OBV는 SPY·QQQ 대용이며 지수 자체 거래량이 아닙니다. 피보나치는 최근 60개 일봉 고가·저가 극값을 자동 선정합니다.</p><p>종가 &gt; SMA20 &gt; SMA50 &gt; SMA200이면 상승 정렬, 반대면 하락 정렬, 나머지는 혼조입니다. RSI 70 이상 또는 밴드 상단 밖은 과열 주의, RSI 30 이하 또는 하단 밖은 약세·과매도 확인을 우선합니다. 양쪽 조건이 충돌하면 과열 주의를 우선하며 모든 개별 신호를 함께 확인하세요. 매수·매도 지시나 수익 확률 점수가 아닙니다. 부족한 지표는 분석 자료 부족으로 표시합니다.</p><p><a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/overview" target="_blank" rel="noopener">지표 정의 · Fidelity</a> · 50%는 관행적으로 포함하는 되돌림선입니다. 이 도구의 60일·20/80 근접 기준·종합 문구는 자체 규칙입니다.</p></details></section>
 <details id="detail-source" class="detail-source"><summary>시세 기준과 출처</summary><p class="dialog-meta" id="detail-meta"></p></details>
 </div></dialog><div id="toast" role="status" hidden></div>
@@ -68,15 +68,3 @@ __DASHBOARD_CSS__
 __DASHBOARD_JS__
 </script>
 </body></html>
-
-
-
-
-
-
-
-
-
-
-
-

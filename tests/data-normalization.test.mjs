@@ -26,5 +26,9 @@ testCases("일봉 정렬·중복·결측 처리", [
   ['잘못된 시각·종가를 제외하고 고저·거래량 오류를 결측으로 남긴다', ()=>{
    const out=normalizeDailyBars([{time:null,close:1},{time:1,close:null},{time:1,close:10,high:9,low:11,volume:-1},{time:86401,close:11,volume:1.5}]);
    assert.equal(out.length,2);assert.equal(out[0].high,null);assert.equal(out[0].low,null);assert.equal(out[0].volume,null);assert.equal(out[1].volume,null);
+   const bar={time:1,close:10,low:8,high:12};
+   assert.equal(normalizeDailyBars([{...bar,open:'9'}])[0].open,9);
+   assert.equal(normalizeDailyBars([{...bar,open:13}])[0].open,null);
+   assert.equal(normalizeDailyBars([bar])[0].open,undefined);
   }],
 ]);
