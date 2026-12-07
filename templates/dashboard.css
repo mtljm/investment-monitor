@@ -3755,3 +3755,10 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
 .following-direct {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .following-direct input {min-width:0;flex:1 1 100%;max-width:680px;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:16px}
 #following .following-workspace:has(.following-picker[hidden]) {grid-template-columns:minmax(0,1fr)}
+
+.following-risk-panel {border:1px solid var(--line);border-radius:9px;padding:11px 14px;margin:12px 0;background:#f8fafc}
+.following-risk-panel > summary {min-height:40px;padding:7px 0;cursor:pointer;font-size:.88rem}
+.following-risk-panel > summary span {display:inline-block;font-size:.82rem;color:#506574;margin-inline-start:8px}
+.following-risk-panel > p {margin:7px 0}
+#following-detail .following-risk-panel .research-metrics {grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));margin:9px 0;gap:8px}
+.following-risk-panel .research-metric small {overflow-wrap:anywhere}
