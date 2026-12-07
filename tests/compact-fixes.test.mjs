@@ -43,7 +43,7 @@ testCases("대시보드 갱신 경고·브리핑·관찰 탭", [
   }],
   ['주기적 갱신 검사에서 수집 상태를 갱신한다', async()=>{
    const js=await readFile(new URL('../templates/dashboard.js',import.meta.url),'utf8');
-   const fn='function updateFreshness(){'+js.split('function updateFreshness(){')[1].split('function visibleRows(){')[0];
+   const fn=js.slice(js.indexOf('function updateFreshness('),js.indexOf('function visibleRows(){'));
    let refreshed=0;const notice={};
    const ctx={setDataNotice(){},$:id=>['asia','readings','overview'].includes(id)?{hidden:true}:notice,data:{rows:[]},renderCollectionStatus:()=>refreshed++,collectionStats:()=>({stale:0,unknown:0,error:0,retained:0}),renderTemperature(){},collectionHealth:()=>({expectedDay:'2026-11-17'}),priceHealth(){},localTime:()=>''};
    vm.runInNewContext(fn+';updateFreshness();',ctx);assert.equal(refreshed,1);
