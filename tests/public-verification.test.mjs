@@ -30,6 +30,17 @@ testCases("게시 HTML·추세추종 데이터·기준 스냅샷 일치", [
   }],
 ]);
 
+test('The HTML-only Korean status must agree with the canonical batch results',async()=>{
+ const updates={daily:{status:'error',checked_at_utc:'2026-12-05T01:00:00Z',note:'일일 갱신 실패'}};
+ const detail={korea_screen_update:updates},revision=hash(JSON.stringify(detail));
+ const page={...core,research_revision:revision,korea_status:{screen:null,updates}};
+ const latest=JSON.stringify({version:1,data:{collected_at_utc:core.collected_at_utc,rows:[],...detail}});
+ const files={'latest.json':latest,'research.json':JSON.stringify({version:1,revision,data:detail}),'index.html':html(page)};
+ await verifyPublicAttempt(base,hash(latest),server(files).fetch);
+ const stale={...page,korea_status:{screen:null,updates:{daily:{...updates.daily,status:'ok'}}}};
+ await assert.rejects(verifyPublicAttempt(base,hash(latest),server({...files,'index.html':html(stale)}).fetch),/한국 수집 요약/);
+});
+
 test('A partly propagated release retries, then succeeds only when every asset matches',async()=>{
  let attempts=0,waits=0;const good=server(),bad=server({'research.json':undefined});
  const fetcher=(url,options)=>{if(url.pathname.endsWith('latest.json'))attempts++;return (attempts===1?bad:good).fetch(url,options);};
