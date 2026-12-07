@@ -1,4 +1,4 @@
-let followingSymbol=null,plannedSymbol=null;
+let followingSymbol=null,plannedSymbol=null,followingDirectSymbol=null;
 function researchInput(id){const value=$(id).value.trim();return value===''?NaN:Number(value);}
 function focusResearch(id){const el=$(id);el.scrollIntoView({block:'start',behavior:'smooth'});el.focus({preventScroll:true});}
 function researchMetric(label,value,note=''){return '<div class="research-metric"><dt>'+esc(label)+'</dt><dd>'+value+'</dd>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>';}
@@ -73,14 +73,20 @@ function researchReady(){
 }
 let followingRenderState;
 function renderFollowing(periodic=false){
- const korea=$('following-market').value==='KR';
+ const direct=followingDirectSymbol,korea=!!direct||$('following-market').value==='KR';
  const health=korea?null:collectionHealth(data);
  const freshness=korea?koreaScreenReady(data.korea_screen):[health.expectedDay,health.invalid,health.late].join('|');
- const next={data,korea,freshness,error:researchLoadError};
+ const next={data,korea,direct,freshness,error:researchLoadError};
  if(periodic&&followingRenderState&&Object.keys(next).every(key=>next[key]===followingRenderState[key]))return;
  followingRenderState=next;
+ $('following-direct').hidden=!direct;
+ $('following-copy-link').hidden=!['http:','https:'].includes(location.protocol);
+ $('following-condition-filter').hidden=!!direct;
+ $('following-picker').hidden=!!direct;
+ $('korea-screen-tools').hidden=!korea||!!direct;
  if(!researchReady())return;
- $('korea-screen-tools').hidden=!korea;$('following-limit-field').hidden=!korea;
+ if(direct){renderKoreanFollowing(direct);return;}
+ $('following-limit-field').hidden=!korea;
  const control=$('following-scope');if(control.dataset.market!==(korea?'KR':'US')){control.dataset.market=korea?'KR':'US';control.innerHTML=korea?'<option value="all">한국 전체 대상</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option>':'<option value="대형주">관찰 대형주</option><option value="지수 ETF">지수 ETF</option><option value="지수">시장 지수</option><option value="all">미국 전체 대상</option>';followingSymbol=null;}
  renderFollowingFilters(korea?'KR':'US',data.korea_screen?.config?.rules);
  if(korea){renderKoreanFollowing();return;}setPlanUnit('USD');
@@ -105,7 +111,7 @@ function renderFollowing(periodic=false){
  $('position-plan').hidden=!eligible;
  renderPositionPlan();
 }
-function renderPositionPlan(){const unit=$('following-market')?.value==='KR'?'KRW':'USD',r=positionPlan(researchInput('plan-capital'),researchInput('plan-risk'),researchInput('plan-entry'),researchInput('plan-stop'));$('plan-result').innerHTML=r?'<p><strong>입력 조건 기준 '+num(r.shares,0)+'주</strong> · 투입액 '+num(r.cost)+' '+unit+' · 계획 손실 '+num(r.plannedRisk)+' '+unit+'</p><p>위험 예산 '+num(r.riskBudget)+' '+unit+' · 주당 위험 '+num(r.unitRisk)+' '+unit+' · 현금 한도 내 정수 수량</p>':'<p>진입가보다 낮은 양의 손절가와 자본, 위험 비율(0% 초과~5%)을 입력하세요.</p>';}
+function renderPositionPlan(){const unit=$('position-plan').dataset.currency||'USD',r=positionPlan(researchInput('plan-capital'),researchInput('plan-risk'),researchInput('plan-entry'),researchInput('plan-stop'));$('plan-result').innerHTML=r?'<p><strong>입력 조건 기준 '+num(r.shares,0)+'주</strong> · 투입액 '+num(r.cost)+' '+unit+' · 계획 손실 '+num(r.plannedRisk)+' '+unit+'</p><p>위험 예산 '+num(r.riskBudget)+' '+unit+' · 주당 위험 '+num(r.unitRisk)+' '+unit+' · 현금 한도 내 정수 수량</p>':'<p>진입가보다 낮은 양의 손절가와 자본, 위험 비율(0% 초과~5%)을 입력하세요.</p>';}
 
 let renderedReleaseReport,renderedReleaseFilter;
 function renderReleaseNotes(){
@@ -117,6 +123,21 @@ function renderReleaseNotes(){
  $('release-list').innerHTML=commits.map(c=>'<article class="release-entry"><header><span>'+esc(c.category)+'</span><time>'+esc(localTime(c.date))+'</time></header><h3>'+esc(c.title)+'</h3><a href="https://github.com/mtljm/investment-monitor/commit/'+c.sha+'" target="_blank" rel="noopener noreferrer">커밋 '+c.sha.slice(0,7)+'</a><details><summary>변경 파일 '+c.files.length+'개</summary><ul>'+c.files.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></details></article>').join('')||'<p>표시할 변경 이력이 없습니다.</p>';
 }
 function initResearch(){
+ $('following-return').addEventListener('click',()=>{
+  followingDirectSymbol=null;
+  setViewLocation('watchlist',true);
+  updateFreshness();
+  focusResearch('following-search');
+ });
+ $('following-copy-link').addEventListener('click',async()=>{
+  const url=new URL(location.pathname,location.origin);
+  url.search=new URLSearchParams({view:'watchlist',mode:'following',symbol:followingDirectSymbol});
+  try{await navigator.clipboard.writeText(url.href);toast('종목 링크를 복사했습니다.');}
+  catch{
+   const input=$('following-share-link');
+   input.value=url.href;input.hidden=false;input.focus();input.select();
+  }
+ });
  for(const id of ['trail-entry','trail-day','trail-stop','trail-side'])$(id).addEventListener('input',renderPrincipleTrail);
  initFollowingFilters();
  $('following-detail').addEventListener('click',event=>{

@@ -50,7 +50,7 @@ function setDataNotice(summary,detail,warning=false){
  if(body.textContent!==detail)body.textContent=detail;
 }
 function updateFreshness(periodic=false){
- if(!$('watchlist').hidden&&!$('following').hidden&&$('following-market').value==='KR'){renderFollowing(periodic);return;}
+ if(!$('watchlist').hidden&&!$('following').hidden&&(followingDirectSymbol||$('following-market').value==='KR')){renderFollowing(periodic);return;}
  if(!$('watchlist').hidden){$('import-btn').title='GitHub Actions → Run workflow → market: us로 미국 데이터를 갱신합니다.';}
  if(!$('readings').hidden){$('data-context').hidden=true;return;}
  if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden){
@@ -230,13 +230,22 @@ function setViewLocation(view,replace=false){
  if(!['http:','https:'].includes(location.protocol))return;
  const url=new URL(location.href);
  if(view==='overview')url.searchParams.delete('view');else url.searchParams.set('view',view);
- if(view==='watchlist'&&!$('following').hidden)url.searchParams.set('mode','following');else url.searchParams.delete('mode');
+ if(view==='watchlist'&&!$('following').hidden){
+  url.searchParams.set('mode','following');
+  if(followingDirectSymbol)url.searchParams.set('symbol',followingDirectSymbol);else url.searchParams.delete('symbol');
+ }else{
+  url.searchParams.delete('mode');url.searchParams.delete('symbol');
+ }
  if(url.href!==location.href)window.history[replace?'replaceState':'pushState'](null,'',url);
 }
 function restoreViewLocation(){
  const params=new URLSearchParams(location.search),requested=params.get('view');
  const view=Object.hasOwn(views,requested)?requested:'overview';
- if(view==='watchlist')selectWatchMode(params.get('mode')==='following'?'following':'watch-list');
+ const following=view==='watchlist'&&params.get('mode')==='following';
+ const symbol=params.get('symbol')||'';
+ followingDirectSymbol=following&&/^[0-9A-Z]{6}$/.test(symbol)?symbol:null;
+ $('following-share-link').hidden=true;
+ if(view==='watchlist')selectWatchMode(following?'following':'watch-list');
  activateView(view);
 }
 window.addEventListener('popstate',restoreViewLocation);

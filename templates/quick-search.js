@@ -59,11 +59,9 @@ function initQuickSearch(){
   if(!hit)return;
   modal.close();
   if(hit.market!=='KR'){showDetail(hit.row.symbol);return;}
-  resetFollowingFilters('KR');
-  followingSymbol=hit.row.symbol;
-  $('following-market').value='KR';
-  $('following-search').value=hit.row.symbol;
-  selectWatchMode('following');
+  followingDirectSymbol=hit.row.symbol;
+  $('following-share-link').hidden=true;
+  if($('following').hidden)selectWatchMode('following');
   activateView('watchlist');
   setViewLocation('watchlist');
   focusResearch('following-detail');

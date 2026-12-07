@@ -75,6 +75,7 @@ function renderCollectionStatus(usCounts,usHealth,now){
 function initMarketStatus(){
  $('status').addEventListener('click',event=>{
   if(!event.target.closest('[data-status-following]'))return;
+  followingDirectSymbol=null;
   $('following-market').value='KR';
   selectWatchMode('following');
   activateView('watchlist',true);
