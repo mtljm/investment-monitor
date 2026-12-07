@@ -237,9 +237,11 @@ function setViewLocation(view,replace=false){
  }else{
   url.searchParams.delete('mode');url.searchParams.delete('symbol');
  }
+ if(view==='readings'&&READING_NOTES.items.some(item=>item.id===readingSelected))url.searchParams.set('reading',readingSelected);
+ else url.searchParams.delete('reading');
  if(url.href!==location.href)window.history[replace?'replaceState':'pushState'](null,'',url);
 }
-function restoreViewLocation(){
+function restoreViewLocation(event){
  const params=new URLSearchParams(location.search),requested=params.get('view');
  const view=Object.hasOwn(views,requested)?requested:'overview';
  const following=view==='watchlist'&&params.get('mode')==='following';
@@ -247,7 +249,17 @@ function restoreViewLocation(){
  followingDirectSymbol=following&&/^[0-9A-Z]{6}$/.test(symbol)?symbol:null;
  $('following-share-link').hidden=true;
  if(view==='watchlist')selectWatchMode(following?'following':'watch-list');
+ const previousReading=readingSelected;
+ if(view==='readings'){
+  const id=params.get('reading');
+  readingSelected=READING_NOTES.items.some(item=>item.id===id)?id:null;
+  if(readingSelected&&!readingMatches().some(item=>item.id===readingSelected))$('reading-search').value='';
+ }
  activateView(view);
+ if(view==='readings'&&event?.type==='popstate'){
+  if(readingSelected)readingFocus('reading-detail');
+  else if(previousReading)restoreReadingCard(previousReading);
+ }
 }
 window.addEventListener('popstate',restoreViewLocation);
 function setMenuOpen(open){
