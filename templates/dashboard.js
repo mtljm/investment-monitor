@@ -43,12 +43,6 @@ function render(){
  renderAsia();
 
 }
-function renderCollectionStatus(s){
- const lastDay=data.rows.filter(r=>r.group==='대형주'&&r.status==='ok'&&r.bar_time_utc).map(r=>r.bar_time_utc.slice(0,10)).sort().at(-1);
- $('status').innerHTML='<div class="progress-row"><span>최근 수집 거래일 · 미국 대형주</span><span>'+esc(lastDay||'미확인')+' · 수집 '+esc(localTime(data.collected_at_utc))+' · 매일 오전 7시 37분 목표</span></div><div class="progress-row"><span>수집 실패 / 거래일 확인 / 판단 불가</span><span>'+s.error+' / '+s.stale+' / '+s.unknown+'</span></div><div class="progress-row"><span>최신 거래일 확인 / 전체</span><span>'+s.current+' / '+s.total+'</span></div><div class="progress-row"><span>이전 자료 유지</span><span>'+s.retained+'개</span></div><div class="progress-row"><span>미국시장 수집 구성</span><span>'+collectionSummary()+'</span></div>';
- const financial=data.valuation?.rows||[];
- if(financial.length)$('status').innerHTML+='<div class="progress-row"><span>가치분석 재무 성공·캐시 / 전체</span><span>'+financial.filter(r=>['ok','cached'].includes(r.status)).length+' / '+financial.length+'</span></div><div class="progress-row"><span>재무 이전 자료 / 수집 실패</span><span>'+financial.filter(r=>r.status==='retained').length+' / '+financial.filter(r=>r.status==='error').length+'</span></div>';
-}
 function setDataNotice(summary,detail,warning=false){
  const context=$('data-context'),title=$('data-notice-summary'),body=$('data-notice');
  context.hidden=false;context.classList.toggle('collection-warning',warning);
@@ -68,7 +62,7 @@ function updateFreshness(){
  const health=collectionHealth(data),now=Date.now();
  const counts=collectionStats(data,now),staleCount=counts.stale,unknown=counts.unknown,failed=counts.error;
  if(!$('data-status').hidden){
-  renderCollectionStatus(counts);
+  renderCollectionStatus(counts,health,now);
   if(typeof renderReleaseNotes==='function')renderReleaseNotes();
  }
  const etfProblem=data.etf_watch&&data.etf_watch.status!=='ok';
@@ -402,6 +396,7 @@ initOverviewLayout();
 initResearch();
 initReadings();
 initQuickSearch();
+initMarketStatus();
 restoreViewLocation();
 
 initThreeLow();

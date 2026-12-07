@@ -8,7 +8,7 @@ import {publicBreadth,publicLeaders} from './market-confirmation.mjs';
 import {readAsiaReport} from './collect-asia.mjs';
 import {readDashboardTemplate} from './dashboard-template.mjs';
 import {dashboardContext} from './dashboard-context.mjs';
-import {dashboardResearchKeys} from './research-snapshot.mjs';
+import {dashboardResearchKeys,summarizeKoreaStatus} from './research-snapshot.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
@@ -90,6 +90,8 @@ export async function writePublicSite(template,data,history,output=resolve(root,
  await mkdir(output,{recursive:true});
  const snapshot=publicData(data),core={...snapshot},research={};
  for(const key of dashboardResearchKeys){if(Object.hasOwn(core,key)){research[key]=core[key];delete core[key];}}
+ const koreaStatus=summarizeKoreaStatus(snapshot);
+ if(koreaStatus)core.korea_status=koreaStatus;
  if(Object.keys(research).length){
   const revision=createHash('sha256').update(JSON.stringify(research)).digest('hex');
   core.research_revision=revision;

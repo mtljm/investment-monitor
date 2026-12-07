@@ -1,5 +1,5 @@
 function koreaScreenReady(screen,now=Date.now()){
- if(screen?.status!=='ok'||!screen.rows?.length)return false;const age=now-Date.parse(screen.collected_at_utc),local=new Date(now+9*3600000),weekend=[0,6].includes(local.getUTCDay())||local.getUTCDay()===1&&local.getUTCHours()<17;
+ if(screen?.status!=='ok'||!(screen.rows?.length??screen.total))return false;const age=now-Date.parse(screen.collected_at_utc),local=new Date(now+9*3600000),weekend=[0,6].includes(local.getUTCDay())||local.getUTCDay()===1&&local.getUTCHours()<17;
  return Number.isFinite(age)&&age>=-300000&&age<=(weekend?96:36)*3600000;
 }
 function setPlanUnit(unit){
