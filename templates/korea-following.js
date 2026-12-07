@@ -7,11 +7,12 @@ function setPlanUnit(unit){
  for(const [id,title] of [['plan-capital','자본'],['plan-entry','가정 진입가'],['plan-stop','가정 손절가']])$(id).parentElement.firstChild.textContent=title+' ('+unit+')';
  $('plan-capital').value=unit==='KRW'?'10000000':'10000';box.querySelector('p').textContent=unit+' 종목의 위험 예산과 가정 수량입니다. 자본·진입·이탈 기준을 직접 입력하며 주문과 연결되지 않습니다.';plannedSymbol=null;
 }
-function renderKoreanFollowing(){
+function renderKoreanFollowing(direct=null){
  setPlanUnit('KRW');const screen=data.korea_screen,ready=koreaScreenReady(screen)&&data.korea_screen_update?.daily?.status!=='error';
- const rows=(screen?.rows||[]).map(row=>({...row,reading:followingObservationReading(ready?row.reading:{missing:true,state:'분석 보류',reason:'한국 데이터 수집 시각 확인 필요'},row,'KR')}));
- const matches=followingFilterPredicate('KR',screen?.config?.rules);
- const filtered=rows.filter(row=>matches(row,row.reading));
+ const targets=screen?.rows||[];
+ const rows=(direct?targets.filter(row=>row.symbol===direct):targets).map(row=>({...row,reading:followingObservationReading(ready?row.reading:{missing:true,state:'분석 보류',reason:'한국 데이터 수집 시각 확인 필요'},row,'KR')}));
+ const matches=direct?null:followingFilterPredicate('KR',screen?.config?.rules);
+ const filtered=matches?rows.filter(row=>matches(row,row.reading)):rows;
  $('following-match-count').textContent='조건 일치 '+filtered.length+' / '+rows.length+'개';
  $('import-btn').title='GitHub Actions → Run workflow → market: asia로 한국 스캐너를 갱신합니다.';
  const updates=data.korea_screen_update||{},weeklyFailed=updates.rebalance?.status==='error';
@@ -20,10 +21,14 @@ function renderKoreanFollowing(){
  $('following-summary').textContent=screen?screen.day+' · 분석 가능 '+rows.filter(r=>!r.reading.missing).length+' / '+rows.length+'개':'한국 일봉 수집 대기';
  $('korea-screen-meta').textContent=screen?'네이버증권 일봉 · 목록 '+screen.listed_eligible+'개에서 선정 · '+c.universe.liquidity_days+'일 평균 추정 거래대금(종가×거래량) · 목록 재선정 토요일 10:30 KST · 표시 순서는 선정 대상 내 유동성순 · 분석 제외는 상태로 구분':'구성지수 편입 여부와 무관한 유동성 기반 대상입니다.';
  const limit=Number($('following-limit').value);$('korea-screen-count').textContent='검색 결과 '+filtered.length+'개 · 표시 '+Math.min(limit,filtered.length)+'개';
- if(!followingSymbol||!filtered.some(r=>r.symbol===followingSymbol))followingSymbol=filtered[0]?.symbol;
- let shown=filtered.slice(0,limit);const selected=filtered.find(r=>r.symbol===followingSymbol);if(selected&&!shown.includes(selected))shown=[...shown.slice(0,limit-1),selected];
- renderFollowingChoices(shown.map(row=>followingChoice(row,row.reading)).join('')||'<p>조건에 맞는 한국 종목이 없습니다.</p>');
- if(!selected){$('following-detail').innerHTML='<p>한국 종목 수집 결과 또는 검색 조건을 확인하세요.</p>';$('position-plan').hidden=true;clearPrincipleTrail();return;}
+ if(!direct&&(!followingSymbol||!filtered.some(r=>r.symbol===followingSymbol)))followingSymbol=filtered[0]?.symbol;
+ const selected=filtered.find(row=>row.symbol===(direct||followingSymbol));
+ if(!direct){
+  let shown=filtered.slice(0,limit);
+  if(selected&&!shown.includes(selected))shown=[...shown.slice(0,limit-1),selected];
+  renderFollowingChoices(shown.map(row=>followingChoice(row,row.reading)).join('')||'<p>조건에 맞는 한국 종목이 없습니다.</p>');
+ }
+ if(!selected){$('following-detail').innerHTML=direct?'<p>'+esc(direct)+' 종목은 현재 한국 관찰 목록에서 확인할 수 없습니다.</p>':'<p>한국 종목 수집 결과 또는 검색 조건을 확인하세요.</p>';$('position-plan').hidden=true;clearPrincipleTrail();return;}
  const v=selected.reading;
  const labels=r?followingConditionDefinitions('KR',r,followingRecoveryWindows.KR):[];
  const headline='<header class="research-detail-head"><div><h2>'+esc(selected.name)+' · '+esc(selected.symbol)+'</h2><p class="following-detail-status">'+followingStateBadge(v)+'<span>'+esc(screen.day)+' · KRW</span></p></div><a class="btn" href="https://m.stock.naver.com/domestic/stock/'+encodeURIComponent(selected.symbol)+'/total" target="_blank" rel="noopener noreferrer">가격 차트 ↗</a></header>'+followingChart(selected,v,'KR',screen.day,r);

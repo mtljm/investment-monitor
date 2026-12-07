@@ -3751,3 +3751,7 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
 .rally-state-counts > [data-state="met"] {background:#e8f6f0;color:#17634c}
 .rally-state-counts > [data-state="forming"] {background:#fff4d6;color:#6d4f00}
 .rally-state-counts > [data-state="not_met"] {background:#fff0f1;color:#94333c}
+
+.following-direct {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.following-direct input {min-width:0;flex:1 1 100%;max-width:680px;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:16px}
+#following .following-workspace:has(.following-picker[hidden]) {grid-template-columns:minmax(0,1fr)}
