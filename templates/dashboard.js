@@ -1,5 +1,5 @@
 'use strict';
-let data=JSON.parse(document.getElementById('monitor-data').textContent);
+let data=decodeDashboardHistories(JSON.parse(document.getElementById('monitor-data').textContent));
 let sortKey='snapshot_rank',ascending=true;
 const $=id=>document.getElementById(id);
 const numberFormats=new Map();

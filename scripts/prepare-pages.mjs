@@ -9,6 +9,7 @@ import {readAsiaReport} from './collect-asia.mjs';
 import {readDashboardTemplate} from './dashboard-template.mjs';
 import {dashboardContext} from './dashboard-context.mjs';
 import {dashboardResearchKeys,summarizeKoreaStatus} from './research-snapshot.mjs';
+import {encodeDashboardHistories} from './dashboard-history.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
@@ -97,7 +98,7 @@ export async function writePublicSite(template,data,history,output=resolve(root,
   core.research_revision=revision;
   await writeFile(resolve(output,'research.json'),JSON.stringify({version:1,revision,data:research}));
  }
- await writeFile(resolve(output,'index.html'),renderPublicHtml(template,core));
+ await writeFile(resolve(output,'index.html'),renderPublicHtml(template,encodeDashboardHistories(core)));
  await writeFile(resolve(output,'.nojekyll'),'');
  await writeFile(resolve(output,'history.json'),JSON.stringify(history));
  await writeFile(resolve(output,'latest.json'),JSON.stringify({version:1,data:snapshot,history}));
