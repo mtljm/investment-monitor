@@ -3762,3 +3762,6 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
 .following-risk-panel > p {margin:7px 0}
 #following-detail .following-risk-panel .research-metrics {grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));margin:9px 0;gap:8px}
 .following-risk-panel .research-metric small {overflow-wrap:anywhere}
+
+.reading-card {scroll-margin-top:85px}
+.reading-pagination {flex-wrap:wrap}
