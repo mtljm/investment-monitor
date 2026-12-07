@@ -3739,3 +3739,15 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
  .watch-mobile-price {display:block;font-size:.82rem;margin-top:5px;overflow-wrap:anywhere}
  .watch-mobile-price small {display:block;color:#506574}
 }
+
+.overview-snapshot {grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+#rally-quality-monitor {scroll-margin-top:85px}
+.rally-index {align-self:start}
+.rally-index > summary {cursor:pointer;min-height:48px;font-size:1rem;font-weight:600}
+.rally-index-title {display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px}
+.rally-index-title small {font-size:.8rem;color:#506574;font-weight:400}
+.rally-state-counts {display:flex;flex-wrap:wrap;gap:5px 8px;margin:10px 0 0;font-size:.78rem}
+.rally-state-counts > span {padding:4px 8px;border-radius:5px;background:#eff3f6;color:#415b6d}
+.rally-state-counts > [data-state="met"] {background:#e8f6f0;color:#17634c}
+.rally-state-counts > [data-state="forming"] {background:#fff4d6;color:#6d4f00}
+.rally-state-counts > [data-state="not_met"] {background:#fff0f1;color:#94333c}
