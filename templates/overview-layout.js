@@ -1,3 +1,15 @@
+const overviewMarkup=new WeakMap();
+function updateOverviewMarkup(target,html){
+ if(overviewMarkup.get(target)===html)return;
+ const expanded=target.querySelector('details')?.open===true;
+ target.innerHTML=html;
+ const disclosure=target.querySelector('details');
+ if(expanded&&disclosure)disclosure.open=true;
+ overviewMarkup.set(target,html);
+}
+function updateOverviewLabel(target,value){
+ if(target&&target.textContent!==value)target.textContent=value;
+}
 function initOverviewLayout(){
  const sections=[...document.querySelectorAll('.overview-section')],button=$('overview-expand');
  function sync(){const all=sections.every(el=>el.open);button.textContent=all?'상세 모두 접기':'상세 모두 펼치기';button.setAttribute('aria-expanded',String(all));}

@@ -438,7 +438,7 @@ initThreeLow();
 
 render();
 setInterval(()=>updateFreshness(true),60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateFreshness();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateFreshness(true);});
 
 
 $('asia-market-filter').addEventListener('change',renderAsia);

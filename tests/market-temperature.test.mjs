@@ -42,7 +42,8 @@ testCases("온도 데이터가 부족하거나 수집이 지연되면 보류한�
    const el={innerHTML:'',dataset:{},querySelector:()=>null};
    const renderSource=(await readFile(new URL('../templates/market-temperature.js',import.meta.url),'utf8')).split('function renderTemperature(){')[1];
    const context={calculateTemperature:calculate,data:{rows:rows(),collected_at_utc:'2026-11-17T08:00:00Z'},collectionHealth:()=>({late:true,invalid:false,expectedDay:'2026-11-16'}),priceHealth:()=> 'current',$:()=>el,esc:String,num:v=>String(v??'—'),localTime:String};
-   vm.runInNewContext('function renderTemperature(){'+renderSource+';renderTemperature();',context);
+   const layout=await readFile(new URL('../templates/overview-layout.js',import.meta.url),'utf8');
+   vm.runInNewContext(layout+';function renderTemperature(){'+renderSource+';renderTemperature();',context);
    assert.match(el.innerHTML,/갱신 확인 필요/);assert.ok(!el.innerHTML.includes('aria-valuenow='));
   }],
 ]);
