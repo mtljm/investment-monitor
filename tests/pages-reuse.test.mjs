@@ -48,16 +48,21 @@ testCases("이전 HTML 복구와 분리된 추세추종 자료 검증", [
   }],
   ['게시 HTML에서 추세추종 데이터를 분리하고 이전 스냅샷 경로도 복구한다', async()=>{
    const timeframes={version:1,rows:[{key:'US:TEST',day:'2026-11-16',collected_at_utc:new Date(data.collected_at_utc).toISOString(),hourly:null,fourHour:null}]};
+   const korea_screen_update={daily:{status:'error',checked_at_utc:'2026-11-16T08:45:00.000Z',note:'일일 갱신 실패'}};
    const out=await mkdtemp(join(tmpdir(),'pages-research-'));
    try{
-    await writePublicSite('<script id="monitor-data" type="application/json">__MONITOR_DATA__</script>',{...data,timeframes},history,out);
+    await writePublicSite('<script id="monitor-data" type="application/json">__MONITOR_DATA__</script>',{...data,timeframes,korea_screen_update},history,out);
     const html=await readFile(join(out,'index.html'),'utf8'),core=embeddedData(html);
     const research=await readFile(join(out,'research.json'),'utf8');
     assert.equal(core.timeframes,undefined);
+    assert.equal(core.korea_screen_update,undefined);
+    assert.deepEqual(core.korea_status,{screen:null,updates:korea_screen_update});
     assert.match(core.research_revision,/^[a-f0-9]{64}$/);
     assert.equal(JSON.parse(research).revision,core.research_revision);
     const latest=JSON.parse(await readFile(join(out,'latest.json'),'utf8'));
     assert.deepEqual(latest.data.timeframes,timeframes);
+    assert.equal(latest.data.korea_status,undefined);
+    assert.deepEqual(latest.data.korea_screen_update,korea_screen_update);
     const files={'index.html':html,'research.json':research,'history.json':JSON.stringify(history)};
     const mock=server(files),base='https://example.github.io/monitor/';
     assert.deepEqual((await readPublishedSnapshot(base,mock.fetch)).data.timeframes,timeframes);
