@@ -15,9 +15,9 @@
  const month=t=>Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
  function metrics(t,cpi,jobs){
   const rates=Array.from({length:6},(_,i)=>jobs.get(t-i));
-  if(!(cpi.get(t)>0&&cpi.get(t-12)>0)||!rates.every(Number.isFinite))return null;
-  const inflation=(cpi.get(t)/cpi.get(t-12)-1)*100,delta=(rates[0]+rates[1]+rates[2]-rates[3]-rates[4]-rates[5])/3;
-  return {inflation,delta,label:inflation>=3&&delta>=.3-1e-9?'물가 압력·고용 둔화 동시 경고':inflation>=3?'물가 압력 관찰':delta>=.3-1e-9?'고용 둔화 관찰':'두 경고 조건 미충족'};
+  
+  const inflation=cpi.get(t)>0&&cpi.get(t-12)>0?(cpi.get(t)/cpi.get(t-12)-1)*100:null,delta=rates.every(Number.isFinite)?(rates[0]+rates[1]+rates[2]-rates[3]-rates[4]-rates[5])/3:null;
+  return {inflation,delta,label:inflation===null||delta===null?'동시 판정 보류 · 비교월 자료 부족':inflation>=3&&delta>=.3-1e-9?'물가 압력·고용 둔화 동시 경고':inflation>=3?'물가 압력 관찰':delta>=.3-1e-9?'고용 둔화 관찰':'두 경고 조건 미충족'};
  }
  async function refresh(){
   if(button.disabled)return;button.disabled=true;state.textContent='미국 월별 자료 조회 중…';
@@ -27,8 +27,8 @@
    const today=new Date(),age=today.getUTCFullYear()*12+today.getUTCMonth()-t;
    if(!r||age<0||age>2)throw Error();
    state.textContent=month(t)+' · '+r.label;
-   detail.textContent='소비자물가 전년비 '+r.inflation.toFixed(2)+'% · 평균 실업률 변화 '+r.delta.toFixed(2)+'%p · 실업률 '+jobs.get(t).toFixed(1)+'%';
-   const body=Array.from({length:6},(_,i)=>{const k=t-i,v=metrics(k,cpi,jobs);return '<tr><th scope="row">'+month(k)+'</th><td>'+(v?v.inflation.toFixed(2)+'%':'—')+'</td><td>'+(v?v.delta.toFixed(2)+'%p':'—')+'</td><td>'+(v?v.label:'자료 부족')+'</td></tr>';}).join('');
+   detail.textContent='소비자물가 전년비 '+(r.inflation===null?'비교월 미발표':r.inflation.toFixed(2)+'%')+' · 평균 실업률 변화 '+(r.delta===null?'자료 부족':r.delta.toFixed(2)+'%p')+' · 실업률 '+jobs.get(t).toFixed(1)+'%';
+   const body=Array.from({length:6},(_,i)=>{const k=t-i,v=metrics(k,cpi,jobs);return '<tr><th scope="row">'+month(k)+'</th><td>'+(v.inflation!==null?v.inflation.toFixed(2)+'%':'—')+'</td><td>'+(v.delta!==null?v.delta.toFixed(2)+'%p':'—')+'</td><td>'+(v?v.label:'자료 부족')+'</td></tr>';}).join('');
    history.innerHTML='<table><thead><tr><th>기준월</th><th>물가 전년비</th><th>평균 실업률 변화</th><th>관찰 결과</th></tr></thead><tbody>'+body+'</tbody></table>';loaded=true;
   }catch{loaded=false;state.textContent='판정 보류 · 최신 공통월 또는 원자료 확인 필요';detail.textContent='';history.textContent='';}
   finally{button.disabled=false;}
