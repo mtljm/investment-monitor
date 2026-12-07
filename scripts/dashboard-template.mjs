@@ -14,7 +14,8 @@ export async function readDashboardTemplate(){
  const principles=(await readFile(new URL('./trend-principles.mjs',import.meta.url),'utf8')).replaceAll('export ','');
  const strategyUi=await readFile(new URL('following-principles.js',templates),'utf8');
  const research=(await readFile(new URL('./research-snapshot.mjs',import.meta.url),'utf8')).replaceAll('export ','');
- const js=research+'\n'+principles+'\n'+strategyUi+'\n'+validator+'\n'+observation+'\n'+scripts.join('\n').replace('__THREE_LOW_CONFIG__',()=>threeJson).replace('__READING_NOTES__',()=>notesJson);
+ const historyCodec=(await readFile(new URL('./dashboard-history.mjs',import.meta.url),'utf8')).replaceAll('export ','');
+ const js=historyCodec+'\n'+research+'\n'+principles+'\n'+strategyUi+'\n'+validator+'\n'+observation+'\n'+scripts.join('\n').replace('__THREE_LOW_CONFIG__',()=>threeJson).replace('__READING_NOTES__',()=>notesJson);
  if(!html.includes('__DASHBOARD_CSS__')||!html.includes('__DASHBOARD_JS__'))throw new Error('대시보드 소스 삽입 위치가 없습니다.');
  if(/<\/style/i.test(css)||/<\/script/i.test(js))throw new Error('대시보드 소스에 닫기 태그를 사용할 수 없습니다.');
  return html.replace('__DASHBOARD_CSS__',()=>css).replace('__DASHBOARD_JS__',()=>js);

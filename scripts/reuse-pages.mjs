@@ -1,3 +1,4 @@
+import {decodeDashboardHistories} from './dashboard-history.mjs';
 import {attachDashboardResearch} from './research-snapshot.mjs';
 import {readAsiaReport} from './collect-asia.mjs';
 import {readDashboardTemplate} from './dashboard-template.mjs';
@@ -9,7 +10,7 @@ export const publishedSnapshotCharacterLimit=8000000;
 export function embeddedData(html){
  const json=html.match(/<script\s+id="monitor-data"\s+type="application\/json">([\s\S]*?)<\/script>/)?.[1];
  if(!json)throw Error('게시된 HTML에서 시장 데이터를 찾지 못했습니다.');
- return JSON.parse(json);
+ return decodeDashboardHistories(JSON.parse(json));
 }
 export function validateSnapshot(data,history){
  if(!Number.isFinite(Date.parse(data?.collected_at_utc))||!Array.isArray(data?.rows)||!data.rows.length)throw Error('재사용할 시장 데이터가 올바르지 않습니다.');
