@@ -20,20 +20,26 @@ function timeframeFor(report,key){
  }
  return frames.get(key);
 }
+const principleReadingsByRow=new WeakMap();
 function principleReading(reading,row,market){
  if(reading?.missing)return reading;
+ const sample=timeframeFor(data.timeframes,market+':'+row.symbol),sourceAt=market==='KR'?data.korea_screen?.collected_at_utc:data.collected_at_utc;
+ const fresh=sample?.day===reading.day&&Date.parse(sample.collected_at_utc)>=Date.parse(sourceAt)&&Date.parse(sample.collected_at_utc)<=Date.now()+300000;
+ const frames=fresh?sample:null;
+ const cached=principleReadingsByRow.get(row);
+ if(cached?.reading===reading&&cached.market===market&&cached.frames===frames)return cached.result;
  let daily=reading.entryPrinciples;
  if(market==='US'){
   const history=row.group==='지수'?followingChartRow(row).history:row.history;
   const bars=(history||[]).filter(b=>new Date(b.time*1000).toISOString().slice(0,10)<=reading.day);
   daily=trendSignal(bars);
  }
- const sample=timeframeFor(data.timeframes,market+':'+row.symbol),sourceAt=market==='KR'?data.korea_screen?.collected_at_utc:data.collected_at_utc;
- const fresh=sample?.day===reading.day&&Date.parse(sample.collected_at_utc)>=Date.parse(sourceAt)&&Date.parse(sample.collected_at_utc)<=Date.now()+300000;
- const frames=fresh?sample:null,agreement=timeframeAgreement(daily,frames?.hourly,frames?.fourHour);
+ const agreement=timeframeAgreement(daily,frames?.hourly,frames?.fourHour);
  const samples=market==='KR'?(row.recent||[]).filter(b=>b.day<=reading.day).map(b=>({...b,sma20:b.fast,sma50:b.medium,sma200:b.slow})):(row.history||[]).filter(b=>Number.isFinite(b.time)&&new Date(b.time*1000).toISOString().slice(0,10)<=reading.day).map(b=>({...b,day:new Date(b.time*1000).toISOString().slice(0,10)}));
  const inverseBase=inverseBaseObservation(samples,reading);
- return {...reading,entryPrinciples:daily,principleFrames:frames,agreement,inverseBase,state:inverseBase.watch&&!agreement.entry?'역배열 수렴 · 저점 안정 관찰':agreement.label};
+ const result={...reading,entryPrinciples:daily,principleFrames:frames,agreement,inverseBase,state:inverseBase.watch&&!agreement.entry?'역배열 수렴 · 저점 안정 관찰':agreement.label};
+ principleReadingsByRow.set(row,{reading,market,frames,result});
+ return result;
 }
 function principleStatePass(reading,state){return state==='inverse-base'?reading.inverseBase?.watch===true:state==='entry'?reading.agreement?.entry===true:state==='long'?reading.agreement?.entry===true&&reading.entryPrinciples?.direction==='long':state==='short'?reading.agreement?.entry===true&&reading.entryPrinciples?.direction==='short':state==='mixed'?reading.entryPrinciples?.alignment==='mixed':false;}
 function inverseBaseDetail(reading){

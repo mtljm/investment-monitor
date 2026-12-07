@@ -29,11 +29,11 @@ function followingStateMatches(reading,state,window){
  }
 }
 function followingFilterPredicate(market,rules){
- const query=$('following-search').value.trim().toLowerCase(),scope=$('following-scope').value,state=$('following-state').value;
+ const query=$('following-search').value.normalize('NFKC').trim().toLowerCase(),scope=$('following-scope').value,state=$('following-state').value;
  const selected=selectedFollowingConditions(market),minimum=followingMinimumCounts[market],window=followingRecoveryWindows[market];
  const alignment=followingAlignmentSelections[market],extension=followingExtensionCaps[market];
  return (row,reading)=>(scope==='all'||(market==='KR'?row.market:row.group)===scope)
-  && (!query||(row.symbol+' '+row.name).toLowerCase().includes(query))
+  && (!query||(row.symbol+' '+row.name).normalize('NFKC').toLowerCase().includes(query))
   && followingStateMatches(reading,state,window) && followingConditionsPass(reading,selected,minimum,window)
   && followingAlignmentPass(reading,market,rules,alignment) && followingExtensionPass(reading,market,rules,extension);
 }

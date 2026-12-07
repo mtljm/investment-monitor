@@ -80,7 +80,9 @@ function initQuickSearch(){
  });
  input.addEventListener('input',()=>{
   render();
-  if(!loadFailure&&(scope==='KR'||scope==='ALL'&&(/\p{Script=Hangul}/u.test(input.value)||/^\d{3,6}$/.test(input.value.trim()))))loadKorea();
+  const query=input.value.normalize('NFKC').trim();
+  const couldBeKorean=/\p{Script=Hangul}/u.test(query)||/^(?:[0-9]{3,6}|[0-9][0-9A-Za-z]{5})$/.test(query);
+  if(!loadFailure&&(scope==='KR'||scope==='ALL'&&couldBeKorean))loadKorea();
  });
  modal.addEventListener('click',event=>{
   const scopeButton=event.target.closest('[data-quick-market]');
