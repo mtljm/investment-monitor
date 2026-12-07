@@ -3765,3 +3765,6 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
 
 .reading-card {scroll-margin-top:85px}
 .reading-pagination {flex-wrap:wrap}
+
+.following-review-nav {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0;color:#506574;font-size:.83rem}
+.following-review-nav .btn:disabled {opacity:.5;cursor:default}
