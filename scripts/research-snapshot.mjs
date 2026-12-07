@@ -20,6 +20,6 @@ export function summarizeKoreaStatus(data){
    status:korea.status,day:korea.day,collected_at_utc:korea.collected_at_utc,universe_at_utc:korea.universe_at_utc,
    total:korea.rows.length,available:korea.rows.filter(row=>!row.reading?.missing).length,requestErrors:korea.request_errors,
   }:null,
-  updates,
+  updates:updates??null,
  };
 }

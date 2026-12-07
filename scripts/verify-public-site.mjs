@@ -4,7 +4,7 @@ import {setTimeout} from 'node:timers/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {embeddedData} from './reuse-pages.mjs';
-import {attachDashboardResearch} from './research-snapshot.mjs';
+import {attachDashboardResearch,summarizeKoreaStatus} from './research-snapshot.mjs';
 
 export async function verifyPublicAttempt(base,expected,fetcher=fetch){
  const signal=AbortSignal.timeout(10000),stamp=Date.now().toString();
@@ -22,6 +22,10 @@ export async function verifyPublicAttempt(base,expected,fetcher=fetch){
  if(core.research_revision){
   const envelope=await (await get('research.json')).json();
   core=await attachDashboardResearch(core,envelope);
+ }
+ if(Object.hasOwn(core,'korea_status')){
+  if(!isDeepStrictEqual(core.korea_status,summarizeKoreaStatus(snapshot.data)))throw Error('게시 HTML의 한국 수집 요약이 스냅샷과 일치하지 않습니다.');
+  delete core.korea_status;
  }
  if(!isDeepStrictEqual(core,snapshot.data))throw Error('게시 HTML·분석 자료가 스냅샷과 일치하지 않습니다.');
 }
