@@ -161,6 +161,7 @@ function toast(message){$('toast').textContent=message;$('toast').hidden=false;c
 function setWatchSort(key){
  ascending=key===sortKey?!ascending:key==='snapshot_rank'||key==='symbol';
  sortKey=key;
+ storeDisplayPreferences();
  renderTable();
 }
 document.querySelectorAll('#watch-list [data-sort]').forEach(button=>button.addEventListener('click',()=>setWatchSort(button.dataset.sort)));
@@ -411,9 +412,9 @@ function refreshDaily(selector){
 dailyHost.addEventListener('click',event=>{
  const button=event.target.closest('button');
  if(button?.hasAttribute('data-daily-range')){
-  detailRange=Number(button.dataset.dailyRange);detailSelectedTime=null;refreshDaily('[data-daily-range="'+detailRange+'"]');
+  detailRange=Number(button.dataset.dailyRange);detailSelectedTime=null;storeDisplayPreferences();refreshDaily('[data-daily-range="'+detailRange+'"]');
  }else if(button?.hasAttribute('data-daily-mode')){
-  detailMode=button.dataset.dailyMode;refreshDaily('[data-daily-mode="'+detailMode+'"]');
+  detailMode=button.dataset.dailyMode;storeDisplayPreferences();refreshDaily('[data-daily-mode="'+detailMode+'"]');
  }else inspectPointer(event);
 });
 dailyHost.addEventListener('change',event=>{
@@ -421,9 +422,11 @@ dailyHost.addEventListener('change',event=>{
  if(key==='guides')detailGuides=event.target.checked;
  else if(Object.hasOwn(chartLayers,key))chartLayers[key]=event.target.checked;
  else return;
+ storeDisplayPreferences();
  refreshDaily('[data-chart-layer="'+key+'"]');
 });
 
+initDisplayPreferences();
 initOverviewLayout();
 initResearch();
 initReadings();

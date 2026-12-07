@@ -65,7 +65,7 @@ function initFollowingFilters(){
  panel.addEventListener('change',event=>{
   const control=event.target,market=$('following-market').value,value=control.value;
   switch(control.id){
-   case 'following-market':updateFreshness();return;
+   case 'following-market':storeDisplayPreferences();updateFreshness();return;
    case 'following-scope':followingSelection[market].scope=value;break;
    case 'following-state':followingSelection[market].state=value;break;
    case 'following-limit':break;

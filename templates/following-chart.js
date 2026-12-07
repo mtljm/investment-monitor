@@ -181,9 +181,9 @@ function attachFollowingChart(row,reading,market,asOf,rules){
   redraw(focus);
  });
  chart.addEventListener('change',event=>{
-  if(event.target.hasAttribute('data-following-range')){options.range=Number(event.target.value);reset();redraw('[data-following-range]');return;}
+  if(event.target.hasAttribute('data-following-range')){options.range=Number(event.target.value);storeDisplayPreferences();reset();redraw('[data-following-range]');return;}
   const layer=event.target.dataset.chartLayer;
-  if(layer){options[layer]=event.target.checked;redraw('[data-chart-layer="'+layer+'"]');}
+  if(layer){options[layer]=event.target.checked;storeDisplayPreferences();redraw('[data-chart-layer="'+layer+'"]');}
  });
  const selected=points.findIndex(point=>point.day===navigation.selected);
  select(selected>=0?selected:count-1);
