@@ -49,12 +49,12 @@ function setDataNotice(summary,detail,warning=false){
  if(title.textContent!==summary)title.textContent=summary;
  if(body.textContent!==detail)body.textContent=detail;
 }
-function updateFreshness(){
- if(!$('watchlist').hidden&&!$('following').hidden&&$('following-market').value==='KR'){renderFollowing();return;}
+function updateFreshness(periodic=false){
+ if(!$('watchlist').hidden&&!$('following').hidden&&$('following-market').value==='KR'){renderFollowing(periodic);return;}
  if(!$('watchlist').hidden){$('import-btn').title='GitHub Actions → Run workflow → market: us로 미국 데이터를 갱신합니다.';}
  if(!$('readings').hidden){$('data-context').hidden=true;return;}
  if(typeof renderFollowing==='function'&&!$('watchlist').hidden&&!$('following').hidden){
-  renderFollowing();
+  renderFollowing(periodic);
   if(data.research_revision)return;
  }
  if(!$('asia').hidden){asiaNotice();return;}
@@ -425,7 +425,7 @@ restoreViewLocation();
 initThreeLow();
 
 render();
-setInterval(updateFreshness,60000);
+setInterval(()=>updateFreshness(true),60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateFreshness();});
 
 

@@ -34,8 +34,8 @@ function renderFollowingChoices(markup){
 }
 function followingNotes(symbol,content){
  const current=$('following-detail').querySelector('.following-notes');
- const open=current?.dataset.symbol===symbol&&current.open;
- return '<details class="following-notes" data-symbol="'+esc(symbol)+'"'+(open?' open':'')+'><summary>세부 판정 및 관찰 이력</summary>'+content+'</details>';
+ const open=current?.dataset.followingNotes===symbol&&current.open;
+ return '<details class="following-notes" data-following-notes="'+esc(symbol)+'"'+(open?' open':'')+'><summary>세부 판정 및 관찰 이력</summary>'+content+'</details>';
 }
 let researchRequest=null,researchLoadError=null;
 function loadResearch({retry=false}={}){
@@ -71,13 +71,20 @@ function researchReady(){
  if(!researchRequest&&!researchLoadError)loadResearch().catch(()=>{});
  return false;
 }
-function renderFollowing(){
+let followingRenderState;
+function renderFollowing(periodic=false){
+ const korea=$('following-market').value==='KR';
+ const health=korea?null:collectionHealth(data);
+ const freshness=korea?koreaScreenReady(data.korea_screen):[health.expectedDay,health.invalid,health.late].join('|');
+ const next={data,korea,freshness,error:researchLoadError};
+ if(periodic&&followingRenderState&&Object.keys(next).every(key=>next[key]===followingRenderState[key]))return;
+ followingRenderState=next;
  if(!researchReady())return;
- const korea=$('following-market').value==='KR';$('korea-screen-tools').hidden=!korea;$('following-limit-field').hidden=!korea;
+ $('korea-screen-tools').hidden=!korea;$('following-limit-field').hidden=!korea;
  const control=$('following-scope');if(control.dataset.market!==(korea?'KR':'US')){control.dataset.market=korea?'KR':'US';control.innerHTML=korea?'<option value="all">한국 전체 대상</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option>':'<option value="대형주">관찰 대형주</option><option value="지수 ETF">지수 ETF</option><option value="지수">시장 지수</option><option value="all">미국 전체 대상</option>';followingSymbol=null;}
  renderFollowingFilters(korea?'KR':'US',data.korea_screen?.config?.rules);
  if(korea){renderKoreanFollowing();return;}setPlanUnit('USD');
- const asOf=expectedMarketDay(),health=collectionHealth(data);
+ const asOf=health.expectedDay;
  const all=followingTargets().map(row=>({row,reading:followingObservationReading(asOf&&!health.invalid&&!health.late?followingFor(row,asOf):{missing:true,state:'분석 보류',reason:'수집 시각과 최근 마감 거래일 확인 필요'},row,'US')}));
  const matches=followingFilterPredicate('US',null);
  const filtered=all.filter(({row,reading})=>matches(row,reading));

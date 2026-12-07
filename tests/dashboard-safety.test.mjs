@@ -43,7 +43,7 @@ testCases("갱신 일정·마감 일봉·BTC 시세의 최신성", [
    assert.ok(html.includes('매일 오전 7시 37분 목표'));
    assert.ok(!html.includes('매일 오전 8시'));
    assert.ok(html.includes('row.map(csvCell)'));
-   assert.ok(html.includes('setInterval(updateFreshness,60000)'));
+   assert.ok(html.includes('setInterval(()=>updateFreshness(true),60000)'));
   }],
   ['BTC daily freshness uses a 36-hour clock even on US weekends and holidays', ()=>{
    const row={group:'시장지표',symbol:'BTC-USD',status:'ok',bar_time_utc:'2026-11-14T00:00:00Z'};
