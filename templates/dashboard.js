@@ -77,10 +77,10 @@ function dollarAmount(v){return Number.isFinite(v)?num(v/1e8)+'억 달러':'—'
 function dollarVolume(r){return Number.isFinite(r.ranking_dollar_volume)?r.ranking_dollar_volume:Number.isFinite(r.close)&&Number.isFinite(r.volume)?r.close*r.volume:null;}
 function collectionSummary(){const total=displayRows().length;return '기본 '+data.rows.length+'개 + 추가 ETF '+(total-data.rows.length)+'개 = 총 '+total+'개';}
 function visibleRows(){
- const q=$('search').value.trim().toLowerCase(),trend=$('trend').value;
+ const q=$('search').value.normalize('NFKC').trim().toLowerCase(),trend=$('trend').value;
  const rows=data.rows.filter(r=>{
   if(r.group!=='대형주'||r.watchlist_pinned||!Number.isInteger(r.snapshot_rank)||r.snapshot_rank<1||r.snapshot_rank>20)return false;
-  if(q&&!(r.symbol+' '+r.name).toLowerCase().includes(q))return false;
+  if(q&&!(r.symbol+' '+r.name).normalize('NFKC').toLowerCase().includes(q))return false;
   if(trend==='error')return priceHealth(r)!=='current';
   if(trend==='up')return gap(r)>0;
   if(trend==='down')return gap(r)<0;
@@ -94,8 +94,20 @@ function visibleRows(){
 }
 function renderTable(){
  const rows=visibleRows();
- $('rows').innerHTML=rows.length?rows.map(r=>'<tr data-symbol="'+esc(r.symbol)+'" tabindex="0" aria-label="'+esc(r.name)+' 상세"><td><span class="symbol">'+esc(r.symbol)+'</span><span class="company">'+esc(r.name)+'</span>'+'</td><td>'+num(r.close)+'<span class="company">'+esc(r.unit)+'</span><span class="company high52-reading" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</span></td><td class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</td><td class="'+cls(r.change_5d_pct)+'">'+pct(r.change_5d_pct)+'</td><td class="'+cls(r.change_20d_pct)+'">'+pct(r.change_20d_pct)+'</td><td class="'+cls(gap(r))+'">'+pct(gap(r))+'</td><td>'+dollarAmount(dollarVolume(r))+'<span class="company">'+num(r.volume,0)+'주</span><span class="company">20일 평균 '+num(r.volume_ratio)+'×</span>'+'</td><td>'+badge(r)+'<span class="watch-trend">'+(Number.isFinite(gap(r))?(gap(r)>=0?'SMA20 이상':'SMA20 아래'):'추세 확인 불가')+'</span></td></tr>').join(''):'<tr><td colspan="8" class="empty">조건에 맞는 종목이 없습니다.</td></tr>';
- $('count').textContent=rows.length+'개 표시 · 시가총액 상위 20개 기준';
+ const direction=ascending?'오름차순':'내림차순';
+ $('watch-sort').value=sortKey;
+ $('watch-sort-direction').textContent=direction+(ascending?' ↑':' ↓');
+ $('watch-sort-direction').setAttribute('aria-label',direction+'. '+(ascending?'내림차순':'오름차순')+'으로 변경');
+ $('watch-reset').hidden=(!$('search').value&&$('trend').value==='all');
+ document.querySelectorAll('#watch-list [data-sort]').forEach(button=>{
+  const selected=button.dataset.sort===sortKey;
+  button.textContent=button.textContent.replace(/ [↕↑↓]$/,selected?(ascending?' ↑':' ↓'):' ↕');
+  const header=button.closest('th');
+  if(selected)header.setAttribute('aria-sort',ascending?'ascending':'descending');
+  else if(!header.querySelector('[data-sort="'+sortKey+'"]'))header.removeAttribute('aria-sort');
+ });
+ $('rows').innerHTML=rows.length?rows.map(r=>'<tr data-symbol="'+esc(r.symbol)+'" tabindex="0" aria-label="'+esc(r.name)+' 상세"><td><span class="symbol">'+esc(r.symbol)+'</span><span class="company">'+esc(r.name)+'</span><span class="watch-mobile-price">'+num(r.close)+' '+esc(r.unit)+' <small>SMA20 '+pct(gap(r))+'</small></span></td><td>'+num(r.close)+'<span class="company">'+esc(r.unit)+'</span><span class="company high52-reading" title="'+esc(high52Meta(r))+'">'+esc(high52Text(r))+'</span></td><td class="'+cls(r.change_1d_pct)+'">'+pct(r.change_1d_pct)+'</td><td class="'+cls(r.change_5d_pct)+'">'+pct(r.change_5d_pct)+'</td><td class="'+cls(r.change_20d_pct)+'">'+pct(r.change_20d_pct)+'</td><td class="'+cls(gap(r))+'">'+pct(gap(r))+'</td><td>'+dollarAmount(dollarVolume(r))+'<span class="company">'+num(r.volume,0)+'주</span><span class="company">20일 평균 '+num(r.volume_ratio)+'×</span>'+'</td><td>'+badge(r)+'<span class="watch-trend">'+(Number.isFinite(gap(r))?(gap(r)>=0?'SMA20 이상':'SMA20 아래'):'추세 확인 불가')+'</span></td></tr>').join(''):'<tr><td colspan="8" class="empty">조건에 맞는 종목이 없습니다.</td></tr>';
+ $('count').textContent=rows.length+'개 표시';
 }
 function prepareDetailLayout(row){
  const alignment=indexMaAlignmentHtml(row);
@@ -146,7 +158,20 @@ function showDetail(symbol){
  $('detail').showModal();
 }
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
-document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{ascending=sortKey===b.dataset.sort?!ascending:false;sortKey=b.dataset.sort;renderTable();}));
+function setWatchSort(key){
+ ascending=key===sortKey?!ascending:key==='snapshot_rank'||key==='symbol';
+ sortKey=key;
+ renderTable();
+}
+document.querySelectorAll('#watch-list [data-sort]').forEach(button=>button.addEventListener('click',()=>setWatchSort(button.dataset.sort)));
+$('watch-sort').addEventListener('change',event=>setWatchSort(event.target.value));
+$('watch-sort-direction').addEventListener('click',()=>setWatchSort(sortKey));
+$('watch-reset').addEventListener('click',()=>{
+ $('search').value='';
+ $('trend').value='all';
+ renderTable();
+ $('search').focus();
+});
 $('search').addEventListener('input',renderTable);$('trend').addEventListener('change',renderTable);
 document.addEventListener('click',e=>{const jump=e.target.closest('[data-detail-jump]');if(jump){jumpDetailSection(jump.dataset.detailJump);return;}const el=e.target.closest('[data-symbol]');if(el)showDetail(el.dataset.symbol);});
 document.addEventListener('keydown',e=>{const el=e.target.closest('[data-symbol]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showDetail(el.dataset.symbol);}});
@@ -169,7 +194,6 @@ function activateView(view,focus=false){
   if(selected)$('current-view-label').textContent=b.textContent.trim().replace(/^\S\s*/, '');
  });
  $('view-title').textContent=views[view];
- $('export-btn').hidden=view!=='watchlist'||$('watch-list').hidden;
  const batch=view==='asia'?['asia','아시아']:['us','미국장'];
  const batchLink=$('import-btn');batchLink.hidden=view==='readings';batchLink.href='https://github.com/mtljm/investment-monitor/actions/workflows/daily-pages.yml';
  batchLink.textContent='데이터 갱신 ↗';batchLink.title='GitHub Actions에서 Run workflow → market: '+batch[0]+'를 선택해 '+batch[1]+' 데이터를 갱신합니다.';
@@ -185,7 +209,6 @@ function selectWatchMode(id, focus = false) {
   $(tab.dataset.watchMode).hidden = !selected;
   if (selected && focus) tab.focus();
  }
- $('export-btn').hidden = $('watchlist').hidden || id !== 'watch-list';
  updateFreshness();
 }
 const watchModeTabs = [...document.querySelectorAll('[data-watch-mode]')];

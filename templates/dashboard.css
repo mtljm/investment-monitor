@@ -3727,3 +3727,15 @@ main > .hero .actions:has(:not([hidden])) {min-width:0}
 .market-status-issues button {text-align:left;min-height:42px}
 .market-status-issues small,.market-status-issues li>span {color:#506574}
 #following-condition-filter {scroll-margin-top:80px}
+
+.watch-list-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:8px 14px;color:#506574;font-size:.85rem;border-top:1px solid var(--line)}
+.watch-list-toolbar :is(#watch-reset,#export-btn) {min-height:40px}
+.watch-list-toolbar #export-btn {margin-inline-start:auto}
+.watch-mobile-sort,.watch-mobile-price {display:none}
+@media(max-width:760px){
+ #watch-list .watch-mobile-sort {display:flex;align-items:center;gap:6px;width:100%}
+ #watch-list .watch-mobile-sort select {min-width:0;flex:1}
+ #watch-list .watch-mobile-sort button {flex:none;white-space:nowrap}
+ .watch-mobile-price {display:block;font-size:.82rem;margin-top:5px;overflow-wrap:anywhere}
+ .watch-mobile-price small {display:block;color:#506574}
+}

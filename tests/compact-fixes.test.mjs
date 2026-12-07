@@ -77,9 +77,11 @@ testCases("대시보드 갱신 경고·브리핑·관찰 탭", [
    const watch = html.slice(html.indexOf('<section id="watchlist"'), html.indexOf('<div class="bottom-grid" id="data-status"'));
    assert.ok(watch.indexOf('id="watch-list"') < watch.indexOf('<section id="following"'));
    assert.match(watch, /aria-controls="following"/);
+   assert.ok(watch.indexOf('id="watch-list"') < watch.indexOf('id="export-btn"'));
+   assert.ok(watch.indexOf('id="export-btn"') < watch.indexOf('<section id="following"'));
    assert.doesNotMatch(html, /id="nav-technical"|id="nav-following"|id="analysis-rows"/);
    assert.match(html, /id="detail-stats"><\/div><details[^>]*id="detail-method"/);
-   const nodes = {watchlist: {hidden:false}, 'watch-list': {}, following: {}, 'export-btn': {}};
+   const nodes = {'watch-list': {}, following: {}};
    let freshness = 0;
    const tabs = ['watch-list','following'].map(mode => ({
     dataset:{watchMode:mode},
@@ -92,11 +94,10 @@ testCases("대시보드 갱신 경고·브리핑·관찰 탭", [
    select('following');
    assert.equal(nodes['watch-list'].hidden,true);
    assert.equal(nodes.following.hidden,false);
-   assert.equal(nodes['export-btn'].hidden,true);
    assert.equal(tabs[1]['aria-selected'],'true');
    assert.equal(freshness,1);
    select('watch-list');
    assert.equal(nodes.following.hidden,true);
-   assert.equal(nodes['export-btn'].hidden,false);assert.equal(freshness,2);
+   assert.equal(nodes['watch-list'].hidden,false);assert.equal(freshness,2);
   }],
 ]);
