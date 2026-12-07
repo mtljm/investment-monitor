@@ -1,6 +1,6 @@
 let followingSymbol=null,plannedSymbol=null,followingDirectSymbol=null;
 function researchInput(id){const value=$(id).value.trim();return value===''?NaN:Number(value);}
-function focusResearch(id){const el=$(id);el.scrollIntoView({block:'start',behavior:'smooth'});el.focus({preventScroll:true});}
+function focusResearch(id){const el=$(id);el.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}
 function researchMetric(label,value,note=''){return '<div class="research-metric"><dt>'+esc(label)+'</dt><dd>'+value+'</dd>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>';}
 function followingTargets(){return data.rows.filter(r=>['대형주','지수 ETF','지수'].includes(r.group));}
 const followingVolumeProxies={'^GSPC':'SPY','^NDX':'QQQ','^DJI':'DIA','^RUT':'IWM'};
