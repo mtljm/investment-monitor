@@ -1,0 +1,38 @@
+{
+ const box=document.getElementById('stagflation-monitor'),section=box.closest('details'),button=document.getElementById('stag-refresh');
+ const state=document.getElementById('stag-state'),detail=document.getElementById('stag-detail'),history=document.getElementById('stag-history');
+ let loaded=false;
+ async function series(id){
+  const response=await fetch('https://api.bls.gov/publicAPI/v2/timeseries/data/'+id,{signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error();const report=await response.json(),s=report.Results?.series?.[0];
+  if(report.status!=='REQUEST_SUCCEEDED'||s?.seriesID!==id)throw Error();
+  const values=new Map();
+  for(const r of s.data){
+   if(!/^M(0[1-9]|1[0-2])$/.test(r.period)||!/^\d{4}$/.test(r.year)||!/^\d+(\.\d+)?$/.test(r.value))continue;
+   values.set(Number(r.year)*12+Number(r.period.slice(1))-1,Number(r.value));
+  }return values;
+ }
+ const month=t=>Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
+ function metrics(t,cpi,jobs){
+  const rates=Array.from({length:6},(_,i)=>jobs.get(t-i));
+  if(!(cpi.get(t)>0&&cpi.get(t-12)>0)||!rates.every(Number.isFinite))return null;
+  const inflation=(cpi.get(t)/cpi.get(t-12)-1)*100,delta=(rates[0]+rates[1]+rates[2]-rates[3]-rates[4]-rates[5])/3;
+  return {inflation,delta,label:inflation>=3&&delta>=.3-1e-9?'물가 압력·고용 둔화 동시 경고':inflation>=3?'물가 압력 관찰':delta>=.3-1e-9?'고용 둔화 관찰':'두 경고 조건 미충족'};
+ }
+ async function refresh(){
+  if(button.disabled)return;button.disabled=true;state.textContent='미국 월별 자료 조회 중…';
+  try{
+   const [cpi,jobs]=await Promise.all([series('CUUR0000SA0'),series('LNS14000000')]);
+   const t=Math.max(...[...cpi.keys()].filter(k=>jobs.has(k))),r=metrics(t,cpi,jobs);
+   const today=new Date(),age=today.getUTCFullYear()*12+today.getUTCMonth()-t;
+   if(!r||age<0||age>2)throw Error();
+   state.textContent=month(t)+' · '+r.label;
+   detail.textContent='소비자물가 전년비 '+r.inflation.toFixed(2)+'% · 평균 실업률 변화 '+r.delta.toFixed(2)+'%p · 실업률 '+jobs.get(t).toFixed(1)+'%';
+   const body=Array.from({length:6},(_,i)=>{const k=t-i,v=metrics(k,cpi,jobs);return '<tr><th scope="row">'+month(k)+'</th><td>'+(v?v.inflation.toFixed(2)+'%':'—')+'</td><td>'+(v?v.delta.toFixed(2)+'%p':'—')+'</td><td>'+(v?v.label:'자료 부족')+'</td></tr>';}).join('');
+   history.innerHTML='<table><thead><tr><th>기준월</th><th>물가 전년비</th><th>평균 실업률 변화</th><th>관찰 결과</th></tr></thead><tbody>'+body+'</tbody></table>';loaded=true;
+  }catch{loaded=false;state.textContent='판정 보류 · 최신 공통월 또는 원자료 확인 필요';detail.textContent='';history.textContent='';}
+  finally{button.disabled=false;}
+ }
+ section?.addEventListener('toggle',()=>{if(section.open&&!loaded)refresh();});button.addEventListener('click',refresh);
+ if(section?.open||!section)refresh();
+}

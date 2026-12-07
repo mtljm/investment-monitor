@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const templates=new URL('../templates/',import.meta.url);
 // Assemble browser modules and styling into the HTML shell.
 export async function readDashboardTemplate(){
- const [html,css,...scripts]=await Promise.all(['dashboard.html','dashboard.css','dashboard-safety.js','liquidity.js','market-temperature.js','trend-reversal.js','rally-quality.js','ma-alignment.js','market-participation.js','asia-market.js','three-low.js','overview-layout.js','research-models.js','following-targets.js','following-filters.js','price-chart.js','following-chart.js','korea-following.js','research-views.js','reading-library.js','quick-search.js','market-status.js','display-preferences.js','dashboard.js'].map(p=>readFile(new URL(p,templates),'utf8')));
+ const [html,css,...scripts]=await Promise.all(['dashboard.html','dashboard.css','dashboard-safety.js','liquidity.js','market-temperature.js','trend-reversal.js','rally-quality.js','ma-alignment.js','market-participation.js','asia-market.js','three-low.js','stagflation.js','overview-layout.js','research-models.js','following-targets.js','following-filters.js','price-chart.js','following-chart.js','korea-following.js','research-views.js','reading-library.js','quick-search.js','market-status.js','display-preferences.js','dashboard.js'].map(p=>readFile(new URL(p,templates),'utf8')));
  const three=validateThreeLow(JSON.parse(await readFile(new URL('../config/three-low.json',import.meta.url),'utf8')));
  const threeJson=JSON.stringify(three).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
  const readings=validateReadingNotes(JSON.parse(await readFile(new URL('../config/reading-notes.json',import.meta.url),'utf8')));
