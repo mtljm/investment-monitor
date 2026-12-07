@@ -401,6 +401,7 @@ dailyHost.addEventListener('change',event=>{
 initOverviewLayout();
 initResearch();
 initReadings();
+initQuickSearch();
 restoreViewLocation();
 
 initThreeLow();

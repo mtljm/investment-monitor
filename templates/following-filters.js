@@ -59,6 +59,10 @@ function renderFollowingFilters(market,rules){
  if(el.dataset.filterKey!==key){el.innerHTML=labels.map((label,i)=>'<label class="following-condition"><input type="checkbox" data-following-condition="'+i+'"'+(selected.includes(i)?' checked':'')+'><span>'+esc(label)+'</span></label>').join('');el.dataset.filterKey=key;}
  renderFollowingApplied(market,selected,minimum);
 }
+function resetFollowingFilters(market){
+ followingConditionSelections[market].clear();followingMinimumCounts[market]=0;followingAlignmentSelections[market]='all';followingRecoveryWindows[market]=3;followingExtensionCaps[market]='all';
+ followingSelection[market]={scope:followingDefaultScope(market),state:'all'};$('following-search').value='';$('following-limit').value='50';
+}
 function initFollowingFilters(){
  const panel=$('following-condition-filter');
  panel.addEventListener('input',event=>{if(event.target.id==='following-search')renderFollowing();});
@@ -85,9 +89,7 @@ function initFollowingFilters(){
   renderFollowing();
  });
  $('following-condition-reset').addEventListener('click',()=>{
-  const market=$('following-market').value;
-  followingConditionSelections[market].clear();followingMinimumCounts[market]=0;followingAlignmentSelections[market]='all';followingRecoveryWindows[market]=3;followingExtensionCaps[market]='all';
-   followingSelection[market]={scope:followingDefaultScope(market),state:'all'};$('following-search').value='';$('following-limit').value='50';
+  resetFollowingFilters($('following-market').value);
   renderFollowing();
  });
 }

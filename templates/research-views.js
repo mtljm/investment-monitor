@@ -38,6 +38,23 @@ function followingNotes(symbol,content){
  return '<details class="following-notes" data-symbol="'+esc(symbol)+'"'+(open?' open':'')+'><summary>세부 판정 및 관찰 이력</summary>'+content+'</details>';
 }
 let researchRequest=null,researchLoadError=null;
+function loadResearch({retry=false}={}){
+ if(!data.research_revision)return Promise.resolve();
+ if(researchRequest)return researchRequest;
+ if(retry)researchLoadError=null;
+ if(researchLoadError)return Promise.reject(researchLoadError);
+ const url=new URL('research.json',location.href);url.searchParams.set('v',data.research_revision);
+ researchRequest=fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(response=>{
+  if(!response.ok)throw Error('추세추종 데이터 HTTP '+response.status);
+  return response.json();
+ }).then(envelope=>attachDashboardResearch(data,envelope)).then(merged=>{data=merged;})
+  .catch(error=>{researchLoadError=error;throw error;})
+  .finally(()=>{
+   researchRequest=null;
+   if(!$('watchlist').hidden&&!$('following').hidden)updateFreshness();
+  });
+ return researchRequest;
+}
 function researchReady(){
  const root=$('following');
  root.setAttribute('aria-busy',String(!!data.research_revision&&!researchLoadError));
@@ -51,18 +68,7 @@ function researchReady(){
  $('following-detail').innerHTML='<p>'+message+'</p>'+retry;
  $('position-plan').hidden=true;clearPrincipleTrail();
  setDataNotice(message,changed?'페이지를 새로고침해 같은 버전의 자료를 여세요.':researchLoadError?'연결 상태를 확인하고 다시 불러오세요.':'한국 종목과 시간축 분석 자료를 불러오고 있습니다.',!!researchLoadError);
- if(!researchRequest&&!researchLoadError){
-  const url=new URL('research.json',location.href);url.searchParams.set('v',data.research_revision);
-  researchRequest=fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(20000)}).then(response=>{
-   if(!response.ok)throw Error('추세추종 데이터 HTTP '+response.status);
-   return response.json();
-  }).then(envelope=>attachDashboardResearch(data,envelope)).then(merged=>{data=merged;})
-   .catch(error=>{researchLoadError=error;})
-   .finally(()=>{
-    researchRequest=null;
-    if(!$('watchlist').hidden&&!root.hidden)updateFreshness();
-   });
- }
+ if(!researchRequest&&!researchLoadError)loadResearch().catch(()=>{});
  return false;
 }
 function renderFollowing(){
