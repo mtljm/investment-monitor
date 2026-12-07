@@ -32,6 +32,16 @@ function renderFollowingChoices(markup){
  list.innerHTML=markup;followingChoiceMarkup=markup;
  list.scrollTop=scrollTop;list.scrollLeft=scrollLeft;
 }
+function followingReviewNavigation(rows,symbol){
+ const index=rows.findIndex(row=>row.symbol===symbol);
+ if(rows.length<2||index<0)return '';
+ const button=(direction,label,target)=>
+  '<button type="button" class="btn" data-following-review="'+direction+'" data-review-symbol="'+esc(target?.symbol||'')+'"'+
+  (target?' aria-label="'+label+' '+esc(target.symbol)+'"':' disabled')+'>'+label+'</button>';
+ return '<nav class="following-review-nav" aria-label="조건에 맞는 종목 순서">'+
+  button('previous','이전 종목',rows[index-1])+'<span role="status">'+(index+1)+' / '+rows.length+'개</span>'+
+  button('next','다음 종목',rows[index+1])+'</nav>';
+}
 function followingNotes(symbol,content){
  const current=$('following-detail').querySelector('.following-notes');
  const open=current?.dataset.followingNotes===symbol&&current.open;
@@ -100,7 +110,7 @@ function renderFollowing(periodic=false){
  renderFollowingChoices(filtered.map(({row,reading})=>followingChoice(row,reading)).join('')||'<p>조건에 맞는 종목이 없습니다.</p>');
  const selected=all.find(x=>x.row.symbol===followingSymbol);if(!selected){$('following-detail').innerHTML='<p>검색·필터 조건에 맞는 종목이 없습니다.</p>';$('position-plan').hidden=true;clearPrincipleTrail();return;}
  const {row,reading:r}=selected,chartRow=followingChartRow(row);
- const headline='<header class="research-detail-head"><div><h2>'+esc(row.symbol)+' · '+esc(row.name)+'</h2><p class="following-detail-status">'+followingStateBadge(r)+'<span>'+esc(asOf||'기준일 확인 필요')+'</span></p></div><button type="button" class="btn" data-symbol="'+esc(row.symbol)+'">가격 차트 보기</button></header>'+followingRiskPanel(r,row)+followingChart(chartRow,r,'US',asOf);
+ const headline='<header class="research-detail-head"><div><h2>'+esc(row.symbol)+' · '+esc(row.name)+'</h2><p class="following-detail-status">'+followingStateBadge(r)+'<span>'+esc(asOf||'기준일 확인 필요')+'</span></p></div><button type="button" class="btn" data-symbol="'+esc(row.symbol)+'">가격 차트 보기</button></header>'+followingReviewNavigation(filtered.map(item=>item.row),row.symbol)+followingRiskPanel(r,row)+followingChart(chartRow,r,'US',asOf);
  let notes=r.missing?'<p>'+esc(r.reason)+'</p>':principleDetail(r)+followingAlignmentDisplay(r,'US',null)+followingMaDetail(r,'US',null,row.unit)+followingCheckList(r,followingConditionDefinitions('US',null,followingRecoveryWindows.US),'US')+followingBaseDetail(r,row.unit)+'<dl class="research-metrics">'+researchMetric('기준 종가',num(r.close)+' '+esc(row.unit))+researchMetric('직전 20일 저가',num(r.low20),'오늘 일봉 제외')+researchMetric('이탈 관찰선',num(r.exitLine),'SMA50과 직전 20일 저가 중 높은 값')+researchMetric('관찰선까지 거리',(Number.isFinite(r.riskPct)?num(r.riskPct)+'%':'—'),r.breached?'현재 종가가 관찰선 아래':'보유를 가정한 기준 · 체결가 아님')+researchMetric('거래량 / 평균',num(r.volumeRatio)+'×',r.volumeSource+' · 직전 20일 평균')+researchMetric('ATR14 · 단순평균',num(r.atr),'현재가 − 2ATR 참고선 '+num(r.atrLine))+'</dl>';
  if(!r.missing){const dates=(row.history||[]).filter(b=>Number.isFinite(b.time)).map(b=>new Date(b.time*1000).toISOString().slice(0,10)).filter(day=>day<=asOf).slice(-10);const readings=dates.map(day=>({day,...followingFor(row,day)}));const previous=readings.at(-2);notes+='<h3>최근 10거래일 관찰 이력</h3><p>'+(previous&&!previous.missing?'직전 거래일 '+esc(previous.day)+' · '+esc(previous.stage||'관찰 계산 대기')+' → '+esc(r.state):'직전 거래일 비교 이력 부족')+'</p><div class="following-history">'+readings.map(h=>'<div class="tone-'+followingStateTone(h)+'"><time>'+esc(h.day)+'</time><strong>'+esc(h.stage||'관찰 계산 대기')+'</strong><span>'+ (h.missing?esc(h.reason):num(h.close)+' '+esc(row.unit))+'</span></div>').join('')+'</div><p class="research-meta">현재 대상의 가격 이력에서 같은 규칙을 역산한 상태 기록입니다. 매매 실행이나 수익률 백테스트가 아닙니다.</p>'; }
  $('following-detail').innerHTML=headline+(r.missing?notes:followingNotes(row.symbol,notes));
@@ -141,6 +151,16 @@ function initResearch(){
  for(const id of ['trail-entry','trail-day','trail-stop','trail-side'])$(id).addEventListener('input',renderPrincipleTrail);
  initFollowingFilters();
  $('following-detail').addEventListener('click',event=>{
+  const review=event.target.closest('[data-following-review]');
+  if(review&&!review.disabled){
+   followingSymbol=review.dataset.reviewSymbol;
+   renderFollowing();
+   const detail=$('following-detail');
+   const focus=detail.querySelector('[data-following-review="'+review.dataset.followingReview+'"]:enabled')||
+    detail.querySelector('[data-following-review]:enabled')||detail;
+   focus.focus({preventScroll:true});
+   return;
+  }
   if(event.target.closest('[data-research-refresh]')){location.reload();return;}
   if(!event.target.closest('[data-research-retry]'))return;
   researchLoadError=null;renderFollowing();
