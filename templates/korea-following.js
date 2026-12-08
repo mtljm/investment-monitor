@@ -12,14 +12,20 @@ function renderKoreanFollowing(direct=null){
  const targets=screen?.rows||[];
  const rows=(direct?targets.filter(row=>row.symbol===direct):targets).map(row=>({...row,reading:followingObservationReading(ready?row.reading:{missing:true,state:'분석 보류',reason:'한국 데이터 수집 시각 확인 필요'},row,'KR')}));
  const matches=direct?null:followingFilterPredicate('KR',screen?.config?.rules);
+ const simulation=!direct&&$('following-mode').value==='previous';
+ const signalDay=simulation?screen?.previous_day:screen?.day;
  const filtered=matches?rows.filter(row=>{
+  if(!simulation){
+   row.filterReading=row.reading;
+   return !row.reading.missing&&matches(row,row.reading);
+  }
   const prior=row.recent?.find(b=>b.day===screen.previous_day);
   if(!prior||prior.missing)return false;
   row.filterReading=followingObservationReading(prior,row,'KR');
   return matches(row,row.filterReading);
  }):rows;
- if(!direct)renderPreviousSession(screen,filtered);
- $('following-match-count').textContent=(screen?.previous_day||'전일')+' 종가 조건 일치 '+filtered.length+' / '+rows.length+'개';
+ if(simulation)renderPreviousSession(screen,filtered);
+ $('following-match-count').textContent=(simulation?'전일 시뮬레이션 · ':'당일 대상 선정 · ')+(signalDay||'기준일 대기')+' 종가 조건 일치 '+filtered.length+' / '+rows.length+'개';
  $('import-btn').title='GitHub Actions → Run workflow → market: asia로 한국 스캐너를 갱신합니다.';
  const updates=data.korea_screen_update||{},weeklyFailed=updates.rebalance?.status==='error';
  let detail=screen?'한국 스캐너 · 수집 '+localTime(screen.collected_at_utc)+' · 기준지수의 최근 완료 일봉 '+screen.day+' · '+(ready?'기준일 일치 종목 분석':'갱신 시각 확인 필요'):'한국 스캐너 수집 대기 · 아시아장 배치에서 갱신합니다.';if(updates.daily?.status==='error')detail+=' · '+updates.daily.note;if(weeklyFailed)detail+=' · '+updates.rebalance.note;const delayed=!ready||weeklyFailed;setDataNotice('한국 · '+(screen?.day||'기준일 미확인')+' · '+(delayed?'수집 확인 필요':'수집 일정 정상'),detail,delayed);
@@ -39,7 +45,7 @@ function renderKoreanFollowing(direct=null){
  const labels=r?followingConditionDefinitions('KR',r,followingRecoveryWindows.KR):[];
  const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const chartUrl=(mobile?'https://m.stock.naver.com':'https://stock.naver.com')+'/domestic/stock/'+encodeURIComponent(selected.symbol)+(mobile?'/total':'/price');
- const headline='<header class="research-detail-head"><div><h2>'+esc(selected.name)+' · '+esc(selected.symbol)+'</h2><p class="following-detail-status">'+followingStateBadge(v)+'<span>'+esc(screen.day)+' · KRW</span></p></div><a class="btn" href="'+chartUrl+'" target="_blank" rel="noopener noreferrer">가격 차트 ↗</a></header>'+(direct?'':followingReviewNavigation(filtered,selected.symbol))+sessionReturnDetail(selected,screen)+followingRiskPanel(v,selected)+followingChart(chartRow,v,'KR',screen.day,r);
+ const headline='<header class="research-detail-head"><div><h2>'+esc(selected.name)+' · '+esc(selected.symbol)+'</h2><p class="following-detail-status">'+followingStateBadge(v)+'<span>'+esc(screen.day)+' · KRW</span></p></div><a class="btn" href="'+chartUrl+'" target="_blank" rel="noopener noreferrer">가격 차트 ↗</a></header>'+(direct?'':followingReviewNavigation(filtered,selected.symbol))+(simulation||direct?sessionReturnDetail(selected,screen):'')+followingRiskPanel(v,selected)+followingChart(chartRow,v,'KR',screen.day,r);
  const notes=v.missing?'<p>'+esc(v.reason)+'</p>':principleDetail(v)+followingAlignmentDisplay(v,'KR',r)+followingMaDetail(v,'KR',r,'KRW')+followingCheckList(v,labels,'KR')+followingBaseDetail(v,'KRW')+'<dl class="research-metrics">'+researchMetric('기준 종가',num(v.close,0)+'원')+researchMetric('이탈 관찰선',num(v.exitLine,0)+'원','SMA'+r.medium+'와 직전 '+r.exit_low_days+'일 저가 중 높은 값')+researchMetric('거래량 / 평균',num(v.volumeRatio)+'×')+researchMetric('지수 대비 '+r.relative_days+'일',num(v.relative20)+'%p',selected.market+' 가격지수 대비')+researchMetric('ATR'+r.atr_days,num(v.atr),'단순 TR 평균 · '+r.atr_multiple+'ATR 참고선 '+num(v.atrLine)+'원')+researchMetric('관찰선까지 거리',(Number.isFinite(v.riskPct)?num(v.riskPct)+'%':'—'))+'</dl><h3>최근 10거래일 관찰 이력</h3><div class="following-history">'+(selected.recent||[]).map(h=>'<div class="tone-'+followingStateTone(h)+'"><time>'+esc(h.day)+'</time><strong>'+esc(h.stage||'관찰 계산 대기')+'</strong></div>').join('')+'</div>';
  $('following-detail').innerHTML=headline+(v.missing?notes:followingNotes(selected.symbol,notes));
  attachFollowingChart(chartRow,v,'KR',screen.day,r);

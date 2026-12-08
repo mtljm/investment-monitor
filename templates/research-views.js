@@ -93,7 +93,9 @@ function renderFollowing(periodic=false){
  $('following-copy-link').hidden=!['http:','https:'].includes(location.protocol);
  $('following-condition-filter').hidden=!!direct;
  $('following-picker').hidden=!!direct;
- $('following-session').hidden=!!direct||!korea||!data.korea_screen;
+ $('following-mode-label').hidden=!!direct||!korea;
+ $('following-mode').onchange=()=>renderFollowing();
+ $('following-session').hidden=!!direct||!korea||!data.korea_screen||$('following-mode').value!=='previous';
  $('korea-screen-tools').hidden=!korea||!!direct;
  if(!researchReady())return;
  if(direct){renderKoreanFollowing(direct);return;}
