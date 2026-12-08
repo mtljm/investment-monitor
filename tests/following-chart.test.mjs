@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {indicatorHistory} from '../scripts/chart-series.mjs';
 
 const priceSource=await readFile(new URL('../templates/price-chart.js',import.meta.url),'utf8');
 const source=await readFile(new URL('../templates/following-chart.js',import.meta.url),'utf8');
 const {followingChartPoints,followingChart,followingChartView,followingChartWindow,buildPriceChart,priceChartLegend}=vm.runInNewContext(priceSource+'\n'+source+'\n({followingChartPoints,followingChart,followingChartView,followingChartWindow,buildPriceChart,priceChartLegend})',{
- num:(n,d=2)=>n.toFixed(d),esc:String,followingRecoveryWindows:{KR:3,US:1}
+ num:(n,d=2)=>n.toFixed(d),esc:String,followingRecoveryWindows:{KR:3,US:1},indicatorHistory
 });
 const points=[
  {day:'2026-12-02',close:100,sma20:98,fast:98,medium:101,slow:105,volumeRatio:1.1},
@@ -35,6 +36,36 @@ testCases("추세추종 차트의 시장별 이력과 판정선 범위", [
    assert.match(result,/2026-12-04까지의 참고 이력/);
    assert.match(result,/일별 거래량/);
    assert.doesNotMatch(result,/이탈 관찰선|NaN/);
+  }],
+  ['미국 차트는 수집된 밴드를 그리고 값이 불완전한 날짜를 건너뛴다', ()=>{
+   const history=points.map((p,i)=>({...p,time:Date.parse(p.day)/1000,bb_middle:p.sma20,bb_lower:90+i,bb_upper:i===1?null:110+i}));
+   const row={name:'US',history};
+   const chartPoints=followingChartPoints(row,'US','2026-12-04');
+   assert.equal(chartPoints[0].bb_lower,90);
+   assert.equal(chartPoints[1].bb_lower,null);
+   assert.equal(chartPoints[2].bb_upper,112);
+   const result=followingChart(row,{missing:true},'US','2026-12-04');
+   assert.match(result,/data-price-series="bb_upper"/);
+   assert.match(result,/data-price-series="bb_lower"/);
+   assert.match(result,/볼린저밴드 · SMA20 ± 2표준편차/);
+   assert.doesNotMatch(result,/<polygon/);
+  }],
+  ['한국 차트는 앞선 종가를 포함해 20일 밴드를 날짜별로 계산한다', ()=>{
+   const start=Date.parse('2026-11-01')/1000;
+   const trendTrail=Array.from({length:29},(_,i)=>({time:start+i*86400+23400,close:100+i}));
+   const recent=trendTrail.slice(-10).map(bar=>({day:new Date(bar.time*1000).toISOString().slice(0,10),close:bar.close}));
+   const row={name:'KR',recent,reading:{trendTrail}};
+   const chartPoints=followingChartPoints(row,'KR',recent.at(-2).day);
+   assert.equal(chartPoints.length,9);
+   assert.equal(chartPoints[0].bb_middle,109.5);
+   assert.equal(chartPoints[0].bb_upper,109.5+2*Math.sqrt(33.25));
+   assert.equal(chartPoints[0].bb_lower,109.5-2*Math.sqrt(33.25));
+   assert.equal(chartPoints.at(-1).bb_middle,117.5);
+   const unmatched=followingChartPoints({...row,recent:[...recent.slice(0,-1),{...recent.at(-1),close:200}]},'KR',recent.at(-1).day);
+   assert.equal(unmatched.at(-1).bb_middle,null);
+   const legacy=followingChart({...row,reading:{}},{missing:true},'KR',recent.at(-1).day);
+   assert.match(legacy,/data-chart-layer="bollinger" disabled>볼린저밴드 \(자료 부족\)/);
+   assert.doesNotMatch(legacy,/data-price-series="bb_upper"/);
   }],
   ['차트 탐색은 보유 이력 범위로 제한하고 과거 구간에 최신 판정선을 소급하지 않는다', ()=>{
    const first=Date.parse('2026-09-01'),history=Array.from({length:90},(_,i)=>({time:first/1000+i*86400,close:100+i,sma20:98+i,high:101+i,low:99+i,volume:200+i}));
@@ -89,7 +120,7 @@ test('Date inspection aligns the cursor and price point with the plotted first, 
   const host={querySelector(){return chart;}};
   const svg={dataset:{priceMin:'90',priceMax:'120'},viewBox:{baseVal:{width:mobile?420:720}},getBoundingClientRect(){return {left:100,width:(mobile?420:720)/2};},querySelector(selector){return nodes[{'[data-chart-cursor]':'cursor','[data-chart-price-cursor]':'priceCursor','[data-chart-point]':'dot'}[selector]];},addEventListener(name,fn){handlers[name]=fn;}};
   const m=vm.runInNewContext(priceSource+'\n'+source+'\n({attachFollowingChart,priceChartBounds})',{
-   $:()=>host,num:(n,d=2)=>n.toFixed(d),pct:n=>n.toFixed(2)+'%',esc:String,followingRecoveryWindows:{KR:3,US:1},matchMedia:()=>({matches:mobile})
+   $:()=>host,num:(n,d=2)=>n.toFixed(d),pct:n=>n.toFixed(2)+'%',esc:String,followingRecoveryWindows:{KR:3,US:1},matchMedia:()=>({matches:mobile}),indicatorHistory
   });
   const row={symbol:'INSPECT',unit:'KRW',recent:points};m.attachFollowingChart(row,{},'KR','2026-12-04');
   const {left,right}=m.priceChartBounds();

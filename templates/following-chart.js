@@ -1,16 +1,26 @@
-const followingChartOptions={KR:{range:10,averages:true,guides:true,volume:true},US:{range:60,averages:true,guides:true,volume:true}};
+const followingChartOptions={KR:{range:10,averages:true,bollinger:true,guides:true,volume:true},US:{range:60,averages:true,bollinger:true,guides:true,volume:true}};
 const followingChartAxis=new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1});
 let followingChartNavigation;
 function followingChartPoints(row,market,asOf){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(asOf||''))return [];
  const korea=market==='KR',byDay=new Map();
+ const dayOf=time=>{
+  const date=new Date(time*1000);
+  return Number.isFinite(date.getTime())?date.toISOString().slice(0,10):null;
+ };
+ const trail=row.reading?.trendTrail;
+ // The Korean chart shows ten dates, but the daily trend trail retains the earlier closes needed for SMA20.
+ const koreaBands=korea&&Array.isArray(trail)?new Map(indicatorHistory(trail).map(bar=>[dayOf(bar.time),bar])):null;
+ const price=value=>Number.isFinite(value)&&value>0?value:null;
  for(const bar of (korea?row.recent:row.history)||[]){
-  const timestamp=new Date(bar?.time*1000);
-  const day=korea?bar?.day:Number.isFinite(timestamp.getTime())?timestamp.toISOString().slice(0,10):null;
+  const day=korea?bar?.day:dayOf(bar?.time);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day||'')||day>asOf)continue;
-  const price=value=>Number.isFinite(value)&&value>0?value:null;
+  const close=price(bar.close),bands=korea?koreaBands?.get(day):bar;
+  const {bb_lower:lower,bb_middle:middle,bb_upper:upper}=bands??{};
+  const hasBand=close!==null&&bands?.close===close&&[lower,middle,upper].every(Number.isFinite)&&lower<=middle&&middle<=upper;
   const volume=korea?bar.volumeRatio:bar.volume;
-  byDay.set(day,{day,close:price(bar.close),ma20:price(bar.sma20),fast:price(korea?bar.fast:bar.sma20),
+  byDay.set(day,{day,close,ma20:price(bar.sma20)??(hasBand?middle:null),fast:price(korea?bar.fast:bar.sma20),
+   bb_lower:hasBand?lower:null,bb_middle:hasBand?middle:null,bb_upper:hasBand?upper:null,
    medium:price(korea?bar.medium:bar.sma50),slow:price(korea?bar.slow:bar.sma200),
    high:price(bar.high),low:price(bar.low),volume:Number.isFinite(volume)&&volume>=0?volume:null});
  }
@@ -42,14 +52,16 @@ function followingChart(row,reading,market,asOf,rules){
  if(valid.length<2)return '<section class="following-chart"><h3>추세추종 근거 차트</h3><p>표시할 종가 이력이 부족합니다.</p></section>';
  const averages=options.averages?[{key:'ma20',label:'SMA20',color:priceChartColors.sma20},{key:'medium',label:medium,color:priceChartColors.sma50},{key:'slow',label:'SMA'+periods[2],color:priceChartColors.sma200}]:[];
  if(options.averages&&periods[0]!==20)averages.splice(1,0,{key:'fast',label:'SMA'+periods[0],color:'#697b28'});
+ if(options.bollinger&&!options.averages)averages.push({key:'bb_middle',label:'볼린저 중심선 · SMA20',color:priceChartColors.band});
  const levels=showGuides?[{value:reading.high60,label:'직전 '+breakout+'일 고가 · 기준일',color:'#2b795a'},{value:reading.exitLine,label:'이탈 관찰선 · 기준일',color:'#ad5742'}].filter(l=>Number.isFinite(l.value)&&l.value>0):[];
  const lows=showGuides&&points.length>=10&&[reading.basePreviousLow,reading.baseRecentLow].every(Number.isFinite)?[
   {value:reading.basePreviousLow,name:'앞 5일 저점',from:count-10,to:count-6,color:'#6f7d8b',dash:'3 3'},
   {value:reading.baseRecentLow,name:'최근 5일 저점',from:count-5,to:count-1,color:'#697b28',dash:'3 3'}
  ]:[];
- const plot=buildPriceChart(points,{averages,levels:[...levels,...lows].map(l=>({...l,label:undefined})),ranges:true,format:korea?v=>followingChartAxis.format(v):format});
+ const plot=buildPriceChart(points,{averages,bollinger:options.bollinger,levels:[...levels,...lows].map(l=>({...l,label:undefined})),ranges:true,format:korea?v=>followingChartAxis.format(v):format});
  const {width,left,right,top,bottom,lo,hi,x,y,step}=plot;
  const legend=[plot.closeStyle,...plot.overlays];
+ if(plot.hasBand)legend.push({label:'볼린저밴드 · SMA20 ± 2표준편차',color:priceChartColors.band,dash:'2 4'});
  if(plot.hasRanges)legend.push({label:'고가–저가',color:'#91a6b9'});
  legend.push(...levels.map(l=>({...l,dash:'5 4'})),...lows.map(l=>({label:l.name,color:l.color,dash:l.dash})));
  const recoveryDay=current&&reading.sma20Recovery===true&&Number.isInteger(reading.sma20CrossAge)?available.at(-1-reading.sma20CrossAge)?.day:null;
@@ -81,7 +93,9 @@ function followingChart(row,reading,market,asOf,rules){
  const tools=[['older','←','이전 구간',remaining===0],['newer','→','다음 구간',lag===0],['in','+','확대',count<=minZoom],['out','−','축소',count>=available.length],['reset','초기화','차트 확대·이동 초기화',navigation.size===null&&lag===0]];
  const navigationTools='<div class="following-chart-navigation" role="group" aria-label="차트 확대와 이동">'+tools.map(([id,label,description,disabled])=>'<button type="button" data-chart-action="'+id+'" aria-label="'+description+'" title="'+description+'" aria-disabled="'+disabled+'">'+label+'</button>').join('')+'</div>';
  const layers=[['averages','이동평균',true],['guides','판정선',current],['volume','거래량',available.some(p=>p.volume!==null)]].filter(([, ,exists])=>exists);
- const layerTools='<div class="chart-controls following-chart-layers" role="group" aria-label="차트 표시 항목">'+rangeTools+layers.map(([key,label])=>'<label><input type="checkbox" data-chart-layer="'+key+'"'+(options[key]?' checked':'')+'>'+label+'</label>').join('')+'</div>';
+ const bandsAvailable=available.some(p=>p.bb_middle!==null);
+ layers.splice(1,0,['bollinger',bandsAvailable?'볼린저밴드':'볼린저밴드 (자료 부족)',bandsAvailable]);
+ const layerTools='<div class="chart-controls following-chart-layers" role="group" aria-label="차트 표시 항목">'+rangeTools+layers.map(([key,label,enabled])=>'<label><input type="checkbox" data-chart-layer="'+key+'"'+(enabled?(options[key]?' checked':''):' disabled')+'>'+label+'</label>').join('')+'</div>';
  return '<section class="following-chart"><header class="following-chart-header"><h3>추세추종 근거 차트</h3></header><p class="research-meta">'+
   (current?'판정 기준일 '+esc(asOf):'판정 보류 · 아래는 '+esc(latest)+'까지의 참고 이력')+
   ' · '+valid.length+'개 종가'+(lag?' · 과거 구간':'')+
@@ -112,6 +126,7 @@ function attachFollowingChart(row,reading,market,asOf,rules){
   const values=[['거래일',point.day],['종가',close]];
   if(point.high!==null||point.low!==null)values.push(['고가 / 저가',format(point.high)+' / '+format(point.low)]);
   if(point.ma20!==null)values.push(['SMA20',format(point.ma20)]);
+  if(options.bollinger&&point.bb_middle!==null)values.push(['볼린저 상단 / 하단',format(point.bb_upper)+' / '+format(point.bb_lower)]);
   if(point.volume!==null)values.push([row.chartVolumeSymbol?'거래량 · '+row.chartVolumeSymbol:'거래량',volume]);
   quote.innerHTML=values.map(([label,value],i)=>'<span class="'+(i===0?'quote-date':i===1?'quote-price':'quote-stat')+'"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong>'+(i===1&&change!==null?'<b class="'+(change>0?'quote-up':change<0?'quote-down':'')+'">'+esc(pct(change))+'</b>':'')+'</span>').join('');
   scrub.value=String(index);
