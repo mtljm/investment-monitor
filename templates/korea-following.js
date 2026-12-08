@@ -72,5 +72,12 @@ function renderPreviousSession(screen,filtered){
  const after=Date.parse(screen.universe_at_utc)>Date.parse(screen.previous_day+'T15:30:00+09:00');
  panel.innerHTML='<p>'+esc(screen.previous_day)+' 종가 기준 필터 → '+esc(screen.day)+' 종가 평가 · 일치 '+filtered.length+'종목 · 평가 '+count+'종목</p>'+
   (count?'<dl class="research-metrics">'+researchMetric('종목 수익률 단순합',sessionPercent(total))+researchMetric('가정 총손익',num(amount*total/100,0)+'원','종목당 100만 원 · 총투자금 '+num(amount*count,0)+'원')+researchMetric('총투자금 수익률',sessionPercent(total/count))+'</dl>':'<p>합산할 종목이 없습니다.</p>')+
+  '<h3>ETF 벤치마크</h3><dl class="research-metrics">'+[['069500','KODEX 200'],['229200','KODEX 코스닥150']].map(([symbol,label])=>{
+   const quote=screen.etfBenchmarks?.[symbol];
+   if(!quote)return researchMetric(label+' ('+symbol+')','종가 자료 부족');
+   const change=(quote.latest/quote.prior-1)*100;
+   const excess=count?total/count-change:null;
+   return researchMetric(label+' ('+symbol+')',sessionPercent(change),num(quote.prior,0)+'원 → '+num(quote.latest,0)+'원'+(excess===null?'':' · 전략 초과수익률 '+(excess>0?'+':'')+num(excess,2)+'%p'));
+  }).join('')+'</dl>'+
   '<p class="research-meta">전일 종가부터 최신 완료 거래일 종가까지의 가격 변화입니다. 수수료·세금 제외.'+(after?' 관찰목록이 신호일 종가 이후 선정되어 종목 선정 편향이 있을 수 있습니다.':'')+'</p>';
 }

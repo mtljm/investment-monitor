@@ -87,8 +87,17 @@ export async function collectKorea(config,previous,mode='daily'){
  const eligible=items.map(item=>({item,history:collected.get(item.symbol)})).filter(x=>x.history?.length>=Math.max(c.universe.minimum_history,c.rules.slow+c.rules.slope_days)&&x.history.at(-1).day===day).map(x=>({...x,liquidity:liquidityEstimate(x.history,c.universe.liquidity_days,day)})).filter(x=>Number.isFinite(x.liquidity)&&x.liquidity>0).sort((a,b)=>b.liquidity-a.liquidity||a.item.symbol.localeCompare(b.item.symbol));
  const selected=rebuild?eligible.slice(0,c.universe.limit):eligible;
  if(selected.length<c.universe.limit*.95)throw Error('한국 유효 대상 부족: '+selected.length);
+ const previousDay=benchmarks.KOSPI.at(-2)?.day;
+ const etfBenchmarks={};
+ await Promise.all(['069500','229200'].map(async symbol=>{
+  try{
+   const history=collected.get(symbol)||await bars(symbol,cutoff);
+   const prior=history.find(b=>b.day===previousDay)?.close,latest=history.find(b=>b.day===day)?.close;
+   if(prior>0&&latest>0)etfBenchmarks[symbol]={prior,latest};
+  }catch(error){console.warn('ETF 벤치마크 수집 실패',symbol,error.message);}
+ }));
  const rows=selected.map(({item,history,liquidity},i)=>({...item,unit:'KRW',status:'ok',liquidity_rank:i+1,liquidity_estimate_krw:liquidity,reading:analyzeKorea(history,benchmarks[item.market],c.rules,day),recent:history.slice(-10).map(b=>({day:b.day,open:b.open,high:b.high,low:b.low,close:b.close,...analyzeKorea(history,benchmarks[item.market],c.rules,b.day,false)}))}));
- return {version:1,status:'ok',collected_at_utc:new Date().toISOString(),day,previous_day:benchmarks.KOSPI.at(-2)?.day,universe_at_utc:rebuild?new Date().toISOString():previous.universe_at_utc,config:c,listed_eligible:rebuild?list.length:previous.listed_eligible,scanned:items.length,request_errors:errors,liquidity_estimate:true,rows};
+ return {version:1,status:'ok',collected_at_utc:new Date().toISOString(),day,previous_day:previousDay,etfBenchmarks,universe_at_utc:rebuild?new Date().toISOString():previous.universe_at_utc,config:c,listed_eligible:rebuild?list.length:previous.listed_eligible,scanned:items.length,request_errors:errors,liquidity_estimate:true,rows};
 }
 export async function main(){const config=JSON.parse(await readFile(resolve(root,'config/korea-screen.json'),'utf8'));const {readPublishedSnapshot}=await import('./reuse-pages.mjs');const previous=(await readPublishedSnapshot(process.env.PAGES_BASE_URL||'https://mtljm.github.io/investment-monitor/')).data.korea_screen;
  const data=await collectKorea(config,previous,process.env.KOREA_SCAN_MODE||'daily');await mkdir(resolve(root,'reports'),{recursive:true});await writeFile(resolve(root,'reports/korea-latest.json'),JSON.stringify(data));console.log('한국 스캐너 '+data.rows.length+'개 · '+data.day+' · 분석 유효 '+data.rows.filter(r=>!r.reading.missing).length);}
