@@ -13,7 +13,7 @@ function applyDisplayPreferences(preferences){
  for(const key of Object.keys(followingChartOptions)){
   const saved=following?.[key],options=followingChartOptions[key];
   options.range=[10,30,60,90].includes(saved?.range)?saved.range:key==='KR'?10:60;
-  for(const layer of ['averages','guides','volume'])options[layer]=saved?.[layer]!==false;
+  for(const layer of ['averages','bollinger','guides','volume'])options[layer]=saved?.[layer]!==false;
  }
 }
 

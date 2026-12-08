@@ -29,14 +29,14 @@ function renderKoreanFollowing(direct=null){
   renderFollowingChoices(shown.map(row=>followingChoice(row,row.reading)).join('')||'<p>조건에 맞는 한국 종목이 없습니다.</p>');
  }
  if(!selected){$('following-detail').innerHTML=direct?'<p>'+esc(direct)+' 종목은 현재 한국 관찰 목록에서 확인할 수 없습니다.</p>':'<p>한국 종목 수집 결과 또는 검색 조건을 확인하세요.</p>';$('position-plan').hidden=true;clearPrincipleTrail();return;}
- const v=selected.reading;
+ const v=selected.reading,chartRow=targets.find(row=>row.symbol===selected.symbol);
  const labels=r?followingConditionDefinitions('KR',r,followingRecoveryWindows.KR):[];
  const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const chartUrl=(mobile?'https://m.stock.naver.com':'https://stock.naver.com')+'/domestic/stock/'+encodeURIComponent(selected.symbol)+(mobile?'/total':'/price');
- const headline='<header class="research-detail-head"><div><h2>'+esc(selected.name)+' · '+esc(selected.symbol)+'</h2><p class="following-detail-status">'+followingStateBadge(v)+'<span>'+esc(screen.day)+' · KRW</span></p></div><a class="btn" href="'+chartUrl+'" target="_blank" rel="noopener noreferrer">가격 차트 ↗</a></header>'+(direct?'':followingReviewNavigation(filtered,selected.symbol))+followingRiskPanel(v,selected)+followingChart(selected,v,'KR',screen.day,r);
+ const headline='<header class="research-detail-head"><div><h2>'+esc(selected.name)+' · '+esc(selected.symbol)+'</h2><p class="following-detail-status">'+followingStateBadge(v)+'<span>'+esc(screen.day)+' · KRW</span></p></div><a class="btn" href="'+chartUrl+'" target="_blank" rel="noopener noreferrer">가격 차트 ↗</a></header>'+(direct?'':followingReviewNavigation(filtered,selected.symbol))+followingRiskPanel(v,selected)+followingChart(chartRow,v,'KR',screen.day,r);
  const notes=v.missing?'<p>'+esc(v.reason)+'</p>':principleDetail(v)+followingAlignmentDisplay(v,'KR',r)+followingMaDetail(v,'KR',r,'KRW')+followingCheckList(v,labels,'KR')+followingBaseDetail(v,'KRW')+'<dl class="research-metrics">'+researchMetric('기준 종가',num(v.close,0)+'원')+researchMetric('이탈 관찰선',num(v.exitLine,0)+'원','SMA'+r.medium+'와 직전 '+r.exit_low_days+'일 저가 중 높은 값')+researchMetric('거래량 / 평균',num(v.volumeRatio)+'×')+researchMetric('지수 대비 '+r.relative_days+'일',num(v.relative20)+'%p',selected.market+' 가격지수 대비')+researchMetric('ATR'+r.atr_days,num(v.atr),'단순 TR 평균 · '+r.atr_multiple+'ATR 참고선 '+num(v.atrLine)+'원')+researchMetric('관찰선까지 거리',(Number.isFinite(v.riskPct)?num(v.riskPct)+'%':'—'))+'</dl><h3>최근 10거래일 관찰 이력</h3><div class="following-history">'+(selected.recent||[]).map(h=>'<div class="tone-'+followingStateTone(h)+'"><time>'+esc(h.day)+'</time><strong>'+esc(h.stage||'관찰 계산 대기')+'</strong></div>').join('')+'</div>';
  $('following-detail').innerHTML=headline+(v.missing?notes:followingNotes(selected.symbol,notes));
- attachFollowingChart(selected,v,'KR',screen.day,r);
+ attachFollowingChart(chartRow,v,'KR',screen.day,r);
  preparePrincipleTrail(v,selected,'KR');
  const eligible=!v.missing&&v.agreement?.entry&&v.entryPrinciples?.direction==='long'&&v.entryPrinciples?.stopLine<v.close;if(plannedSymbol!==selected.symbol){$('plan-entry').value=eligible?v.close:'';$('plan-stop').value=eligible?v.entryPrinciples.stopLine.toFixed(2):'';plannedSymbol=selected.symbol;}$('position-plan').hidden=!eligible;renderPositionPlan();
 }
