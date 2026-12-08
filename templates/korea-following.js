@@ -12,6 +12,7 @@ function renderKoreanFollowing(direct=null){
  const targets=screen?.rows||[];
  const rows=(direct?targets.filter(row=>row.symbol===direct):targets).map(row=>({...row,reading:followingObservationReading(ready?row.reading:{missing:true,state:'분석 보류',reason:'한국 데이터 수집 시각 확인 필요'},row,'KR')}));
  const matches=direct?null:followingFilterPredicate('KR',screen?.config?.rules);
+ if(!direct)renderPreviousSession(screen,matches);
  const filtered=matches?rows.filter(row=>matches(row,row.reading)):rows;
  $('following-match-count').textContent='조건 일치 '+filtered.length+' / '+rows.length+'개';
  $('import-btn').title='GitHub Actions → Run workflow → market: asia로 한국 스캐너를 갱신합니다.';
@@ -39,4 +40,30 @@ function renderKoreanFollowing(direct=null){
  attachFollowingChart(chartRow,v,'KR',screen.day,r);
  preparePrincipleTrail(v,selected,'KR');
  const eligible=!v.missing&&v.agreement?.entry&&v.entryPrinciples?.direction==='long'&&v.entryPrinciples?.stopLine<v.close;if(plannedSymbol!==selected.symbol){$('plan-entry').value=eligible?v.close:'';$('plan-stop').value=eligible?v.entryPrinciples.stopLine.toFixed(2):'';plannedSymbol=selected.symbol;}$('position-plan').hidden=!eligible;renderPositionPlan();
+}
+
+function renderPreviousSession(screen,matches){
+ const panel=$('following-session-results'),day=screen?.day,prior=screen?.previous_day;
+ if(!day||!prior){panel.textContent='전일 신호와 다음 거래일 시세 수집 대기';return;}
+ const rows=screen.rows.map(row=>{
+  const signal=row.recent?.find(b=>b.day===prior),bar=row.recent?.find(b=>b.day===day);
+  const matched=!!signal&&!signal.missing&&matches(row,followingObservationReading(signal,row,'KR'));
+  const priced=bar&&[bar.open,bar.close,bar.high,bar.low].every(n=>Number.isFinite(n)&&n>0)&&bar.low<=Math.min(bar.open,bar.close)&&bar.high>=Math.max(bar.open,bar.close);
+  if(!priced)return {row,matched,signal,hold:null,strategy:null};
+  const stop=bar.open*.95,target=bar.open*1.10;
+  const exit=bar.low<=stop?stop:bar.high>=target?target:bar.close;
+  const net=price=>(price/bar.open*.9985/1.0015-1)*100;
+  return {row,matched,signal,bar,hold:net(bar.close),strategy:net(exit)};
+ });
+ const picked=rows.filter(r=>r.matched),pct=n=>Number.isFinite(n)?(n>0?'+':'')+num(n,2)+'%':'—';
+ function summary(label,list){
+  const valid=list.filter(r=>r.hold!==null);
+  const mean=key=>valid.length?valid.reduce((sum,r)=>sum+r[key],0)/valid.length:null;
+  return '<p><strong>'+label+'</strong> · '+list.length+'종목 (평가 '+valid.length+') · 종가 청산 '+pct(mean('hold'))+' · 손절·익절 적용 '+pct(mean('strategy'))+'</p>';
+ }
+ function table(list){
+  return '<div style="overflow-x:auto"><table class="principle-timeframes"><thead><tr><th>종목</th><th>전일 필터</th><th>매수 시가</th><th>종가</th><th>종가 청산</th><th>손절·익절</th></tr></thead><tbody>'+list.map(r=>'<tr><th>'+esc(r.row.name)+' '+esc(r.row.symbol)+'</th><td>'+(r.matched?'일치':!r.signal||r.signal.missing?'신호 자료 부족':'미일치')+'</td><td>'+(r.bar?num(r.bar.open,0):'—')+'</td><td>'+(r.bar?num(r.bar.close,0):'—')+'</td><td>'+pct(r.hold)+'</td><td>'+pct(r.strategy)+'</td></tr>').join('')+'</tbody></table></div>';
+ }
+ const selectionAfter=Date.parse(screen.universe_at_utc)>Date.parse(prior+'T15:30:00+09:00');
+ panel.innerHTML='<p>'+esc(prior)+' 종가 신호 → '+esc(day)+' 시가 매수 · 당일 청산</p>'+summary('전일 필터 일치',picked)+summary('전체 관찰종목',rows)+'<p class="research-meta">종목별 동일 금액, 매수·매도 비용 각각 0.15% 가정. 손절 −5%, 익절 +10% 중 당일 둘 다 도달하면 손절을 우선합니다. 표시 수는 평가에 영향을 주지 않습니다.'+(selectionAfter?' 관찰목록이 신호일 종가 이후 선정되어 종목 선정 편향이 있을 수 있습니다.':'')+'</p><details><summary>필터 일치 종목별 수익률 ('+picked.length+')</summary>'+table(picked)+'</details><details><summary>전체 종목별 수익률 ('+rows.length+')</summary>'+table(rows)+'</details>';
 }
