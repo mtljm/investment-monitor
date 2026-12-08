@@ -11,7 +11,7 @@ testCases("한국 종목 수집 설정·마감·유동성 대상", [
    assert.equal(changedMarket(['config/korea-screen.json']),'asia');assert.equal(changedMarket(['scripts/korea-screen.mjs']),'asia');
   }],
   ['Korean day cutoff excludes intraday quotes; parser rejects duplicates and invalid OHLC', ()=>{
-   assert.equal(closedKoreaDay(new Date('2026-12-03T06:30:00Z')),'2026-12-02');assert.equal(closedKoreaDay(new Date('2026-12-03T08:00:00Z')),'2026-12-03');
+   assert.equal(closedKoreaDay(new Date('2026-12-03T06:59:59Z')),'2026-12-02');assert.equal(closedKoreaDay(new Date('2026-12-03T07:00:00Z')),'2026-12-03');
    const a='<item data="20261202|100|110|90|105|2000" />',b='<item data="20261203|100|110|90|105|9000" />';assert.equal(parseKoreaBars(a+b,'2026-12-02').length,1);assert.throws(()=>parseKoreaBars(a+a,'2026-12-02'));assert.throws(()=>parseKoreaBars('<item data="20261202|100|99|90|105|2000" />','2026-12-02'));assert.deepEqual(parseKoreaBars('<item data="20261202|0|0|0|105|0" />','2026-12-02'),[]);
   }],
   ['Liquidity uses completed history and excludes preferred names, SPACs and halted issues', ()=>{
