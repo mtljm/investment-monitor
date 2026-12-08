@@ -14,7 +14,7 @@ export function validateKoreaConfig(c){
  if(!Number.isFinite(r.relative_min_pct)||Math.abs(r.relative_min_pct)>100)throw Error('상대강도 기준 오류');return {version:1,universe:Object.fromEntries(['limit','liquidity_days','minimum_history','minimum_coverage'].map(k=>[k,u[k]])),rules:Object.fromEntries(['fast','medium','slow','slope_days','breakout_days','volume_days','volume_multiple','extension_pct','exit_low_days','atr_days','atr_multiple','relative_days','relative_min_pct'].map(k=>[k,r[k]]))};
 }
 export function closedKoreaDay(now=new Date()){
- const local=new Date(now.getTime()+9*3600000);if(local.getUTCHours()<17)local.setUTCDate(local.getUTCDate()-1);return local.toISOString().slice(0,10);
+ const local=new Date(now.getTime()+9*3600000);if(local.getUTCHours()<16)local.setUTCDate(local.getUTCDate()-1);return local.toISOString().slice(0,10);
 }
 export function parseKoreaBars(xml,cutoff){
  const seen=new Set(),bars=[];
