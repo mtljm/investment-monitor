@@ -2,7 +2,7 @@ import {testCases} from './helpers/test-cases.mjs';import assert from 'node:asse
 const source=await readFile(new URL('../templates/following-filters.js',import.meta.url),'utf8');
 const targetSource=await readFile(new URL('../templates/following-targets.js',import.meta.url),'utf8');
 function filterModel(nodes={}){
- return vm.runInNewContext(targetSource+'\n'+source+';({followingConditionDefinitions,followingConditionsPass,followingStateMatches,followingCheckValues,selectedFollowingConditions,followingConditionSelections,followingMinimumCounts,followingAlignmentSelections,followingRecoveryWindows,followingExtensionCaps,followingExtensionPass,followingFilterPredicate})',{$:id=>nodes[id]});
+ return vm.runInNewContext(targetSource+'\n'+source+';({followingConditionDefinitions,followingConditionsPass,followingCheckValues,selectedFollowingConditions,followingConditionSelections,followingMinimumCounts,followingAlignmentSelections,followingRecoveryWindows,followingExtensionCaps,followingExtensionPass,followingFilterPredicate})',{$:id=>nodes[id]});
 }
 const model=filterModel();
 
@@ -16,7 +16,7 @@ testCases("시장별 필터 조합과 결측·충족 개수", [
    model.followingConditionSelections.KR.add(3);model.followingMinimumCounts.KR=3;model.followingAlignmentSelections.KR='inverse';assert.deepEqual([...model.selectedFollowingConditions('KR')],[3]);assert.equal(model.selectedFollowingConditions('US').length,0);assert.equal(model.followingMinimumCounts.US,0);assert.equal(model.followingAlignmentSelections.US,'all');
   }],
   ['실제 필터는 검색·시장·조건·정렬을 함께 적용하며 원본을 보존한다', ()=>{
-   const filter=filterModel({'following-search':{value:'alpha'},'following-scope':{value:'KOSDAQ'},'following-state':{value:'all'}});
+   const filter=filterModel({'following-search':{value:'alpha'},'following-scope':{value:'KOSDAQ'}});
    filter.followingConditionSelections.KR.add(0);filter.followingMinimumCounts.KR=3;filter.followingAlignmentSelections.KR='inverse';
    const reading={missing:false,close:90,fast:100,medium:110,slow:120,checks:[false,false,true,false,true],sma20Recovery:true,baseStable:true};
    const match={symbol:'000001',name:'Alpha',market:'KOSDAQ',reading};
