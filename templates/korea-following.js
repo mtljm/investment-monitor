@@ -61,9 +61,21 @@ function renderPreviousSession(screen,matches){
   const mean=key=>valid.length?valid.reduce((sum,r)=>sum+r[key],0)/valid.length:null;
   return '<p><strong>'+label+'</strong> · '+list.length+'종목 (평가 '+valid.length+') · 종가 청산 '+pct(mean('hold'))+' · 손절·익절 적용 '+pct(mean('strategy'))+'</p>';
  }
+ function filteredTotals(list){
+  const valid=list.filter(r=>Number.isFinite(r.hold)&&Number.isFinite(r.strategy));
+  const amount=1000000,capital=valid.length*amount;
+  const header='<h3>내 필터 합계</h3><p>일치 '+list.length+'종목 · 평가 '+valid.length+'종목 · 종목당 '+num(amount,0)+'원 · 총 가정 투자금 '+num(capital,0)+'원</p>';
+  if(!valid.length)return header+'<p>합산할 종목이 없습니다.</p>';
+  const lines=[['종가 청산','hold'],['손절·익절','strategy']].map(([label,key])=>{
+   const total=valid.reduce((sum,r)=>sum+r[key],0);
+   const profit=amount*total/100;
+   return '<tr><th>'+label+'</th><td>'+pct(total)+'</td><td>'+(profit>0?'+':'')+num(profit,0)+'원</td><td>'+pct(total/valid.length)+'</td></tr>';
+  });
+  return header+'<div style="overflow-x:auto"><table class="principle-timeframes"><thead><tr><th>청산 기준</th><th>종목 수익률 단순합</th><th>총손익</th><th>총투자금 수익률</th></tr></thead><tbody>'+lines.join('')+'</tbody></table></div>';
+ }
  function table(list){
   return '<div style="overflow-x:auto"><table class="principle-timeframes"><thead><tr><th>종목</th><th>전일 필터</th><th>매수 시가</th><th>종가</th><th>종가 청산</th><th>손절·익절</th></tr></thead><tbody>'+list.map(r=>'<tr><th>'+esc(r.row.name)+' '+esc(r.row.symbol)+'</th><td>'+(r.matched?'일치':!r.signal||r.signal.missing?'신호 자료 부족':'미일치')+'</td><td>'+(r.bar?num(r.bar.open,0):'—')+'</td><td>'+(r.bar?num(r.bar.close,0):'—')+'</td><td>'+pct(r.hold)+'</td><td>'+pct(r.strategy)+'</td></tr>').join('')+'</tbody></table></div>';
  }
  const selectionAfter=Date.parse(screen.universe_at_utc)>Date.parse(prior+'T15:30:00+09:00');
- panel.innerHTML='<p>'+esc(prior)+' 종가 신호 → '+esc(day)+' 시가 매수 · 당일 청산</p>'+summary('전일 필터 일치',picked)+summary('전체 관찰종목',rows)+'<p class="research-meta">종목별 동일 금액, 매수·매도 비용 각각 0.15% 가정. 손절 −5%, 익절 +10% 중 당일 둘 다 도달하면 손절을 우선합니다. 표시 수는 평가에 영향을 주지 않습니다.'+(selectionAfter?' 관찰목록이 신호일 종가 이후 선정되어 종목 선정 편향이 있을 수 있습니다.':'')+'</p><details><summary>필터 일치 종목별 수익률 ('+picked.length+')</summary>'+table(picked)+'</details><details><summary>전체 종목별 수익률 ('+rows.length+')</summary>'+table(rows)+'</details>';
+ panel.innerHTML='<p>'+esc(prior)+' 종가 신호 → '+esc(day)+' 시가 매수 · 당일 청산</p>'+filteredTotals(picked)+summary('전체 관찰종목',rows)+'<p class="research-meta">종목별 동일 금액, 매수·매도 비용 각각 0.15% 가정. 손절 −5%, 익절 +10% 중 당일 둘 다 도달하면 손절을 우선합니다. 표시 수는 평가에 영향을 주지 않습니다.'+(selectionAfter?' 관찰목록이 신호일 종가 이후 선정되어 종목 선정 편향이 있을 수 있습니다.':'')+'</p><details><summary>필터 일치 종목별 수익률 ('+picked.length+')</summary>'+table(picked)+'</details><details><summary>전체 종목별 수익률 ('+rows.length+')</summary>'+table(rows)+'</details>';
 }
