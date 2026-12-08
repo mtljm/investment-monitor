@@ -3,7 +3,7 @@ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 
 testCases("예약·수동·CLI 배포 대상 분기", [
   ['Scheduled and manual inputs route only to the requested market', ()=>{
-   for(const [cron,market] of [['37 22 * * *','us'],['30 8 * * 1-5','asia'],['30 1 * * 6','korea-rebalance']]){assert.equal(publishMarket('schedule',[],'all',cron),market);}
+   for(const [cron,market] of [['37 22 * * *','us'],['0 7 * * 1-5','asia'],['30 1 * * 6','korea-rebalance']]){assert.equal(publishMarket('schedule',[],'all',cron),market);}
    for(const market of ['us','asia','all','reuse','korea-rebalance'])assert.equal(publishMarket('workflow_dispatch',[],market),market);
    assert.equal(publishMarket('workflow_dispatch'),'reuse');assert.equal(publishMarket('push',['templates/dashboard.css']),'reuse');assert.equal(publishMarket('push',['config/asia.json']),'asia');assert.equal(publishMarket('push',['config/monitor.json','config/asia.json']),'all');
    for(const cron of ['', '5 * * * *','0 0 * * *','0 23 * * 5'])assert.throws(()=>publishMarket('schedule',[],'us',cron));assert.throws(()=>publishMarket('workflow_dispatch',[],'invalid'));assert.throws(()=>publishMarket('pull_request'));
@@ -32,7 +32,7 @@ testCases("Pages 배포 잠금과 텔레그램 검증 모드", [
    const ui=await read('.github/workflows/daily-pages.yml'),publisher=await read('.github/workflows/publish-market.yml');const times=JSON.parse(await read('config/batch-schedules.json'));
    assert.equal(times.scheduler,'codex');assert.ok(!/^  schedule:/m.test(ui));assert.ok(ui.includes('  workflow_dispatch:'));assert.ok(ui.includes('EVENT_CRON: ${{ github.event.schedule }}'));assert.ok(ui.includes('uses: ./.github/workflows/publish-market.yml'));assert.ok(!ui.includes('group: market-pages'));
    for(const text of ['group: market-pages','cancel-in-progress: false','node --test tests/*.test.mjs','node scripts/verify-public-site.mjs'])assert.ok(publisher.includes(text));for(const scope of ['scripts','config','tests'])assert.ok(ui.includes("'"+scope+"/**'"));
-   assert.equal(times.us.time,'07:37');assert.equal(times.asia.time,'17:30');assert.equal(times.gurus,undefined);
+   assert.equal(times.us.time,'07:37');assert.equal(times.asia.time,'16:00');assert.equal(times.gurus,undefined);
   }],
   ['Telegram runs validation by default; connect and send require explicit selections', async()=>{
    const yaml=await read('.github/workflows/daily-telegram.yml');assert.ok(yaml.includes('options: [validate, connect, send]'));assert.ok(yaml.includes('default: validate'));assert.ok(!yaml.includes('  schedule:'));assert.ok(!yaml.includes('  push:'));assert.ok(!yaml.includes('TELEGRAM_DELIVERY_ENABLED'));

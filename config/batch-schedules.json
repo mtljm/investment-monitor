@@ -6,8 +6,8 @@
     "days": "daily"
   },
   "asia": {
-    "time": "17:30",
-    "cron": "30 8 * * 1-5",
+    "time": "16:00",
+    "cron": "0 7 * * 1-5",
     "days": "weekdays"
   },
   "korea-rebalance": {

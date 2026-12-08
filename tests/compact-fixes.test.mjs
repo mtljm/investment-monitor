@@ -30,16 +30,16 @@ testCases("배포 대상 선택과 불완전한 아시아 수집 차단", [
 ]);
 
 testCases("대시보드 갱신 경고·브리핑·관찰 탭", [
-  ['아시아 평일 17:30 예정·18:30 지연 경고와 주말·복구를 판단한다', ()=>{
-   const old={collected_at_utc:'2026-11-17T08:31:00Z'};
-   assert.equal(health(old,Date.parse('2026-11-18T08:29:00Z')).late,false);
-   assert.equal(health(old,Date.parse('2026-11-18T08:30:00Z')).pending,true);
-   assert.equal(health(old,Date.parse('2026-11-18T09:30:00Z')).late,true);
-   assert.equal(health({collected_at_utc:'2026-11-18T08:31:00Z'},Date.parse('2026-11-18T09:30:00Z')).late,false);
-   assert.equal(health({collected_at_utc:'2026-11-20T08:31:00Z'},Date.parse('2026-11-22T12:00:00Z')).late,false);
-   assert.equal(health(old,Date.parse('2026-11-23T09:30:00Z')).late,true);
-   assert.equal(health({collected_at_utc:'bad'},Date.parse('2026-11-18T09:30:00Z')).invalid,true);
-   assert.equal(health({collected_at_utc:'2026-11-19T08:30:00Z'},Date.parse('2026-11-18T09:30:00Z')).invalid,true);
+  ['아시아 평일 16:00 예정·17:00 지연 경고와 주말·복구를 판단한다', ()=>{
+   const old={collected_at_utc:'2026-11-17T07:01:00Z'};
+   assert.equal(health(old,Date.parse('2026-11-18T06:59:00Z')).late,false);
+   assert.equal(health(old,Date.parse('2026-11-18T07:00:00Z')).pending,true);
+   assert.equal(health(old,Date.parse('2026-11-18T08:00:00Z')).late,true);
+   assert.equal(health({collected_at_utc:'2026-11-18T07:01:00Z'},Date.parse('2026-11-18T08:00:00Z')).late,false);
+   assert.equal(health({collected_at_utc:'2026-11-20T07:01:00Z'},Date.parse('2026-11-22T12:00:00Z')).late,false);
+   assert.equal(health(old,Date.parse('2026-11-23T08:00:00Z')).late,true);
+   assert.equal(health({collected_at_utc:'bad'},Date.parse('2026-11-18T08:00:00Z')).invalid,true);
+   assert.equal(health({collected_at_utc:'2026-11-19T07:00:00Z'},Date.parse('2026-11-18T08:00:00Z')).invalid,true);
   }],
   ['주기적 갱신 검사에서 수집 상태를 갱신한다', async()=>{
    const js=await readFile(new URL('../templates/dashboard.js',import.meta.url),'utf8');

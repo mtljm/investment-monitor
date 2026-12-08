@@ -20,7 +20,7 @@ Codex 예약 작업이 `daily-pages.yml`의 수동 실행을 대상별로 호출
 | 실행 | 처리 |
 | --- | --- |
 | 매일 07:37 KST 예약 | 미국만 수집 → 지표·비교 이력 계산 → 배포 |
-| 평일 17:30 KST 예약 | 아시아 지수·한국 기존 대상 일봉 갱신 → 미국 자료·이력 유지 → 배포 |
+| 평일 16:00 KST 예약 | 아시아 지수·한국 기존 대상 일봉 갱신 → 미국 자료·이력 유지 → 배포 |
 | 토요일 10:30 KST 예약 | 한국 전체 목록 재선정·일봉 갱신 → 미국·아시아 지수 자료 유지 → 배포 |
 | 화면 배포 수동 실행 기본값 `reuse` | 양쪽 게시 데이터 유지 후 화면만 배포 |
 | 수동 실행에서 `us / asia / all / korea-rebalance` 선택 | 선택한 시장만 수집 후 배포 |
@@ -67,7 +67,7 @@ Codex 예약 작업이 `daily-pages.yml`의 수동 실행을 대상별로 호출
 
 ## 시장별 배치
 
-- Codex 예약 작업이 미국은 매일 07:37 KST에 `market=us`, 아시아·한국 일일 갱신은 평일 17:30 KST에 `market=asia`, 한국 전체 재선정은 토요일 10:30 KST에 `market=korea-rebalance`로 `daily-pages.yml`을 직접 시작합니다.
+- Codex 예약 작업이 미국은 매일 07:37 KST에 `market=us`, 아시아·한국 일일 갱신은 평일 16:00 KST에 `market=asia`, 한국 전체 재선정은 토요일 10:30 KST에 `market=korea-rebalance`로 `daily-pages.yml`을 직접 시작합니다.
 - GitHub의 `schedule` 트리거는 중복 실행을 막기 위해 제거했습니다. 수집·배포는 기존 GitHub Actions 실행기와 공통 게시기를 사용합니다. 소스 push에 따른 자동 화면 배포와 Run workflow 수동 실행은 유지합니다.
 - 수동 선택은 `us / asia / all / reuse / korea-rebalance`입니다. 기본 `reuse`는 시세를 수집하지 않고 화면만 게시합니다.
 - 공통 게시 `publish-market.yml`의 단일 잠금으로 수집·최신 스냅샷 읽기·배포·공개 데이터 확인을 직렬화합니다. 실행 중 작업은 취소하지 않습니다. GitHub concurrency 특성상 대기 실행이 여러 개 쌓이면 이전 대기 실행이 대체될 수 있습니다.

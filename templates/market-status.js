@@ -52,7 +52,7 @@ function renderCollectionStatus(usCounts,usHealth,now){
   marketStatusLine('수집 구성',collectionSummary()))+
  marketStatusCard('아시아 지수',!asiaRows.length?'수집 대기':asiaIssues.length&&!asiaHealth.late&&!asiaHealth.invalid?'일봉 확인':statusSchedule(asiaHealth),asiaWarning,
   marketStatusLine('수집',localTime(asia?.collected_at_utc))+
-  marketStatusLine('갱신 일정','평일 오후 5시 30분 목표')+
+  marketStatusLine('갱신 일정','평일 오후 4시 목표')+
   marketStatusLine('수집 성공',asiaRows.filter(row=>row.status==='ok').length+' / '+asiaRows.length+'개')+
   marketStatusLine('일봉 확인 필요',asiaIssues.length+'개'))+
  koreaStatusCard(data.korea_status??summarizeKoreaStatus(data),now);
