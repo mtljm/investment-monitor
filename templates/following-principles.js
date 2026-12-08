@@ -55,7 +55,9 @@ function principleRewardRiskMetrics(reading,unit){
  const rewardFormula=long?'저항선 '+money(target)+' − 기준 종가 '+money(close):'기준 종가 '+money(close)+' − 지지선 '+money(target);
  const riskFormula=long?'기준 종가 '+money(close)+' − 손절가 '+money(stop):'손절가 '+money(stop)+' − 기준 종가 '+money(close);
  const ratio=reward!==null&&risk!==null?reward/risk:null;
- return stopMetrics+metric('가정 보상',reward===null?'목표선 미확정':money(reward),reward===null?(long?'저항선':'지지선')+' 미확인':rewardFormula+' = '+money(reward))+metric('가정 위험',risk===null?'손절가 확인 필요':money(risk),risk===null?'손절가가 위험 방향에 있는지 확인 필요':riskFormula+' = '+money(risk))+metric('가정 보상 / 위험',ratio===null?'계산 보류':num(ratio)+'배',ratio===null?'가정 보상 ÷ 가정 위험 · 선이 부족하면 계산하지 않습니다.':'보상 '+money(reward)+' ÷ 위험 '+money(risk)+' = '+num(ratio)+'배');
+ const basis=(long?'매수':'공매도')+' 가정 · 기준 종가 '+money(close)+' · 비용 전';
+ const scenario=metric('목표 도달 수익률',reward===null?'목표선 미확정':'+'+num(100*reward/close,2)+'%',basis+(reward===null?'':' → 목표 '+money(target)))+metric('손절 도달 수익률',risk===null?'손절가 확인 필요':'−'+num(100*risk/close,2)+'%',basis+(risk===null?'':' → 손절 '+money(stop)));
+ return scenario+stopMetrics+metric('가정 보상',reward===null?'목표선 미확정':money(reward),reward===null?(long?'저항선':'지지선')+' 미확인':rewardFormula+' = '+money(reward))+metric('가정 위험',risk===null?'손절가 확인 필요':money(risk),risk===null?'손절가가 위험 방향에 있는지 확인 필요':riskFormula+' = '+money(risk))+metric('가정 보상 / 위험',ratio===null?'계산 보류':num(ratio)+'배',ratio===null?'가정 보상 ÷ 가정 위험 · 선이 부족하면 계산하지 않습니다.':'보상 '+money(reward)+' ÷ 위험 '+money(risk)+' = '+num(ratio)+'배');
 }
 function followingRiskPanel(reading,row){
  const signal=reading.entryPrinciples;

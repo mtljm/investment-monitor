@@ -35,7 +35,7 @@ function followingFilterPredicate(market,rules){
  return (row,reading)=>(scope==='all'||(market==='KR'?row.market:row.group)===scope)
   && (!query||(row.symbol+' '+row.name).toLowerCase().includes(query))
   && followingStateMatches(reading,state,window) && followingConditionsPass(reading,selected,minimum,window)
-  && followingAlignmentPass(reading,market,rules,alignment) && followingExtensionPass(reading,market,rules,extension);
+  && (alignment==='inverse-base'?reading.inverseBase?.watch===true:followingAlignmentPass(reading,market,rules,alignment)) && followingExtensionPass(reading,market,rules,extension);
 }
 function renderFollowingApplied(market,selected,minimum){
  const labels=['저점 안정','거래량',...(market==='KR'?['상대강도']:[]),'SMA20 회복'];
