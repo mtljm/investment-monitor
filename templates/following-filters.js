@@ -7,7 +7,7 @@ const followingExtensionCaps={KR:'all',US:'all'};
 function followingConditionDefinitions(market,rules,window=3){
  const r=market==='KR'&&rules?rules:{medium:50,slow:200,slope_days:20,breakout_days:60,volume_days:20,volume_multiple:1.2,relative_days:20,relative_min_pct:0};
  const labels=['저점 안정 · 최근 5일 저점 유지와 변동폭 축소','직전 '+r.volume_days+'일 평균 거래량의 '+r.volume_multiple+'배 이상'];
- if(market==='KR')labels.push('소속 지수 대비 '+r.relative_days+'일 '+r.relative_min_pct+'%p 이상');labels.push(window===1?'20일 이평선(SMA20) 당일 상향 돌파':'SMA20 회복 · 최근 3거래일 돌파 후 위에서 유지');return labels;
+ if(market==='KR')labels.push('소속 지수 대비 '+r.relative_days+'일 '+r.relative_min_pct+'%p 이상');labels.push(window===1?'20일 이평선(SMA20) 당일 상향 돌파':'SMA20 회복 · 최근 3거래일 상향 돌파 후 현재 ±0.5% 이내 · 돌파 후 −0.5% 하회 제외');return labels;
 }
 function followingRecoveryValue(reading,window){return window===1?reading.sma20Cross:reading.sma20Recovery;}
 function followingCheckValues(reading,window=3){const recovery=followingRecoveryValue(reading,window);return [typeof reading.baseStable==='boolean'?reading.baseStable:null,...(reading.checks||[]).slice(3),typeof recovery==='boolean'?recovery:null];}

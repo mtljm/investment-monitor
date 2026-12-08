@@ -1,3 +1,4 @@
+import {sma20Observation,observationStage} from '../scripts/base-observation.mjs';
 import {testCases} from './helpers/test-cases.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -111,7 +112,7 @@ testCases("시간축 공개 데이터와 일봉 기준 시각 일치", [
   ['The UI rejects same-day timeframes collected before the matching daily snapshot', async()=>{
    const source=await readFile(new URL('../templates/following-principles.js',import.meta.url),'utf8'),reading={missing:false,day:'2026-12-03',entryPrinciples:trendSignal(setup())},row={symbol:'005930'},sample=report('KR:005930').rows[0];
    const data={korea_screen:{collected_at_utc:'2026-12-03T12:01:00Z'},timeframes:{rows:[sample]}};
-   const model=vm.runInNewContext(source+';principleReading',{data,timeframeAgreement,Date});assert.equal(model(reading,row,'KR').agreement.known,1);
+   const model=vm.runInNewContext(source+';principleReading',{sma20Observation,observationStage,data,timeframeAgreement,Date});assert.equal(model(reading,row,'KR').agreement.known,1);
    sample.collected_at_utc='2026-12-03T12:02:00Z';assert.equal(model(reading,row,'KR').agreement.matches,3);sample.day='2026-12-02';assert.equal(model(reading,row,'KR').agreement.matches,1);
   }],
 ]);

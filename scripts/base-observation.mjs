@@ -11,7 +11,17 @@ export function sma20Observation(bars){
  const valid=b=>Number.isFinite(b?.close)&&b.close>0&&Number.isFinite(b?.sma20)&&b.sma20>0,cross=i=>valid(bars[i])&&valid(bars[i-1])?bars[i-1].close<=bars[i-1].sma20&&bars[i].close>bars[i].sma20:null;
  const n=bars.length,sma20Above=valid(bars[n-1])?bars[n-1].close>bars[n-1].sma20:null,sma20Cross=n>=2?cross(n-1):null;
  const candidates=Array.from({length:Math.min(3,n)},(_,age)=>({age,value:cross(n-1-age)})),found=candidates.find(v=>v.value===true);
- const sma20Recovery=sma20Above===false?false:sma20Above===null?null:found?true:candidates.length===3&&candidates.every(v=>v.value!==null)?false:null;
+ const last=bars[n-1];
+ const gap=b=>(b.close-b.sma20)/b.sma20;
+ const withinBand=valid(last)&&Math.abs(gap(last))<=0.005+1e-12;
+ let sma20Recovery=null;
+ if(valid(last)){
+  if(!withinBand)sma20Recovery=false;
+  else if(found){
+   const sinceCross=bars.slice(n-1-found.age);
+   sma20Recovery=sinceCross.some(b=>valid(b)&&gap(b)<-0.005-1e-12)?false:sinceCross.every(valid)?true:null;
+  }else if(candidates.length===3&&candidates.every(v=>v.value!==null))sma20Recovery=false;
+ }
  return {sma20Cross,sma20Above,sma20Recovery,sma20CrossAge:found?found.age:null};
 }
 export function observationStage(reading){

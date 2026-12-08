@@ -1,3 +1,4 @@
+import {sma20Observation,observationStage} from '../scripts/base-observation.mjs';
 import {testCases} from './helpers/test-cases.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -6,7 +7,7 @@ import {trendSignal,timeframeAgreement} from '../scripts/trend-principles.mjs';
 const source=await readFile(new URL('../templates/following-principles.js',import.meta.url),'utf8');
 const samples=()=>[4.6,4.4,4.2,4].map((width,i)=>({day:'2026-12-0'+(i+1),time:Date.parse('2026-12-0'+(i+1)+'T00:00:00Z')/1000,close:100,high:101,low:99,sma20:100-width/2,sma50:100,sma200:100+width/2}));
 const reading=()=>({missing:false,day:'2026-12-04',baseStable:true,close:100});
-const model=extra=>vm.runInNewContext(source+';({inverseBaseObservation,principleReading,principleStatePass,inverseBaseDetail})',{trendSignal,timeframeAgreement,Date,num:n=>Number.isFinite(n)?n.toFixed(2):'—',...extra});
+const model=extra=>vm.runInNewContext(source+';({inverseBaseObservation,principleReading,principleStatePass,inverseBaseDetail})',{sma20Observation,observationStage,trendSignal,timeframeAgreement,Date,num:n=>Number.isFinite(n)?n.toFixed(2):'—',...extra});
 
 testCases("역배열 수렴·저점 안정과 한국·미국 입력 경로", [
   ['Inverse convergence plus a stable base becomes a watch while expansion entry stays false', ()=>{

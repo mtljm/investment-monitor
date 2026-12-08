@@ -15,10 +15,14 @@ testCases("5거래일 저점·변동폭 비교와 데이터 부족", [
 ]);
 
 testCases("SMA20 회복과 저점 관찰 상태", [
-  ['SMA20 recovery includes crosses zero through two sessions ago and requires the latest close above SMA20', ()=>{
+  ['SMA20 recovery includes crosses zero through two sessions ago and requires the latest close within the inclusive half-percent band', ()=>{
    const bars=closes=>closes.map(close=>({close,sma20:100}));
-   assert.equal(sma20Observation(bars([99,101,102,103])).sma20Cross,false);assert.equal(sma20Observation(bars([99,101,102,103])).sma20Recovery,true);assert.equal(sma20Observation(bars([99,101,102,103])).sma20CrossAge,2);
-   assert.equal(sma20Observation(bars([99,101,102,103,104])).sma20Recovery,false);assert.equal(sma20Observation(bars([99,101,102,99])).sma20Recovery,false);assert.equal(sma20Observation(bars([99,101,102,100])).sma20Recovery,false);
+   assert.equal(sma20Observation(bars([99,101,102,103])).sma20Cross,false);assert.equal(sma20Observation(bars([99,101,102,103])).sma20Recovery,false);assert.equal(sma20Observation(bars([99,101,102,103])).sma20CrossAge,2);
+   assert.equal(sma20Observation(bars([99,101,102,103,104])).sma20Recovery,false);assert.equal(sma20Observation(bars([99,101,102,99])).sma20Recovery,false);assert.equal(sma20Observation(bars([99,101,102,100])).sma20Recovery,true);
+   for(const price of [99.5,100,100.5])assert.equal(sma20Observation(bars([99,101,102,price])).sma20Recovery,true);
+   for(const price of [99.49,100.51])assert.equal(sma20Observation(bars([99,101,102,price])).sma20Recovery,false);
+   assert.equal(sma20Observation(bars([99,101,99,99.9])).sma20Recovery,false);
+   assert.equal(sma20Observation(bars([99,101,102,103,100])).sma20Recovery,false);
    assert.equal(sma20Observation(bars([100,101])).sma20Cross,true);assert.equal(sma20Observation(bars([99,100])).sma20Cross,false);assert.equal(sma20Observation([{close:99},{close:101,sma20:100}]).sma20Cross,null);
   }],
   ['Observation stages depend on base/recovery flags, independently of volume, old breakouts and exit warning', ()=>{

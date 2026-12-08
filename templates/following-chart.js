@@ -71,7 +71,7 @@ function followingChart(row,reading,market,asOf,rules){
  const exit=verdict(Number.isFinite(reading.exitLine)?!reading.breached:null)+' · 관찰선 '+format(reading.exitLine)+' ('+medium+'와 직전 '+exitDays+'일 저가 중 높은 값)';
  const volume=verdict(Number.isFinite(reading.volumeRatio)?reading.checks[3]:null)+' · '+format(reading.volumeRatio,2)+'배 / 기준 '+volumeMultiple+'배'+(!korea&&reading.volumeSource?' · '+reading.volumeSource:'');
  const relative=verdict(Number.isFinite(reading.relative20)?reading.checks[4]:null)+' · '+format(reading.relative20,2)+'%p / 기준 '+configured?.relative_min_pct+'%p';
- const evidence=[['저점 안정',baseText], [recoveryWindow===1?'SMA20 당일 돌파':'SMA20 최근 3거래일 회복',reclaim],['직전 '+breakout+'일 고가 돌파',verdict(Number.isFinite(reading.high60)?reading.checks[2]:null)+' · 종가 '+format(reading.close)+' / 기준 고가 '+format(reading.high60)],['이탈 관찰선 유지',exit],['거래량 증가',volume]];
+ const evidence=[['저점 안정',baseText], [recoveryWindow===1?'SMA20 당일 돌파':'SMA20 최근 3거래일 회복 · 현재 ±0.5%',reclaim],['직전 '+breakout+'일 고가 돌파',verdict(Number.isFinite(reading.high60)?reading.checks[2]:null)+' · 종가 '+format(reading.close)+' / 기준 고가 '+format(reading.high60)],['이탈 관찰선 유지',exit],['거래량 증가',volume]];
  if(korea)evidence.push(['소속 지수 대비 '+configured?.relative_days+'일',relative]);
  const rangesAvailable=[10,30,60,90].filter((n,i,all)=>i===0||available.length>all[i-1]);
  const selectedRange=rangesAvailable.find(n=>n>=options.range)??rangesAvailable.at(-1);

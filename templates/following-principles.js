@@ -32,6 +32,11 @@ function principleReading(reading,row,market){
  const fresh=sample?.day===reading.day&&Date.parse(sample.collected_at_utc)>=Date.parse(sourceAt)&&Date.parse(sample.collected_at_utc)<=Date.now()+300000;
  const frames=fresh?sample:null,agreement=timeframeAgreement(daily,frames?.hourly,frames?.fourHour);
  const samples=market==='KR'?(row.recent||[]).filter(b=>b.day<=reading.day).map(b=>({...b,sma20:b.fast,sma50:b.medium,sma200:b.slow})):(row.history||[]).filter(b=>Number.isFinite(b.time)&&new Date(b.time*1000).toISOString().slice(0,10)<=reading.day).map(b=>({...b,day:new Date(b.time*1000).toISOString().slice(0,10)}));
+ if(market==='KR'){
+  const observation=sma20Observation(samples.at(-1)?.day===reading.day?samples:[]);
+  reading={...reading,...observation};
+  reading.stage=observationStage(reading);
+ }
  const inverseBase=inverseBaseObservation(samples,reading);
  return {...reading,entryPrinciples:daily,principleFrames:frames,agreement,inverseBase,state:inverseBase.watch&&!agreement.entry?'역배열 수렴 · 저점 안정 관찰':agreement.label};
 }
