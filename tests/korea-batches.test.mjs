@@ -15,8 +15,10 @@ testCases("한국 일일 갱신·주간 재선정과 배포 연결", [
    const published={data:{collected_at_utc:'2026-12-02T22:37:00Z',rows:[{symbol:'TEST'}],asia:{rows:[]},korea_screen:previous},history:{days:[]}};
    const merged=mergeMarketSnapshots('korea-rebalance',published);assert.deepEqual(merged,published);assert.notEqual(merged.data,published.data);assert.equal(merged.history,published.history);
   }],
-  ['Workflow isolates Korean failure and carries the actual step outcome into publishing', async()=>{
-   const yaml=await readFile(new URL('../.github/workflows/publish-market.yml',import.meta.url),'utf8');assert.match(yaml,/id: korea/);assert.match(yaml,/continue-on-error: true/);assert.match(yaml,/KOREA_COLLECTION_OUTCOME: \$\{\{ steps.korea.outcome \}\}/);assert.match(yaml,/KOREA_SCAN_MODE:.*korea-rebalance.*rebalance.*daily/);
+  ['Pages builds the strategy dashboard without a Korea scan', async()=>{
+   const yaml=await readFile(new URL('../.github/workflows/publish-market.yml',import.meta.url),'utf8');
+   assert.match(yaml,/node scripts\/strategy-site\.mjs/);
+   assert.doesNotMatch(yaml,/korea-screen|collect-asia/);
   }],
 ]);
 

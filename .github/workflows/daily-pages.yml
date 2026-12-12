@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: 업데이트 대상 (reuse는 미국·아시아 자료 유지)
+        description: 전략 ETF와 매크로 갱신
         type: choice
-        options: [us, asia, all, reuse, korea-rebalance]
-        default: reuse
+        options: [us, all]
+        default: us
   # Scheduled starts are owned by Codex automations; keep manual/push publishing.
   push:
     branches: [main]

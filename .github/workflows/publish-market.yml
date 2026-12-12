@@ -29,47 +29,9 @@ jobs:
           node-version: '24'
       - name: 전체 검증
         run: node --test tests/*.test.mjs
-      - name: 미국장만 수집
-        if: inputs.market == 'us' || inputs.market == 'all'
-        timeout-minutes: 6
-        run: node scripts/monitor.mjs --limit 20
-      - name: 미국 지수 편입 종목 랠리 점검
-        id: rally
-        if: inputs.market == 'us' || inputs.market == 'all'
-        continue-on-error: true
-        timeout-minutes: 4
-        run: node scripts/collect-rally-quality.mjs
-      - name: 아시아장만 수집
-        if: inputs.market == 'asia' || inputs.market == 'all'
-        timeout-minutes: 3
-        run: node scripts/collect-asia.mjs
-      - name: 한국 일일 갱신 또는 주간 재선정
-        id: korea
-        if: inputs.market == 'asia' || inputs.market == 'all' || inputs.market == 'korea-rebalance'
-        continue-on-error: true
-        timeout-minutes: 10
-        env:
-          KOREA_SCAN_MODE: ${{ inputs.market == 'korea-rebalance' && 'rebalance' || 'daily' }}
-        run: node scripts/korea-screen.mjs
-      - name: 실제 1시간·4시간 신호 수집
-        id: timeframes
-        if: inputs.market != 'reuse'
-        continue-on-error: true
-        timeout-minutes: 8
-        env:
-          PUBLISH_MARKET: ${{ inputs.market }}
-          KOREA_COLLECTION_OUTCOME: ${{ steps.korea.outcome }}
-          PAGES_BASE_URL: https://mtljm.github.io/investment-monitor/
-        run: node scripts/collect-trend-timeframes.mjs
-      - name: 선택 시장만 병합하고 나머지는 최신 게시 자료 유지
+      - name: 전략 ETF와 FRED 지표 수집 및 게시
         id: site
-        env:
-          KOREA_COLLECTION_OUTCOME: ${{ steps.korea.outcome }}
-          RALLY_COLLECTION_OUTCOME: ${{ steps.rally.outcome }}
-          TIMEFRAME_COLLECTION_OUTCOME: ${{ steps.timeframes.outcome }}
-          PUBLISH_MARKET: ${{  inputs.market  }}
-          PAGES_BASE_URL: https://mtljm.github.io/investment-monitor/
-        run: node scripts/build-market-site.mjs
+        run: node scripts/strategy-site.mjs
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
