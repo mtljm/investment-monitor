@@ -32,10 +32,11 @@ byId('indices').innerHTML=[['^GSPC','S&P 500'],['^NDX','나스닥 100'],['QQQ','
 const key='investment-monitor-strategy-v1';
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(key))||{};}catch{}
-const inputs=[...document.querySelectorAll('#plan input[type=number]')];
+const inputs=[...document.querySelectorAll('#plan input[type=number]:not(#spot)')];
 for(const field of inputs)if(saved[field.id]!=null)field.value=saved[field.id];
-const peakDefault=Math.max(...bars('QNDX').map(b=>b.high||b.close));
-if(!byId('peak').value&&peakDefault>0)byId('peak').value=peakDefault.toFixed(2);
+const fixedPeak=25.84;
+byId('fixedPeak').textContent='$'+fmt(fixedPeak);
+byId('spot').addEventListener('input',defense);
 function save(){
  try{
   localStorage.setItem(key,JSON.stringify(Object.fromEntries(inputs.map(e=>[e.id,e.value]))));
@@ -43,11 +44,12 @@ function save(){
  }catch{byId('save').textContent='브라우저 저장 불가 · 현재 화면에서만 적용됩니다.';}
 }
 function defense(){
- const out=byId('defense'),high=value('peak'),capital=value('capital');
- const close=Math.round(price('QNDX')*100)/100;
- if(!current('QNDX')||!(close>0)){out.textContent='최신 QNDX 종가 확인 전까지 계산을 보류합니다.';return;}
- const quote='<p>QNDX 종가 $'+fmt(close);
- if(!(high>0)){out.innerHTML=quote+'</p>0보다 큰 기준 주가를 입력하세요.';return;}
+ const out=byId('defense'),high=fixedPeak,capital=value('capital');
+ const field=byId('spot'),manual=field.value!=='';
+ const close=manual?field.valueAsNumber:Math.round(price('QNDX')*100)/100;
+ if(field.validity.badInput||(manual&&!(close>0))){out.textContent='0보다 큰 현재가를 입력하세요.';return;}
+ if(!manual&&(!current('QNDX')||!(close>0))){out.textContent='최신 종가가 없습니다. 현재가를 입력하세요.';return;}
+ const quote='<p>'+(manual?'입력 현재가':'최신 종가')+' $'+fmt(close,manual?Math.min(8,Math.max(2,field.value.split('.')[1]?.length||0)):2);
  const drop=100*(1-close/high);
  const count=weights.filter((_,i)=>drop+1e-8>=10+i*.5).length;
  const active=weights.slice(0,count);
@@ -57,7 +59,7 @@ function defense(){
  const amount=v=>capital>0?'<td>'+fmt(Math.round(capital*v),0)+'원</td>':'';
  const rows=[['QNDX',first],['QLD',total-first],['남은 현금',1-total]];
  const next=10+count*.5;
- out.innerHTML=quote+' · 기준가 대비 '+(drop<0?'+':'')+fmt(-drop||0)+'%</p>'+
+ out.innerHTML=quote+' · 고점 대비 '+(drop<0?'+':'')+fmt(-drop||0)+'%</p>'+
   '<small>하락 방어 예산 대비 누적 매수 비중</small><strong class="big">'+pct(total)+'</strong>'+
   '<progress max="40" value="'+count+'"></progress><small>'+count+' / 40단계'+(capital>0?' · 누적 '+fmt(Math.round(capital*total),0)+'원':'')+'</small>'+
   '<table><thead><tr><th>구분</th><th>비중</th>'+(capital>0?'<th>배분액</th>':'')+'</tr></thead><tbody>'+
