@@ -32,6 +32,43 @@ byId('indices').innerHTML=[['^GSPC','S&P 500'],['^NDX','나스닥 100'],['QQQ','
 const key='investment-monitor-strategy-v1';
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(key))||{};}catch{}
+const funds=['QNDX','QLD'];
+const quantities=saved.quantities&&typeof saved.quantities==='object'?saved.quantities:{};
+const shareCount=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:8});
+function quantityCells(step){
+ return funds.map(symbol=>{
+  const amount=quantities[step.n]?.[symbol];
+  const initial=Number.isFinite(amount)&&amount>=0?amount:'';
+  return '<td><input type="number" min="0" step="any" inputmode="decimal" data-fund="'+symbol+'" aria-label="'+step.n+'단계 '+symbol+' 매수 주수" value="'+initial+'"></td>';
+ }).join('');
+}
+function updateHoldings(){
+ let weight=0;
+ const bought=[0,0],missing=[0,0];
+ for(const row of byId('ladder').rows){
+  const step=Number(row.dataset.number);
+  const checked=filled.has(step);
+  if(checked)weight+=weights[step-1];
+  funds.forEach((symbol,i)=>{
+   const quantity=quantities[step]?.[symbol];
+   if(checked){
+    if(Number.isFinite(quantity)&&quantity>=0)bought[i]+=quantity;
+    else missing[i]++;
+   }
+   row.cells[i+3].textContent=checked?(missing[i]?'미입력 포함':shareCount(bought[i])):'—';
+  });
+  row.cells[5].textContent=checked?fmt(weight*100,4)+'%':'—';
+ }
+ byId('holdings').innerHTML=funds.map((symbol,i)=>{
+  const sold=value('sold-'+symbol);
+  const balance=Number((bought[i]-sold).toFixed(8));
+  let result=shareCount(balance)+'주';
+  if(missing[i])result=missing[i]+'단계 수량 미입력';
+  else if(!Number.isFinite(sold)||sold<0||balance<0)result='매도 수량 확인';
+  return '<article><small>'+symbol+' · 현재 보유</small><strong class="big">'+result+'</strong>입력된 매수 '+shareCount(bought[i])+'주 · 매도 '+(Number.isFinite(sold)?shareCount(sold):'—')+'주</article>';
+ }).join('');
+ byId('allocation').textContent='기록 '+filled.size+'/40 · 누적 예정 비중 '+fmt(weight*100)+'% · 미배정 '+fmt((1-weight)*100)+'%';
+}
 const inputs=[...document.querySelectorAll('#plan input[type=number]')];
 for(const field of inputs)if(saved[field.id]!=null)field.value=saved[field.id];
 const filled=new Set(Array.isArray(saved.filled)?saved.filled:[]);
@@ -42,11 +79,11 @@ for(const [id,symbol] of [['peak','QNDX'],['peak2','QLD']]){
 function save(){
  try{
   const record=Object.fromEntries(inputs.map(e=>[e.id,e.value]));
-  localStorage.setItem(key,JSON.stringify({...record,filled:[...filled]}));
+  localStorage.setItem(key,JSON.stringify({...record,quantities,filled:[...filled]}));
   byId('save').textContent='이 브라우저에 저장됨';
  }catch{byId('save').textContent='브라우저 저장 불가 · 현재 화면에서만 적용됩니다.';}
 }
-function defense(){
+function defense(keepRows=false){
  const high=value('peak'),leveraged=value('peak2'),capital=value('capital');
  const good=current('QNDX')&&current('QLD')&&high>0&&leveraged>0;
  const drop=100*(1-price('QNDX')/high);
@@ -59,7 +96,8 @@ function defense(){
  const next=steps.find(s=>!s.done),pending=steps.filter(s=>s.hit&&!s.done);
  const title=!good?'기준 고점과 최신 시세 확인':!next?'40단계 기록 완료':pending.length?'도달 후 미기록 '+pending.length+'단계':'다음 단계 대기';
  byId('defense').innerHTML='<strong class="big">'+(good?fmt(-drop)+'%':'—')+'</strong><small>고점 대비 · QNDX $'+fmt(price('QNDX'))+' / QLD $'+fmt(price('QLD'))+'</small>'+spark(bars('QNDX').slice(-90).map(b=>b.close))+'<div class="signal">'+title+'</div>'+(next&&good?'<p>'+next.n+'단계 · QNDX $'+fmt(high*(1-next.decline/100))+' 이하</p><p>예정액 '+fmt(next.first+next.second,0)+'원 · 예산의 '+fmt(next.weight*100,4)+'%</p>':'');
- byId('ladder').innerHTML=steps.map(s=>'<tr class="'+(s.hit&&!s.done?'active':'')+'"><td><input type="checkbox" aria-label="'+s.n+'단계 기록" data-step="'+s.n+'" '+(s.done?'checked':'')+'></td><td>'+s.n+'</td><td>−'+s.decline+'%</td><td>'+fmt(high*(1-s.decline/100))+'</td><td>'+fmt(leveraged*(1-s.decline/50))+'</td><td>'+fmt(s.weight*100,4)+'%</td><td>'+fmt(s.first,0)+'</td><td>'+fmt(s.second,0)+'</td></tr>').join('');
+ if(!keepRows)byId('ladder').innerHTML=steps.map(s=>'<tr data-number="'+s.n+'" class="'+(s.done?'recorded':s.hit?'active':'')+'"><td><label><input type="checkbox" aria-label="'+s.n+'단계 기록" data-step="'+s.n+'" '+(s.done?'checked':'')+'>'+s.n+'</label></td>'+quantityCells(s)+'<td></td><td></td><td></td><td>−'+s.decline+'%</td><td>'+fmt(high*(1-s.decline/100))+'</td><td>'+fmt(leveraged*(1-s.decline/50))+'</td><td>'+fmt(s.weight*100,4)+'%</td><td>'+fmt(s.first,0)+'</td><td>'+fmt(s.second,0)+'</td></tr>').join('');
+ updateHoldings();
 }
 function track(){
  const history=bars('TQQQ'),close=price('TQQQ'),shares=value('shares'),cost=value('cost'),taken=value('taken');
@@ -89,7 +127,22 @@ function track(){
 }
 function renderPlan(){defense();track();}
 for(const field of inputs)field.addEventListener('input',()=>{save();renderPlan();});
+byId('ladder').addEventListener('input',e=>{
+ const symbol=e.target.dataset.fund;
+ if(!funds.includes(symbol))return;
+ const row=e.target.closest('tr'),n=Number(row.dataset.number);
+ const amount=e.target.valueAsNumber;
+ quantities[n]??={};
+ quantities[n][symbol]=Number.isFinite(amount)&&amount>=0?amount:null;
+ if(amount>0&&!filled.has(n)){
+  filled.add(n);
+  row.querySelector('[data-step]').checked=true;
+  row.className='recorded';
+ }
+ defense(true);save();
+});
 byId('ladder').addEventListener('change',e=>{
+ if(e.target.dataset.fund)return;
  const n=Number(e.target.dataset.step);
  if(e.target.checked)filled.add(n);else filled.delete(n);
  save();defense();
