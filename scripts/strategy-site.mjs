@@ -27,7 +27,7 @@ async function fred(id){
  if(rows.length<13)throw Error(id);
  return rows.slice(id==='M2SL'?-25:-90);
 }
-const symbols=['QQQ','QNDX','QLD','TQQQ','^GSPC','^NDX','^VIX','^TNX','CL=F','DX-Y.NYB'];
+const symbols=['QNDX','QLD','TQQQ','^GSPC','^NDX','^VIX','^TNX','CL=F','DX-Y.NYB'];
 const series=['T10Y2Y','BAMLH0A0HYM2','M2SL'];
 const results=await Promise.allSettled([...symbols.map(price),...series.map(fred)]);
 const data={expected,rows:[],fred:{},failed:[],collected_at_utc:new Date().toISOString(),release_notes:buildReleaseNotes()};

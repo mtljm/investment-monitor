@@ -25,7 +25,7 @@ function navigate(){
 }
 window.addEventListener('hashchange',navigate);navigate();
 byId('date').textContent='미국 마감 기준 · '+market.expected;
-byId('indices').innerHTML=[['^GSPC','S&P 500'],['^NDX','나스닥 100'],['QQQ','QQQ'],['^VIX','VIX']].map(([symbol,name])=>{
+byId('indices').innerHTML=[['^GSPC','S&P 500'],['^NDX','나스닥 100'],['^VIX','VIX']].map(([symbol,name])=>{
  const h=bars(symbol),change=(price(symbol)/h.at(-2)?.close-1)*100;
  return '<article><small>'+name+'</small><b>'+fmt(price(symbol))+'</b><span class="'+(change>0?'up':'down')+'">'+(current(symbol)?fmt(change)+'%':'갱신 확인')+'</span>'+spark(h.slice(-30).map(b=>b.close))+'</article>';
 }).join('');
@@ -95,17 +95,57 @@ function track(){
 function renderPlan(){defense();track();}
 for(const field of inputs)field.addEventListener('input',()=>{save();renderPlan();});
 renderPlan();
+function macroCurve(rows,unit,digits=2){
+ const data=rows.filter(r=>Number.isFinite(r.value));
+ if(data.length<2)return '<p class="muted">추세 자료 부족</p>';
+ const values=data.map(r=>r.value),lo=Math.min(...values),hi=Math.max(...values);
+ const start=Date.parse(data[0].day),end=Date.parse(data.at(-1).day);
+ const x=r=>8+247*(Date.parse(r.day)-start)/(end-start);
+ const y=v=>hi===lo?66:116-100*(v-lo)/(hi-lo);
+ const points=data.map(r=>x(r)+','+y(r.value)).join(' ');
+ const ticks=hi===lo?[lo]:[hi,(hi+lo)/2,lo];
+ const grid=ticks.map(v=>'<path d="M8 '+y(v)+'H255" stroke="#dae5e9"/><text x="322" text-anchor="end" y="'+(y(v)+4)+'">'+fmt(v,digits)+'</text>').join('');
+ const zero=lo<0&&hi>0?'<path d="M8 '+y(0)+'H255" stroke="#947764" stroke-dasharray="4 3"/>':'';
+ const last=data.at(-1);
+ return '<div class="curve"><output>'+last.day+' · '+fmt(last.value,digits)+unit+'</output>'+
+ '<svg viewBox="0 0 326 146" tabindex="0" role="slider" aria-label="날짜별 수치" aria-valuemin="0" aria-valuemax="'+(data.length-1)+'" aria-valuenow="'+(data.length-1)+'" aria-valuetext="'+last.day+' '+fmt(last.value,digits)+unit+'">'+grid+zero+
+ '<polyline fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" points="'+points+'"/>'+
+ '<text x="8" y="140">'+data[0].day+'</text><text x="255" y="140" text-anchor="end">'+last.day+'</text>'+
+ data.map((r,i)=>'<circle cx="'+x(r)+'" cy="'+y(r.value)+'" r="4" fill="currentColor" stroke="white" opacity="'+Number(i===data.length-1)+'" data-label="'+r.day+' · '+fmt(r.value,digits)+unit+'"/>').join('')+'</svg></div>';
+}
+function inspectCurve(e){
+ const svg=e.target.closest('.curve svg');
+ if(!svg)return;
+ const dots=[...svg.querySelectorAll('circle')],old=Number(svg.getAttribute('aria-valuenow'));
+ let index=old;
+ if(e.type==='keydown'){
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  index=e.key==='Home'?0:e.key==='End'?dots.length-1:Math.max(0,Math.min(dots.length-1,old+(e.key==='ArrowLeft'?-1:1)));
+ }else{
+  const px=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
+  const distance=i=>Math.abs(dots[i].cx.baseVal.value-px);
+  index=dots.reduce((best,_,i)=>distance(i)<distance(best)?i:best,old);
+ }
+ dots[old].setAttribute('opacity',0);
+ dots[index].setAttribute('opacity',1);
+ svg.setAttribute('aria-valuenow',index);
+ svg.setAttribute('aria-valuetext',dots[index].dataset.label);
+ svg.previousElementSibling.textContent=dots[index].dataset.label;
+}
+for(const event of ['pointerdown','pointermove','keydown'])byId('macro').addEventListener(event,inspectCurve);
 for(const [id,name,description] of [['T10Y2Y','미 국채 10년 − 2년','음수는 장단기 금리 역전'],['BAMLH0A0HYM2','미국 하이일드 OAS','확대 시 신용 위험 부담 증가'],['M2SL','미국 M2 통화량','계절조정 · 전년 동월과 비교']]){
  const rows=market.fred[id]||[],last=rows.at(-1),money=id==='M2SL';
  const prior=money?rows.find(r=>r.day===String(Number(last?.day.slice(0,4))-1)+last?.day.slice(4)):rows.at(-21);
  const delta=money?(last?.value/prior?.value-1)*100:(last?.value-prior?.value)*100;
  const label=money?'전년비 ':'20개 관측 전 대비 ';
  const analysis=money?(delta>=0?'통화량 증가':'통화량 감소'):id==='T10Y2Y'?(last?.value<0?'역전':'장기금리 우위'):(delta>0?'스프레드 확대':delta<0?'스프레드 축소':'변화 없음');
- byId('fred').insertAdjacentHTML('beforeend','<article><h2>'+name+'</h2><strong class="big">'+(last?fmt(money?last.value/1000:last.value,money?3:2)+(money?'조 달러':'%p'):'자료 없음')+'</strong>'+spark(rows.map(r=>r.value))+'<p>'+(Number.isFinite(delta)?analysis+' · '+label+fmt(delta,money?2:0)+(money?'%':' bp'):'비교 보류')+'</p><small>'+description+'</small><p><a href="https://fred.stlouisfed.org/series/'+id+'">FRED · '+(last?.day||id)+'</a></p></article>');
+ byId('fred').insertAdjacentHTML('beforeend','<article><h2>'+name+'</h2><strong class="big">'+(last?fmt(money?last.value/1000:last.value,money?3:2)+(money?'조 달러':'%p'):'자료 없음')+'</strong>'+macroCurve(rows.map(r=>({day:r.day,value:money?r.value/1000:r.value})),money?'조 달러':'%p',money?3:2)+'<p>'+(Number.isFinite(delta)?analysis+' · '+label+fmt(delta,money?2:0)+(money?'%':' bp'):'비교 보류')+'</p><small>'+description+'</small><p><a href="https://fred.stlouisfed.org/series/'+id+'">FRED · '+(last?.day||id)+'</a></p></article>');
 }
 byId('low').innerHTML=[['^TNX','10년 금리'],['CL=F','WTI'],['DX-Y.NYB','달러지수']].map(([s,label])=>{
  const h=bars(s),v=price(s);
- return '<p>'+label+' · '+fmt(v)+' · '+(h.length<50?'자료 부족':v<mean(h.slice(-50).map(b=>b.close))&&v<h.at(-21).close?'50일선 아래 · 20일 하락':'두 조건 미충족')+' · '+(h.at(-1)?.day||'—')+'</p>';
+ const unit=s==='^TNX'?'%':s==='CL=F'?' 달러':' pt';
+ return '<article><h2>'+label+'</h2><strong class="big">'+fmt(v)+unit+'</strong>'+macroCurve(h.slice(-90).map(b=>({day:b.day,value:b.close})),unit)+'<p>'+(h.length<50?'자료 부족':v<mean(h.slice(-50).map(b=>b.close))&&v<h.at(-21).close?'50일선 아래 · 20일 하락':'두 조건 미충족')+'</p></article>';
 }).join('');
 for(const note of notes){
  const sections=note.sections.map(s=>'<h3>'+escapeText(s.heading)+'</h3>'+s.paragraphs.map(p=>'<p>'+escapeText(p)+'</p>').join('')).join('');

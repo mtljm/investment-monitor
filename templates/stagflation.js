@@ -1,6 +1,8 @@
 {
  const box=document.getElementById('stagflation-monitor'),section=box.closest('details'),button=document.getElementById('stag-refresh');
  const state=document.getElementById('stag-state'),detail=document.getElementById('stag-detail'),history=document.getElementById('stag-history');
+ const charts=document.createElement('div');
+ charts.className='grid';history.before(charts);
  let loaded=false;
  async function series(id){
   const response=await fetch('https://api.bls.gov/publicAPI/v2/timeseries/data/'+id,{signal:AbortSignal.timeout(15000)});
@@ -28,9 +30,11 @@
    if(!r||age<0||age>2)throw Error();
    state.textContent=month(t)+' · '+r.label;
    detail.textContent='소비자물가 전년비 '+(r.inflation===null?'비교월 미발표':r.inflation.toFixed(2)+'%')+' · 평균 실업률 변화 '+(r.delta===null?'자료 부족':r.delta.toFixed(2)+'%p')+' · 실업률 '+jobs.get(t).toFixed(1)+'%';
+   const months=Array.from({length:12},(_,i)=>t-11+i);
+   charts.innerHTML=[['소비자물가 전년비','%',k=>metrics(k,cpi,jobs).inflation],['실업률','%',k=>jobs.get(k)],['평균 실업률 변화','%p',k=>metrics(k,cpi,jobs).delta]].map(([title,unit,get])=>'<article><h4>'+title+'</h4>'+macroCurve(months.map(k=>({day:month(k),value:get(k)})),unit)+'</article>').join('');
    const body=Array.from({length:6},(_,i)=>{const k=t-i,v=metrics(k,cpi,jobs);return '<tr><th scope="row">'+month(k)+'</th><td>'+(v.inflation!==null?v.inflation.toFixed(2)+'%':'—')+'</td><td>'+(v.delta!==null?v.delta.toFixed(2)+'%p':'—')+'</td><td>'+(v?v.label:'자료 부족')+'</td></tr>';}).join('');
    history.innerHTML='<table><thead><tr><th>기준월</th><th>물가 전년비</th><th>평균 실업률 변화</th><th>관찰 결과</th></tr></thead><tbody>'+body+'</tbody></table>';loaded=true;
-  }catch{loaded=false;state.textContent='판정 보류 · 최신 공통월 또는 원자료 확인 필요';detail.textContent='';history.textContent='';}
+  }catch{loaded=false;state.textContent='판정 보류 · 최신 공통월 또는 원자료 확인 필요';detail.textContent='';history.textContent='';charts.textContent='';}
   finally{button.disabled=false;}
  }
  section?.addEventListener('toggle',()=>{if(section.open&&!loaded)refresh();});button.addEventListener('click',refresh);
