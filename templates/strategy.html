@@ -11,8 +11,8 @@
 #ledger tr.active{background:#fff4de}
 </style></head><body><header><div class="wrap"><div class="brand">INVESTMENT MONITOR</div><nav><button data-tab="plan">대응 전략</button><button data-tab="macro">매크로</button><button data-tab="readings">내 글 모음</button><button data-tab="status">데이터 상태</button></nav></div></header>
 <main><section id="plan"><div class="flex"><h1>나스닥 대응 전략</h1><small id="date"></small></div><div id="indices"></div>
-<div class="grid"><article><h2>하락 방어 · QNDX + QLD</h2><div id="defense"></div>
-<label>운용 예산 (원)<input id="capital" type="number" min="0" placeholder="금액 입력"></label><div class="grid"><label>QNDX 기준 고점 ($)<input type="number" id="peak" step="any" min="0"></label><label>QLD 기준 고점 ($)<input type="number" id="peak2" step="any" min="0"></label></div><small>기본값은 보유 시세 이력 중 최고가입니다. 원본 시트와 같은 기준으로 고점을 직접 설정할 수 있습니다.</small></article>
+<div class="grid"><article><h2>하락 방어 · QNDX + QLD</h2><div id="defense"></div><div id="portfolio"></div>
+<label>운용 예산 (원)<input id="capital" type="number" min="0" placeholder="금액 입력"></label><label>평가용 원/달러 환율 (원)<input type="number" id="fx" min="0" step="any" placeholder="보유 평가 비중 계산용"></label><div class="grid"><label>QNDX 기준 고점 ($)<input type="number" id="peak" step="any" min="0"></label><label>QLD 기준 고점 ($)<input type="number" id="peak2" step="any" min="0"></label></div><small>기본값은 보유 시세 이력 중 최고가입니다. 원본 시트와 같은 기준으로 고점을 직접 설정할 수 있습니다.</small></article>
 <article><h2>상승 추적 · TQQQ</h2><div id="trend"></div><label>보유 수량 (주) · 미보유는 0<input type="number" min="0" id="shares"></label><label>평균 매입가 ($)<input type="number" min="0" step="any" id="cost"></label><label>마지막 익절 단계 (%) · 첫 단계 전 0<input type="number" id="taken" min="0" value="0"></label><label>진입 배정액 ($)<input type="number" id="entry" min="0"></label></article></div>
 <details id="ledger"><summary>하락 방어 · 40단계 배분과 체결 기록</summary>
 <div id="holdings" class="grid" aria-live="polite"></div><p id="allocation"></p>

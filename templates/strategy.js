@@ -42,7 +42,38 @@ function quantityCells(step){
   return '<td><input type="number" min="0" step="any" inputmode="decimal" data-fund="'+symbol+'" aria-label="'+step.n+'단계 '+symbol+' 매수 주수" value="'+initial+'"></td>';
  }).join('');
 }
-function updateHoldings(){
+function renderPortfolio(steps,good,bought,missing){
+ const capital=value('capital'),fx=value('fx');
+ const reached=steps.filter(step=>step.hit);
+ const recorded=steps.filter(step=>step.done);
+ const remaining=reached.filter(step=>!step.done);
+ function allocation(list){
+  const total=list.reduce((sum,step)=>sum+step.weight,0);
+  const first=list.reduce((sum,step)=>sum+step.weight*step.part,0);
+  return [first,total-first,total,Math.max(0,1-total)];
+ }
+ const target=good?allocation(reached):null;
+ const plan=allocation(recorded);
+ const held=funds.map((symbol,i)=>{
+  const sold=value('sold-'+symbol);
+  if(!current(symbol)||!recorded.length||missing[i]||!(sold>=0)||sold>bought[i]||!(capital>0&&fx>0))return null;
+  return (bought[i]-sold)*price(symbol)*fx/capital;
+ });
+ const complete=held.every(Number.isFinite);
+ const actual=[...held,complete?held[0]+held[1]:null,null];
+ const percent=v=>Number.isFinite(v)?fmt(v*100)+'%':'—';
+ const rows=['QNDX','QLD','합계','미배정'].map((label,i)=>
+  '<tr><th>'+label+'</th><td>'+percent(target?.[i])+'</td><td>'+percent(plan[i])+'</td><td>'+percent(actual[i])+'</td></tr>'
+ ).join('');
+ const pending=allocation(remaining)[2];
+ const message=!good?'최신 시세와 고점 확인 필요':remaining.length?
+  '도달한 미기록분 '+percent(pending)+(capital>0?' · '+fmt(pending*capital,0)+'원':''):'현재가에서 추가 도달한 단계 없음';
+ byId('portfolio').innerHTML='<h3>운용 예산 대비 비중</h3>'+
+  '<div class="table-scroll"><table><thead><tr><th>구분</th><th>현재가 기준</th><th>체크 기준</th><th>보유 평가</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<p>가격 도달 '+(good?reached.length:'—')+'단계 · 기록 '+recorded.length+'/40</p><p>'+message+'</p>'+
+  '<small>현재가 기준은 지금 가격까지의 예정 배분, 체크 기준은 기록한 단계의 예정 배분입니다. 미배정은 예산 잔여분입니다. '+(complete?'보유 평가는 매도 후 잔량 × 종가 × 환율 ÷ 운용 예산입니다.':'보유 평가는 체결 주수·매도량·운용 예산·환율과 최신 시세가 필요합니다.')+'</small>';
+}
+function updateHoldings(steps,good){
  let weight=0;
  const bought=[0,0],missing=[0,0];
  for(const row of byId('ladder').rows){
@@ -67,6 +98,7 @@ function updateHoldings(){
   else if(!Number.isFinite(sold)||sold<0||balance<0)result='매도 수량 확인';
   return '<article><small>'+symbol+' · 현재 보유</small><strong class="big">'+result+'</strong>입력된 매수 '+shareCount(bought[i])+'주 · 매도 '+(Number.isFinite(sold)?shareCount(sold):'—')+'주</article>';
  }).join('');
+ renderPortfolio(steps,good,bought,missing);
  byId('allocation').textContent='기록 '+filled.size+'/40 · 누적 예정 비중 '+fmt(weight*100)+'% · 미배정 '+fmt((1-weight)*100)+'%';
 }
 const inputs=[...document.querySelectorAll('#plan input[type=number]')];
@@ -91,13 +123,13 @@ function defense(keepRows=false){
   const decline=10+i*.5,part=.8-.015*i;
   const total=capital>0?capital*weight:NaN;
   const first=Math.round(total*part);
-  return {n:i+1,decline,weight,first,second:Math.round(total)-first,hit:good&&drop+1e-8>=decline,done:filled.has(i+1)};
+  return {n:i+1,decline,weight,part,first,second:Math.round(total)-first,hit:good&&drop+1e-8>=decline,done:filled.has(i+1)};
  });
  const next=steps.find(s=>!s.done),pending=steps.filter(s=>s.hit&&!s.done);
  const title=!good?'기준 고점과 최신 시세 확인':!next?'40단계 기록 완료':pending.length?'도달 후 미기록 '+pending.length+'단계':'다음 단계 대기';
  byId('defense').innerHTML='<strong class="big">'+(good?fmt(-drop)+'%':'—')+'</strong><small>고점 대비 · QNDX $'+fmt(price('QNDX'))+' / QLD $'+fmt(price('QLD'))+'</small>'+spark(bars('QNDX').slice(-90).map(b=>b.close))+'<div class="signal">'+title+'</div>'+(next&&good?'<p>'+next.n+'단계 · QNDX $'+fmt(high*(1-next.decline/100))+' 이하</p><p>예정액 '+fmt(next.first+next.second,0)+'원 · 예산의 '+fmt(next.weight*100,4)+'%</p>':'');
  if(!keepRows)byId('ladder').innerHTML=steps.map(s=>'<tr data-number="'+s.n+'" class="'+(s.done?'recorded':s.hit?'active':'')+'"><td><label><input type="checkbox" aria-label="'+s.n+'단계 기록" data-step="'+s.n+'" '+(s.done?'checked':'')+'>'+s.n+'</label></td>'+quantityCells(s)+'<td></td><td></td><td></td><td>−'+s.decline+'%</td><td>'+fmt(high*(1-s.decline/100))+'</td><td>'+fmt(leveraged*(1-s.decline/50))+'</td><td>'+fmt(s.weight*100,4)+'%</td><td>'+fmt(s.first,0)+'</td><td>'+fmt(s.second,0)+'</td></tr>').join('');
- updateHoldings();
+ updateHoldings(steps,good);
 }
 function track(){
  const history=bars('TQQQ'),close=price('TQQQ'),shares=value('shares'),cost=value('cost'),taken=value('taken');
