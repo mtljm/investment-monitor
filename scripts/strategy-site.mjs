@@ -16,7 +16,7 @@ async function price(symbol){
  const bars=normalizeDailyBars(chart.timestamp.map((time,i)=>({time,close:quote.close[i],high:quote.high?.[i]})));
  const rows=bars.map(b=>({day:new Date(b.time*1000).toISOString().slice(0,10),close:b.close,high:b.high})).filter(b=>b.day<=expected&&b.close>0);
  if(rows.length<2)throw Error(symbol);
- return {symbol,history:rows.slice(symbol==='TQQQ'?-420:-252)};
+ return {symbol,history:rows.slice(symbol==='TQQQ'?-420:-285)};
 }
 async function fred(id){
  const response=await fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id='+id,{signal:AbortSignal.timeout(20000)});
@@ -25,7 +25,7 @@ async function fred(id){
  if(!header.endsWith(','+id))throw Error(id);
  const rows=lines.map(line=>line.split(',')).filter(([day,value])=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&value?.trim()&&Number.isFinite(Number(value))).map(([day,value])=>({day,value:Number(value)}));
  if(rows.length<13)throw Error(id);
- return rows.slice(id==='M2SL'?-25:-90);
+ return rows.slice(id==='M2SL'?-25:-285);
 }
 const symbols=['QNDX','QLD','TQQQ','^GSPC','^NDX','^VIX','^TNX','CL=F','DX-Y.NYB'];
 const series=['T10Y2Y','BAMLH0A0HYM2','M2SL'];
@@ -40,14 +40,18 @@ results.forEach((result,i)=>{
 if(!data.rows.length)throw Error('시세 수집 실패');
 const notes=validateReadingNotes(JSON.parse(await read('config/reading-notes.json')));
 const legacy=await read('templates/dashboard.html');
-const liquidity=legacy.match(/<details id="liquidity-monitor"[\s\S]*?<\/details>/)[0];
+const liquiditySource=legacy.match(/<details id="liquidity-monitor"[\s\S]*?<\/details>/)[0];
+const [liquid,annual]=liquiditySource.split('<h3>시중자금 · 연말 비율</h3>');
+const liquidity=liquid.replace('최근 3개월','최근 1년').replace('MMF · 역레포 · 단기금리','자금 조달 비용과 대기 자금').replace('<div id="liq-plots">','<p>SOFR가 EFFR보다 빠르게 오르면 담보부 자금 조달 부담이 커졌는지 살펴봅니다. 역레포 감소는 연준에 맡긴 자금의 감소이며 주식시장 유입 여부는 별도 확인이 필요합니다.</p><div id="liq-analysis" class="grid"></div><div id="liq-plots">')+'</div></details>';
 const stag=legacy.match(/<section class="info-box" id="stagflation-monitor"[\s\S]*?<\/section>/)[0];
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 const scripts=await Promise.all(['strategy','liquidity','stagflation'].map(name=>read('templates/'+name+'.js')));
-const html=(await read('templates/strategy.html')).replace('<!--macro-->',()=>liquidity+'<details><summary>고용과 물가</summary>'+stag+'</details>').replace('<!--data-->',()=>json(data)).replace('<!--app-->',()=>safety+'\nconst notes='+json(notes.items)+';\n'+scripts.join('\n;\n'));
+const html=(await read('templates/strategy.html')).replace('<!--macro-->',()=>liquidity+'<details><summary>고용과 물가</summary>'+stag.replace('최근 6개월','최근 12개월')+'</details>').replace('<!--data-->',()=>json(data)).replace('<!--app-->',()=>safety+'\nconst notes='+json(notes.items)+';\n'+scripts.join('\n;\n'));
 const snapshot=JSON.stringify({version:1,data,history:{version:1,days:[]}});
 await mkdir('public-site',{recursive:true});
 await writeFile('public-site/index.html',html);
+const archive='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>연말 자금 비율</title>'+html.match(/<style>[^]*?<\/style>/)[0]+'</head><body><main><a href="./#macro">← 미국 매크로</a><h1>연말 자금 비율 · 2020–2025</h1><article>'+annual.split('</div></details>')[0]+'</article></main><script>'+await read('templates/annual.js')+'</script></body></html>';
+await writeFile('public-site/annual.html',archive);
 await writeFile('public-site/latest.json',snapshot);
 await writeFile('public-site/.nojekyll','');
 if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,'snapshot_hash='+createHash('sha256').update(snapshot).digest('hex')+'\n');

@@ -2,15 +2,6 @@
  const el=id=>document.getElementById(id);
  const panel=el('liquidity-monitor'),button=el('liquidity-refresh'),slider=el('liq-day');
  const colors=['#176897','#b15b25'];
- const annual=[
-  [2020,354.58,4227.79,105.49,9.651],[2021,395.77,4668.93,86.77,1904.582],
-  [2022,314.22,4664.31,112.43,2553.716],[2023,322.36,5795.76,123.65,1018.483],
-  [2024,352.83,6716.63,135.86,473.460],[2025,363.77,7595.42,150.93,105.993]
- ];
- el('liq-years').innerHTML=['하이일드 / MMF','연준 익일 역레포 / MMF'].map((name,k)=>{
-  const pct=annual.map(([,hy,tax,exempt,repo])=>100*(k?repo:hy)/(tax+exempt));
-  return '<article><h4>'+name+'</h4>'+annual.map(([year],i)=>'<div style="display:grid;grid-template-columns:3em 1fr 4em;align-items:center;gap:.7em"><span>'+year+'</span><span style="background:'+colors[k]+';height:.55em;width:'+100*pct[i]/Math.max(...pct)+'%"></span><span>'+pct[i].toFixed(2)+'%</span></div>').join('')+'</article>';
- }).join('');
  const defs=[['단기금리 (%) · 파랑 SOFR / 주황 EFFR',['sofr','effr']],['SOFR − EFFR (bp)',['spread']],['연준 익일 역레포 (십억 달러)',['rrp']]];
  let rows=[],loaded=false;
  const left=58,right=625,top=10,bottom=98;
@@ -52,9 +43,9 @@
  async function refresh(){
   if(button.disabled)return;button.disabled=true;
   const status=el('liq-status');status.textContent='자료 조회 중…';
-  const paths={sofr:'rates/secured/sofr/last/90.json',effr:'rates/unsecured/effr/last/90.json',rrp:'rp/reverserepo/all/results/last/90.json'};
+  const paths={sofr:'rates/secured/sofr/last/365.json',effr:'rates/unsecured/effr/last/365.json',rrp:'rp/reverserepo/all/results/last/365.json'};
   const days=new Map(),failed=[];
-  const now=new Date(),cutoff=new Date(now);cutoff.setUTCDate(1);cutoff.setUTCMonth(cutoff.getUTCMonth()-3);cutoff.setUTCDate(Math.min(now.getUTCDate(),new Date(Date.UTC(cutoff.getUTCFullYear(),cutoff.getUTCMonth()+1,0)).getUTCDate()));const start=cutoff.toISOString().slice(0,10),end=now.toISOString().slice(0,10);
+  const end=market.expected,start=monthsBefore(end,12);
   await Promise.all(Object.entries(paths).map(async ([key,path])=>{
    try{
     const response=await fetch('https://markets.newyorkfed.org/api/'+path,{signal:AbortSignal.timeout(15000),cache:'no-store'});
@@ -62,14 +53,21 @@
     const repo=key==='rrp',list=repo?data.repo.operations.filter(r=>r.operationType==='Reverse Repo'&&r.term==='Overnight'&&r.auctionStatus==='Results'):data.refRates.filter(r=>r.type===key.toUpperCase());
     let count=0;
     for(const r of list){const day=repo?r.operationDate:r.effectiveDate,v=repo?r.totalAmtAccepted:r.percentRate;
-     if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<start||day>end||!Number.isFinite(v))continue;
+     if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<monthsBefore(end,13)||day>end||!Number.isFinite(v))continue;
      if(!days.has(day))days.set(day,{day});days.get(day)[key]=repo?v/1e9:v;count++;
     }if(!count)throw Error();
    }catch{failed.push(key.toUpperCase());}
   }));
+  if(!days.size){slider.disabled=true;for(const id of ['liq-analysis','liq-plots','liq-quote'])el(id).textContent='';}
   if(days.size){
    rows=[...days.values()].sort((a,b)=>a.day.localeCompare(b.day));
    for(const r of rows)if(Number.isFinite(r.sofr)&&Number.isFinite(r.effr))r.spread=Math.round((r.sofr-r.effr)*100);
+   el('liq-analysis').innerHTML=['sofr','effr','spread','rrp'].map((key,i)=>{
+    const values=rows.filter(r=>Number.isFinite(r[key])).map(r=>({day:r.day,value:r[key]}));
+    return '<article><h4>'+['SOFR · 담보금리','EFFR · 연방기금금리','SOFR − EFFR','역레포 · 십억 달러'][i]+'</h4>'+changes(values,['rate','rate','bp','cash'][i])+'</article>';
+   }).join('');
+   rows=rows.filter(r=>r.day>=start);
+   if(!rows.length){status.textContent='최근 1년 자료 없음';button.disabled=false;return;}
    el('liq-plots').innerHTML=defs.map(plot).join('');slider.disabled=false;slider.max=rows.length-1;select(rows.length-1);
   }
   status.textContent=failed.length?'조회 실패 · '+failed.join(', ')+(days.size?'':' · 새 자료 없음'):rows.length+'개 관측일 · 뉴욕 연은';
