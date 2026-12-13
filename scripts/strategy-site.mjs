@@ -25,10 +25,10 @@ async function fred(id){
  if(!header.endsWith(','+id))throw Error(id);
  const rows=lines.map(line=>line.split(',')).filter(([day,value])=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&value?.trim()&&Number.isFinite(Number(value))).map(([day,value])=>({day,value:Number(value)}));
  if(rows.length<13)throw Error(id);
- return rows.slice(['M2SL','CPIAUCNS','UNRATE'].includes(id)?-30:-285);
+ return rows.slice(['M2SL','CPIAUCNS','UNRATE','PCEC96','INDPRO'].includes(id)?-30:-285);
 }
 const symbols=['QNDX','QLD','TQQQ','^GSPC','^NDX','^VIX','^TNX','CL=F','DX-Y.NYB'];
-const series=['T10Y2Y','BAMLH0A0HYM2','M2SL','DGS2','DGS10','CPIAUCNS','UNRATE'];
+const series=['T10Y2Y','BAMLH0A0HYM2','M2SL','DGS2','DGS10','CPIAUCNS','UNRATE','PCEC96','INDPRO'];
 const results=await Promise.allSettled([...symbols.map(price),...series.map(fred)]);
 const data={expected,rows:[],fred:{},failed:[],collected_at_utc:new Date().toISOString(),release_notes:buildReleaseNotes()};
 results.forEach((result,i)=>{

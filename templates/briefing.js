@@ -51,29 +51,43 @@ function renderBrief(){
  const waiting=briefSources.labor===undefined||briefSources.funds===undefined;
  const core=all(hy.q,inflation.value,jobGap.value);
  const strain=hy.q>0,weak=jobGap.value>=.3-1e-9,hot=inflation.value>=3;
- const headline=!timed?'시장 데이터 갱신 필요':!core?(briefSources.labor===undefined?'물가와 고용 확인 중':'종합 판단 보류'):
-  weak&&hot?'고용 둔화와 물가 부담이 겹쳤습니다':weak&&strain?'고용과 신용에서 경기 둔화 신호가 겹쳤습니다':
-  weak?'고용 둔화 신호가 먼저 나타났습니다':hot&&strain?'물가와 저신용 기업의 자금 조달 부담에 유의하세요':
-  hot?'고용 둔화보다 물가 부담이 두드러집니다':strain?'신용 위험 확대가 고용 악화로 번지는지 확인하세요':
-  '신용 부담 확대와 고용 둔화 신호가 모두 약합니다';
- const thesis=!core?'최근 신용 스프레드와 물가·고용 자료를 함께 확인할 수 있어야 종합 해석이 가능합니다.':
-  '하이일드 스프레드의 3개월 변화는 '+hy.change(3)+'입니다. '+inflation.date+' 소비자물가는 전년 대비 '+inflation.level+', 실업률의 최근 3개월 평균은 직전 3개월 대비 '+signed(jobGap.value)+'%p입니다. '+
-  (weak&&hot?'수요를 뒷받침하기 위한 금리 인하와 물가 안정 사이의 긴장이 커질 수 있습니다.':
-   weak?'고용 약화가 소비와 기업 매출에 영향을 줄 수 있습니다.':
-   hot?'물가 부담이 이어지면 정책금리 인하 여력이 제한될 수 있습니다.':
-   strain?'저신용 기업의 차환 부담이 고용보다 먼저 나타날 수 있습니다.':'세 지표만으로는 경기 확장까지 판단하기 어렵습니다.');
+ const consumption=fred('PCEC96'),production=fred('INDPRO');
+ const commonEnd=consumption.findLast(row=>production.some(p=>p.day===row.day))?.day;
+ function growth(rows){
+  if(!commonEnd||!timed)return NaN;
+  const lag=(Date.parse(asOf)-Date.parse(commonEnd))/86400000;
+  if(lag<0||lag>80)return NaN;
+  const six=Array.from({length:6},(_,n)=>rows.find(r=>r.day===monthsBefore(commonEnd,n))?.value);
+  if(!six.every(v=>ok(v)&&v>0))return NaN;
+  return 100*(mean(six.slice(0,3))/mean(six.slice(3))-1);
+ }
+ const demand=growth(consumption),output=growth(production);
+ const complete=core&&all(demand,output);
+ const growing=demand>0&&output>0&&!weak;
+ const slowing=(demand<0&&output<0)||(weak&&(demand<0||output<0));
+ const phase=growing?'경기 확장':slowing?'경기 둔화':'경기 혼조';
+ const headline=!timed?'시장 데이터 갱신 필요':!complete?(briefSources.labor===undefined?'물가와 고용 확인 중':'종합 판단 보류'):
+  phase+' 추정 · '+(slowing&&hot?'스태그플레이션 위험':hot?'물가 부담':'물가 경고선 미만')+' · '+(strain?'신용 부담 확대':hy.q<0?'신용 부담 완화':'신용 부담 유지');
+ const activity=!all(demand,output)?'실질 소비·산업생산의 최근 6개월 자료를 확인하세요.':
+  commonEnd.slice(0,7)+'까지 직전 3개월 대비 최근 3개월 평균　실질 소비 '+signed(demand)+'% · 산업생산 '+signed(output)+'%';
+ const reading=!complete?'주요 자료가 갖춰질 때까지 국면에 따른 판단을 보류합니다.':
+  growing?(strain?'소비와 생산이 모두 늘고 고용 둔화 신호는 없지만, 저신용 기업의 차환 여건은 악화되고 있습니다.':'소비와 생산이 함께 늘었고 고용 둔화 신호는 나타나지 않았습니다.'):
+  slowing?(hot?'실물경기 약세와 물가 부담이 겹쳐 통화 완화가 어려울 수 있습니다.':'실물 수요 둔화가 매출과 고용에 미치는 영향을 확인할 시점입니다.'):
+  '소비·생산·고용을 종합하면 확장과 둔화 중 한 방향으로 판단하기 어렵습니다.';
+ const thesis=reading+(core?' 하이일드 스프레드의 3개월 변화는 '+hy.change(3)+', '+inflation.date+' 소비자물가 상승률은 전년 대비 '+inflation.level+', 실업률 평균 차이는 '+signed(jobGap.value)+'%p입니다.':'');
  const marketRead=!core||!all(sp.m,vix.m,hy.m)?'':
   sp.m<0&&vix.m>0&&hy.m>0?'최근 한 달 동안 주가 하락과 VIX 상승에 신용 스프레드 확대까지 겹쳤습니다. 위험 회피가 주식과 회사채 양쪽에서 나타납니다.':
   sp.m>0&&hy.m>0?'최근 한 달간 주가는 반등했지만 저신용 채권의 위험 프리미엄은 커졌습니다. 기업의 자금 조달 환경까지 회복됐다고 보기 어렵습니다.':
   sp.m<0&&hy.m<0?'최근 한 달간 주가는 하락했지만 신용 스프레드는 축소됐습니다. 주가 약세가 신용시장 전반으로 확산됐다는 근거는 약합니다.':
   sp.m>0&&vix.m<0&&hy.m<0?'최근 한 달 동안 주가는 오르고 예상 변동성과 신용 스프레드는 낮아졌습니다. 주식과 회사채에서 위험 부담이 함께 완화됐습니다.':'';
- const watch=!core?'누락된 관측값의 기준일을 확인하세요.':
+ const watch=!complete?'누락된 관측값의 기준일을 확인하세요.':
   (strain&&hy.m<0?'최근 한 달은 스프레드가 좁아졌습니다. 이 흐름이 이어져 3개월 확대분도 줄어드는지 확인하세요.':
   weak?'다음 발표에서도 실업률 평균 차이가 0.3%p 이상인지, 신용 스프레드도 함께 확대되는지 보세요.':
   hot?'다음 물가 발표에서 전년비가 낮아지는지, 그동안 실업률 평균 차이가 0.3%p에 도달하는지 보세요.':
   '하이일드 스프레드 확대와 실업률 평균 차이 0.3%p 이상이 겹치면 경기 둔화 경계를 높일 근거가 됩니다.');
- const missing=[long,short,hy,m2,oil,usd,sofr,effr,repo,inflation,jobs,jobGap,sp,nd,vix].filter(r=>!ok(r.value));
- byId('brief-lead').innerHTML='<article><small>미국 마감 '+market.expected+' · '+(waiting?'추가 자료 조회 중':missing.length?'자료 확인 필요 · '+missing.map(r=>r.name).join(', '):'지표별 최신 발표 기준')+'</small><h2>'+headline+'</h2><p>'+thesis+'</p>'+(marketRead?'<p>'+marketRead+'</p>':'')+'<p class="watch"><b>다음 확인점</b>　'+watch+'</p></article>';
+ const missing=[{name:'실질 소비',value:demand},{name:'산업생산',value:output},long,short,hy,m2,oil,usd,sofr,effr,repo,inflation,jobs,jobGap,sp,nd,vix].filter(r=>!ok(r.value));
+ byId('brief-lead').innerHTML='<article><small>미국 마감 '+market.expected+' · '+(waiting?'추가 자료 조회 중':missing.length?'자료 확인 필요 · '+missing.map(r=>r.name).join(', '):'지표별 최신 발표 기준')+'</small><h2>'+headline+'</h2><p class="drivers">'+activity+'</p><p>'+thesis+'</p>'+(marketRead?'<p>'+marketRead+'</p>':'')+'<p class="watch"><b>다음 확인점</b>　'+watch+'</p></article>';
+ renderStrategyBrief({complete,slowing,hot,strain,weak,marketStress:sp.m<0&&vix.m>0&&hy.m>0});
  const cards=[];
  function card(id,name,title,figures,interpretation,items,available=true,pending=false){
   const open=byId('brief-'+id)?.open?' open':'';
@@ -106,6 +120,35 @@ function renderBrief(){
   '1개월 변화　S&P 500 '+sp.change(1)+' · 나스닥 100 '+nd.change(1)+' · VIX '+vix.change(1),
   '나스닥 100과 S&P 500의 수익률 차이는 '+signed(diff)+'%p입니다. '+(diff<0&&long.m>0?'장기금리 상승과 성장주 비중이 큰 지수의 상대 약세가 겹쳤습니다. ':'')+'VIX는 옵션에 반영된 향후 30일의 예상 변동성을 보여주며 가격 방향은 알려주지 않습니다.',[sp,nd,vix],all(sp.m,nd.m,vix.m));
  byId('brief-cards').innerHTML=cards.join('');
+}
+function renderStrategyBrief({complete,slowing,hot,strain,weak,marketStress}){
+ const t=trendState(),d=defenseState();
+ const caution=slowing||weak||strain||marketStress;
+ const tracking=!complete?'국면 판단은 보류하고 아래 가격 조건만 확인하세요.':
+  caution?(marketStress?'주식과 신용시장이 함께 약합니다. ':slowing||weak?'경기나 고용의 둔화 신호가 있습니다. ':'신용 부담이 커졌습니다. ')+
+   (t.ready&&t.streak>=3?'가격 신호와 경제 위험이 엇갈립니다. 200일선 재이탈 여부와 신용 스프레드를 함께 점검하세요.':'하루 반등만으로 진입을 앞당기지 않고 종가 기준을 확인합니다.'):
+  hot?'물가 부담이 남아 있습니다. 금리 변화에 따른 변동성과 200일선 유지 여부를 함께 확인합니다.':
+  '경기 신호가 우호적이어도 아래 가격 조건이 충족돼야 진입 신호가 생깁니다.';
+ const hedging=!complete?'국면 판단은 보류합니다. 배분표의 현재 단계만 표시합니다.':
+  caution?'추가 하락에 대비해 다음 단계의 자금을 남겨 둡니다. 가격이 여러 단계를 건너뛰면 기존 투입액을 먼저 확인합니다.':
+  hot?'금리 변동으로 가격이 흔들릴 수 있습니다. 하락 단계가 바뀔 때 누적 목표를 다시 확인합니다.':
+  '경기 신호만으로 방어 비중을 늘리지 않습니다. 반등하면 표시되는 목표도 낮아집니다.';
+ let trend='<h3>판정 보류</h3><p>최신 일봉 또는 200일선과의 차이를 확인하세요.</p>';
+ if(t.ready){
+  const position=t.streak===0?'200일선 하회':'200일선 위 '+t.streak+'거래일 연속';
+  const trigger=t.streak<3?'종가가 200일선을 연속 3거래일 웃돌면 미보유 진입 신호가 발생합니다.':
+   '4~7일 차는 선택 진입 구간입니다. 보유 중 종가가 200일선을 밑돌면 잔량 청산 조건입니다.';
+  trend='<h3>'+t.action+'</h3><small>종가 $'+fmt(t.close)+' · 200일선 $'+fmt(t.average)+' · '+position+'</small>'+
+   (t.extra?'<p class="signal">'+t.extra+'</p>':'')+'<p>'+trigger+'</p><p>'+tracking+'</p>';
+ }
+ let defense='<h3>판정 보류</h3><p>'+d.error+'</p>';
+ if(!d.error){
+  const pct=x=>fmt(x*100)+'%';
+  defense='<h3>'+d.count+' / 40단계 · 누적 목표 '+pct(d.total)+'</h3><small>'+(d.manual?'직접 입력':'종가')+' $'+fmt(d.close)+' · 고점 $'+fmt(fixedPeak)+' 대비 '+(d.drop<0?'+':'')+fmt(-d.drop||0)+'%</small>'+
+   '<p class="signal">'+d.nextText+'</p><p>QNDX '+pct(d.first)+' · QLD '+pct(d.total-d.first)+' · 현금 '+pct(1-d.total)+'</p>'+
+   '<p>'+(d.count===weights.length?'방어 예산을 전부 배분한 단계입니다. 추가 단계는 없습니다.':d.count===0?'첫 단계까지 방어 예산은 현금으로 대기합니다.':hedging)+'</p><small>누적 목표는 방어 예산 기준입니다. 이미 매수한 금액은 제외하고 차이만 확인하세요.</small>';
+ }
+ byId('brief-plan').innerHTML='<article><small>상승 추적 · TQQQ</small>'+trend+'</article><article><small>하락 방어 · QNDX + QLD</small>'+defense+'</article>';
 }
 window.addEventListener('hashchange',openBrief);
 openBrief();

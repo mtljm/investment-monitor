@@ -43,30 +43,38 @@ function save(){
   byId('save').textContent='이 브라우저에 저장됨';
  }catch{byId('save').textContent='브라우저 저장 불가 · 현재 화면에서만 적용됩니다.';}
 }
-function defense(){
- const out=byId('defense'),high=fixedPeak,capital=value('capital');
+function defenseState(){
+ const high=fixedPeak;
  const field=byId('spot'),manual=field.value!=='';
  const close=manual?field.valueAsNumber:Math.round(price('QNDX')*100)/100;
- if(field.validity.badInput||(manual&&!(close>0))){out.textContent='0보다 큰 현재가를 입력하세요.';return;}
- if(!manual&&(!current('QNDX')||!(close>0))){out.textContent='최신 종가가 없습니다. 현재가를 입력하세요.';return;}
- const quote='<p>'+(manual?'입력 현재가':'최신 종가')+' $'+fmt(close,manual?Math.min(8,Math.max(2,field.value.split('.')[1]?.length||0)):2);
+ if(field.validity.badInput||(manual&&!(close>0)))return {error:'0보다 큰 현재가를 입력하세요.'};
+ if(!manual&&(!current('QNDX')||!(close>0)))return {error:'최신 종가가 없습니다. 현재가를 입력하세요.'};
  const drop=100*(1-close/high);
  const count=weights.filter((_,i)=>drop+1e-8>=10+i*.5).length;
  const active=weights.slice(0,count);
  const total=count===weights.length?1:active.reduce((a,w)=>a+w,0);
  const first=active.reduce((a,w,i)=>a+w*(.8-.015*i),0);
+ const next=10+count*.5;
+ const threshold=Math.floor(high*(100-next)+1e-8)/100;
+ const nextText=count===weights.length?'전 단계 도달':'다음 단계 −'+fmt(next,1)+'% · $'+fmt(threshold)+' 이하 · 추가 '+fmt(100*weights[count])+'%';
+ return {manual,close,drop,count,total,first,nextText};
+}
+function defense(){
+ const out=byId('defense'),field=byId('spot'),capital=value('capital');
+ const {error,manual,close,drop,count,total,first,nextText}=defenseState();
+ if(error){out.textContent=error;return;}
+ const quote='<p>'+(manual?'입력 현재가':'최신 종가')+' $'+fmt(close,manual?Math.min(8,Math.max(2,field.value.split('.')[1]?.length||0)):2);
  const pct=v=>fmt(100*v)+'%';
  const amount=v=>capital>0?'<td>'+fmt(Math.round(capital*v),0)+'원</td>':'';
  const rows=[['QNDX',first],['QLD',total-first],['남은 현금',1-total]];
- const next=10+count*.5;
  out.innerHTML=quote+' · 고점 대비 '+(drop<0?'+':'')+fmt(-drop||0)+'%</p>'+
   '<small>하락 방어 예산 대비 누적 매수 비중</small><strong class="big">'+pct(total)+'</strong>'+
   '<progress max="40" value="'+count+'"></progress><small>'+count+' / 40단계'+(capital>0?' · 누적 '+fmt(Math.round(capital*total),0)+'원':'')+'</small>'+
   '<table><thead><tr><th>구분</th><th>비중</th>'+(capital>0?'<th>배분액</th>':'')+'</tr></thead><tbody>'+
   rows.map(([name,v])=>'<tr><td>'+name+'</td><td>'+pct(v)+'</td>'+amount(v)+'</tr>').join('')+'</tbody></table>'+
-  '<div class="signal">'+(count===40?'전 단계 도달':'다음 단계 −'+fmt(next,1)+'% · $'+fmt(Math.floor(high*(100-next)+1e-8)/100)+' 이하 · 추가 '+pct(weights[count]))+'</div>';
+  '<div class="signal">'+nextText+'</div>';
 }
-function track(){
+function trendState(){
  const history=bars('TQQQ'),close=price('TQQQ'),shares=value('shares'),cost=value('cost'),taken=value('taken');
  let streak=0,average;
  for(let n=200;n<=history.length;n++){
@@ -90,6 +98,11 @@ function track(){
   if(streak===0)extra='상승장 대기자금 · SGOV';
   if(streak>=4&&shares>0)extra+=' · 신규 납입 SPYM / SGOV 각 50%';
  }
+ return {ready,close,average,streak,action,extra,shares};
+}
+function track(){
+ const history=bars('TQQQ');
+ const {ready,close,average,streak,action,extra}=trendState();
  byId('trend').innerHTML='<strong class="big">$'+fmt(close)+'</strong><small>200일선 $'+fmt(average)+' · '+(ready?'연속 상회 '+streak+'일':'기준일·일봉 확인')+'</small>'+spark(history.slice(-90).map(b=>b.close),'#3565a5')+'<div class="signal">'+action+'</div><p>'+extra+'</p>';
 }
 function renderPlan(){defense();track();}
