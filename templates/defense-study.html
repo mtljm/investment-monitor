@@ -1,0 +1,105 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하락 방어 40단계 · 배분 비교 연구</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#173741;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}header{background:#102f39;color:white}main,.wrap{max-width:1020px;margin:auto;padding:22px 4%}a{color:#086757}header a,header small{color:#b1e3d9}.flex{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}h1,h2,h3,p{margin:6px 0 12px}h1{font-size:clamp(22px,4vw,31px);line-height:1.35;margin-top:20px}h2{font-size:20px}h3{font-size:16px}small,.note{font-size:13px;color:#526972}article,details{background:white;border:1px solid #d9e3e4;border-radius:15px;padding:18px;margin:14px 0}summary,button,select{cursor:pointer;font-weight:650}select,button{font:inherit;padding:8px 10px;border-radius:9px;border:1px solid #afc6cc;background:white;color:#15424c;max-width:100%}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols article{margin:0}table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #e5eced;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead{color:#49676e;background:#f4f8f9}td strong{color:#116b63}.scroll{overflow:auto}.box{background:#e8f4f0;padding:12px;border-radius:9px}svg,input{width:100%;display:block;touch-action:pan-y}input{accent-color:#146458;margin:5px 0 14px}#readout{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:650}li{margin-bottom:8px}ul{padding-left:20px}#profile p{margin:3px 0}.tablelink{background:none;padding:0;border:none;color:#096959;text-decoration:underline}#path text{font:12px system-ui;fill:#566c77}
+@media(max-width:660px){main,.wrap{padding:14px}.cols{grid-template-columns:1fr}article,details{padding:13px}td,th{padding:7px 4px;font-size:12px}#readout{font-size:12px;gap:2px 8px}#readout span:first-child{width:100%}}
+#ladder{max-height:370px}#ladder th{position:sticky;top:0;background:#f4f8f9}#compare tr.chosen,#ladder tr.chosen,#totals tr.chosen{background:#e3f4ed}.key{font-size:1.45em;color:#086757}.nav{margin-bottom:14px}label{display:block;font-size:14px}#params input{margin:14px 0}#params .flex{align-items:baseline}#params b{font-size:17px}#params span{display:block}#chart text{font:12px system-ui;fill:#49656b}.muted{color:#4f6b73}.cols article{min-width:0}#params p{margin-bottom:0}
+</style></head><body>
+<header><div class="wrap"><div class="flex"><a href="./#briefing">← 분석 요약</a><a href="regime-20261211.html">과거 국면 연구 →</a></div>
+<h1>40단계 예산을 언제까지 남길 수 있을까?</h1>
+<p>기존 방식과 네 가지 분할매수 대안을 같은 가격·예산으로 비교했습니다. 실제 매수 설정은 그대로입니다.</p>
+<small>2007.01 – 2025.11 월말 출발 · 227개 1년 구간 · 2026.12.11 자료 고정</small></div></header>
+<main>
+<div class="cols">
+<article><small>기존안이 전액 투입된 35개 구간</small><h2 class="key">평균 최대 낙폭 −37.38% → −22.51%</h2><p>B안은 하락이 깊어질수록 매수 간격을 넓혀 −29.5% 시점에도 예산의 58.52%를 남깁니다. 해당 35개 구간의 평균 수익률은 +18.85%에서 +16.46%로 줄었습니다.</p></article>
+<article><small>급반등 시 기회비용 · 2020.02.28 출발</small><h2 class="key">1년 수익률 +105.92% → +42.90%</h2><p>반등 전 매수 규모가 작아 수익도 줄었습니다. 35개 소진 구간은 금융위기와 2022년 약세장에 집중되며, 서로 독립적인 위기 35회를 뜻하지 않습니다.</p></article></div>
+<article id="params"><div class="flex"><h2>낙폭별 매수 계획</h2><label>비교안　<select id="opt"><option value="1">A · 간격만 확대</option><option value="2" selected>B · 간격과 배분 조정</option><option value="3">C · B안에 QLD 상한 적용</option><option value="4">D · 마지막 10단계 조정</option></select></label></div>
+<p id="rule"></p>
+<label for="drop">고점에서 하락한 폭　<b id="depth"></b></label><input id="drop" type="range" min="0" max="65" step=".5" value="29.5">
+<div id="cash" class="flex box"></div>
+<p class="note">최초 하락을 가정한 목표치입니다. 이미 예산을 전부 썼다면 표를 바꿔도 현금이 생기지 않습니다. 추가 납입이나 기존 보유분의 매각은 가정하지 않았습니다.</p>
+<details><summary>40단계 매수 간격과 비중</summary><div class="scroll" id="ladder"></div><button id="savePlan">배분표 CSV</button></details>
+</article>
+<article><div class="flex"><h2>구간별 성과 비교</h2><select id="group" aria-label="비교할 시작일 집합"><option value="0">전체 월말 227개</option><option value="1">기존 예산 소진 35개</option><option value="2">이전 경제 유사 사례 15개</option></select></div>
+<div class="scroll" id="totals"></div><p class="note">평균 수익은 252거래일 누적 수익률의 산술평균입니다. 평균 낙폭은 각 구간 최대 낙폭의 평균이고, 최악 낙폭은 그중 가장 큰 손실 폭입니다. 소진은 40단계 도달 횟수입니다.</p>
+<p id="wins"></p><button id="saveStats">시작일별 성과 CSV</button></article>
+<article><div class="flex"><h2>예산 소진 이후의 손실</h2><select aria-label="위기 사례" id="period"></select></div>
+<p class="note" id="dates"></p><div class="scroll" id="compare"></div>
+<p class="box" id="after"></p>
+<h3 id="plotTitle"></h3><div id="chart"></div><div id="readout"></div>
+<input type="range" min="0" value="252" max="252" id="slider" aria-label="거래일별 수익률">
+<details><summary>날짜별 체결 단계와 남은 예산</summary><div class="cols" id="orders"></div></details></article>
+<article><h2>어떤 차이가 있었나</h2>
+<p><b>A · 예산 보존 우선</b>　원래 단계별 비중을 유지하고 간격만 넓혔습니다. 전체 구간 중 최악 낙폭이 가장 작았고 평균 수익률도 가장 낮았습니다.</p>
+<p><b>B · 중간 구간의 매수 확대</b>　A보다 −20~−29% 구간에 예산을 더 배정합니다. −30%부터 3%p 간격으로 10회 매수할 수 있습니다. 2022년 3월 말 출발 시 1년 최대 낙폭은 기존 −35.52%에서 −17.94%로 줄고 수익률은 +3.78%에서 +2.79%로 낮아졌습니다.</p>
+<p><b>C · 레버리지 제한</b>　B와 현금 소진 속도는 같고, 각 단계의 QLD 신규 매수 비중만 최대 50%로 제한합니다. 낙폭 개선 폭보다 수익률 감소 폭이 중요하다면 두 안을 함께 확인하세요.</p>
+<p><b>D · 반등 참여 우선</b>　30단계까지 기존 배분을 유지합니다. 대안 중 전체 평균 수익률이 가장 높았지만 위기 때 손실도 가장 컸습니다.</p>
+<p class="box">네 대안 모두 −57%에서 전액 투입됩니다. 관찰한 1년 구간에서는 이 수준에 닿지 않았습니다. 더 큰 하락이나 급격한 가격 공백에는 여전히 취약합니다.</p></article>
+<details><summary>규칙 · 한계 · 출처</summary>
+<ul><li>월말마다 미보유 예산 100으로 별도 시작합니다. 당일 포함 직전 252거래일 QQQ 장중 최고가를 고정하고 종가로 판단해 다음 거래일 종가에 체결합니다. 이미 지난 단계는 첫 주문에 포함하며 각 단계는 한 번만 매수합니다. 반등 시 매도나 고점 재설정은 없습니다.</li>
+<li>QNDX 상장 이전은 동일한 지수를 추종하는 QQQ로 대체하고 비교 기간 전체에 이를 일관되게 적용했습니다. 분할 반영 종가로 신호를 판단하고 배당 반영 조정종가로 평가합니다. 미사용 현금 이자, 세금, 수수료, 체결 오차, 환율은 제외했습니다. 레버리지 ETF는 일간 수익률의 배수를 목표로 하므로 장기 수익률은 배수와 다를 수 있습니다.</li>
+<li>최대 낙폭은 예산 전체 평가액의 직전 고점 대비 최대 하락률입니다. 소진 후 하락은 기존안이 40단계를 체결한 날의 각 전략 평가액을 기준으로 이후 최저 평가액까지의 수익률입니다. 예산 잔액은 최초 예산 대비 현금입니다.</li>
+<li>월말마다 시작해 1년간 관찰하므로 구간이 겹칩니다. 2007년 말 출발 2년 사례는 별도이며 평균에서 제외했습니다. 기존 소진 여부로 고른 구간은 사후 분류입니다. 같은 자료에서 설계·비교한 결과로 향후 성과를 보장하지 않습니다.</li>
+<li>Yahoo Finance 일봉 <a href="https://finance.yahoo.com/quote/QQQ/history/">QQQ</a> · <a href="https://finance.yahoo.com/quote/QLD/history/">QLD</a>　상품 자료 <a href="https://www.invesco.com/qqq-etf/en/home.html">Invesco</a> · <a href="https://www.proshares.com/our-etfs/leveraged-and-inverse/qld">ProShares</a></li></ul></details>
+</main><script type="application/json" id="data"><!--defense--></script><script>
+const $=id=>document.getElementById(id),{plans,windows,cases,studies}=JSON.parse($('data').textContent);
+const names=['기존','A 간격','B 배분','C 상한','D 후반'];
+const rules=['','A · 1~20단계는 기존과 같습니다. 21~30단계는 −20%부터 1%p, 31~40단계는 −30%부터 3%p마다 매수합니다. 기존의 단계별 금액과 종목 비율을 유지합니다.','B · −10~−19.5%까지 기존의 11.48%를 그대로 씁니다. −20~−29%는 1%p 간격으로 예산의 30%를 나눠 투입하고, −30~−57%는 3%p 간격으로 58.52%를 나눠 투입합니다.','C · B안과 같은 단계·예산에 각 매수분의 QLD 비중을 최대 50%로 제한합니다. 나머지는 QQQ에 배분합니다.','D · −24.5%까지 기존 30단계와 같습니다. 이후 −25·26·27·28·30·33·37·42·49·57%에 남은 69.16%를 배분합니다.'];
+const pct=(v,n=2)=>v.toFixed(n)+'%',sum=a=>a.reduce((a,b)=>a+b,0);
+let k=2,group,current,width;
+const table=(head,rows,active=-1)=>'<table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===active?'chosen':'')+'">'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const cumulative=(p,n)=>sum(p.slice(0,n).map(r=>100*r[1]));
+function cash(){
+ const d=+$('drop').value;$('depth').textContent=pct(d,1);
+ $('cash').innerHTML=[0,k].map(i=>{
+ const p=plans[i],n=p.filter(r=>r[0]<=d).length,used=cumulative(p,n);
+ return '<div><span>'+names[i]+' · '+n+'단계</span><b>잔액 '+pct(Math.max(0,100-used))+'</b><span>투입 '+pct(used)+' · '+(n===40?'전액 소진':'다음 −'+p[n][0]+'%')+'</span></div>';
+ }).join('');
+ $('ladder').innerHTML=table(['단계','기존 낙폭','대안 낙폭','이번 비중','누적 비중','QLD 비율'],plans[k].map(([t,w,l],i)=>[i+1,'−'+plans[0][i][0]+'%','−'+t+'%',pct(w*100,4),pct(cumulative(plans[k],i+1)),pct(l*100,1)]),plans[k].filter(r=>r[0]<=d).length-1);
+}
+function totals(){
+ group=windows.filter(r=>$('group').value==='0'||($('group').value==='1'?r[1][3]===40:cases.includes(r[0])));
+ const stats=plans.map((_,i)=>{
+ const rows=group.map(r=>r[i+1]),mean=j=>pct(sum(rows.map(r=>r[j]))/rows.length);
+ return [names[i],mean(0),mean(1),pct(Math.min(...rows.map(r=>r[1]))),rows.filter(r=>r[3]===40).length+'회'];
+ });
+ $('totals').innerHTML=table(['규칙','평균 수익','평균 낙폭','최악 낙폭','소진'],stats,k);
+ const better=group.filter(r=>r[k+1][0]>r[1][0]).length,tie=group.filter(r=>r[k+1][0]===r[1][0]).length;
+ $('wins').textContent=names[k]+'의 1년 수익률은 기존 대비 '+better+'개 구간에서 높고 '+(group.length-better-tie)+'개에서 낮았습니다. '+tie+'개는 같았습니다.';
+}
+$('period').innerHTML=studies.map((a,i)=>'<option value="'+i+'">'+a.date+' 출발 · '+a.n/252+'년</option>').join('');
+function plot(){
+ const {path,n}=current;const v=path.flatMap(r=>[r[1],r[k+1]]);
+ const low=Math.floor(Math.min(...v)/10)*10,hi=Math.ceil(Math.max(...v)/10)*10;
+ width=Math.max(240,$('chart').clientWidth);
+ const x=i=>10+i*(width-72)/n,y=v=>16+190*(hi-v)/(hi-low);
+ let svg='<svg viewBox="0 0 '+width+' 238" role="img" aria-label="누적 수익률 비교">';
+ for(let i=low;i<=hi;i+=10)svg+='<path stroke="'+(i?'#e1eaeb':'#9aaab4')+'" d="M10 '+y(i)+'H'+(width-62)+'"/><text x="'+(width-4)+'" text-anchor="end" y="'+(y(i)+4)+'">'+i+'%</text>';
+ for(let i=0;i<=4;i++)svg+='<text y="229" text-anchor="middle" x="'+x(i*n/4)+'">'+i*n/84+'개월</text>';
+ for(let i of [0,k])svg+='<polyline fill="none" stroke-width="2" stroke="'+(i?'#06735e':'#b1532b')+'" points="'+path.map((r,j)=>x(j).toFixed(1)+','+y(r[i+1]).toFixed(1)).join(' ')+'"/>';
+ $('chart').innerHTML=svg+'<line y1="12" y2="206" id="cursor" stroke="#27444b" stroke-dasharray="4 4"/></svg>';
+ point();
+}
+function point(){
+ const t=+$('slider').value,r=current.path[t],x=10+t*(width-72)/current.n;
+ $('cursor').setAttribute('x1',x);$('cursor').setAttribute('x2',x);
+ $('readout').innerHTML='<span>'+r[0]+'</span><b style="color:#a04520">기존 '+pct(r[1])+'</b><b style="color:#06735e">'+names[k]+' '+pct(r[k+1])+'</b>';
+}
+function period(){
+ current=studies[+$('period').value];const {runs,path,n,date}=current;
+ $('dates').textContent=date+' ~ '+path.at(-1)[0]+' · 기준 고점 대비 매수 신호의 최대 하락폭 '+pct(runs[0].deep);
+ $('compare').innerHTML=table(['규칙','수익률','최대 낙폭','최종 잔액','단계'],runs.map((r,i)=>[names[i],pct(r.ret),pct(r.mdd),pct(r.cash),r.step]),k);
+ $('after').textContent=runs[0].exhaust?runs[0].exhaust+' 기존안 소진일에 '+names[k]+'은 예산 '+pct(runs[k].left)+'를 보유했습니다. 이 날부터 각자 최저점까지 기존 '+pct(runs[0].after)+', '+names[k]+' '+pct(runs[k].after)+'였습니다.':'기존안도 40단계에 도달하지 않았습니다. 덜 매수했을 때 놓치는 반등 수익을 비교하세요.';
+ $('orders').innerHTML=[0,k].map(i=>'<div><h3>'+names[i]+'</h3>'+table(['체결일','단계','잔액'],runs[i].fills.map(r=>[r[0],r[1],pct(100-r[2])]))+'</div>').join('');
+ $('plotTitle').textContent='누적 수익률 · 기존과 '+names[k];$('slider').max=n;$('slider').value=n;plot();
+}
+function draw(){k=+$('opt').value;$('rule').textContent=rules[k];cash();totals();period()}
+function csv(name,rows){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}));a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('savePlan').onclick=()=>csv('ladder-'+k,[['단계','기존낙폭(%)','대안낙폭(%)','예산비중(%)','누적비중(%)','1배 비율(%)','QLD 비율(%)'],...plans[k].map(([d,w,l],i)=>[i+1,plans[0][i][0],d,(100*w).toFixed(6),cumulative(plans[k],i+1).toFixed(6),(100-100*l).toFixed(1),(100*l).toFixed(1)])]);
+$('saveStats').onclick=()=>csv('defense-results',[['시작일','규칙','수익률(%)','최대낙폭(%)','현금잔액(%)','단계'],...group.flatMap(r=>r.slice(1).map((x,i)=>[r[0],names[i],...x]))]);
+$('drop').oninput=cash;$('opt').onchange=draw;$('group').onchange=totals;$('period').onchange=period;$('slider').oninput=point;
+$('chart').onpointermove=$('chart').onpointerdown=e=>{$('slider').value=Math.round((e.clientX-$('chart').getBoundingClientRect().left-10)*current.n/(width-72));point()};
+window.addEventListener('resize',plot);draw();
+</script></body></html>

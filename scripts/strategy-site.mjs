@@ -54,6 +54,8 @@ const archive='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta 
 await writeFile('public-site/annual.html',archive);
 const study=JSON.parse(await read('config/regime-20261211.json'));
 await writeFile('public-site/regime-20261211.html',(await read('templates/regime.html')).replace('<!--study-->',()=>json(study)));
+const defenseStudy=JSON.parse(await read('config/defense-20261211.json'));
+await writeFile('public-site/defense-20261211.html',(await read('templates/defense-study.html')).replace('<!--defense-->',()=>json(defenseStudy)));
 await writeFile('public-site/latest.json',snapshot);
 await writeFile('public-site/.nojekyll','');
 if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,'snapshot_hash='+createHash('sha256').update(snapshot).digest('hex')+'\n');
