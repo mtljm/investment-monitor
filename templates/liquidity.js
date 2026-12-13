@@ -58,10 +58,12 @@
     }if(!count)throw Error();
    }catch{failed.push(key.toUpperCase());}
   }));
+  if(!days.size)window.updateBrief?.('funds',[]);
   if(!days.size){slider.disabled=true;for(const id of ['liq-analysis','liq-plots','liq-quote'])el(id).textContent='';}
   if(days.size){
    rows=[...days.values()].sort((a,b)=>a.day.localeCompare(b.day));
    for(const r of rows)if(Number.isFinite(r.sofr)&&Number.isFinite(r.effr))r.spread=Math.round((r.sofr-r.effr)*100);
+   window.updateBrief?.('funds',rows);
    el('liq-analysis').innerHTML=['sofr','effr','spread','rrp'].map((key,i)=>{
     const values=rows.filter(r=>Number.isFinite(r[key])).map(r=>({day:r.day,value:r[key]}));
     return '<article><h4>'+['SOFR · 담보금리','EFFR · 연방기금금리','SOFR − EFFR','역레포 · 십억 달러'][i]+'</h4>'+changes(values,['rate','rate','bp','cash'][i])+'</article>';
@@ -73,5 +75,6 @@
   status.textContent=failed.length?'조회 실패 · '+failed.join(', ')+(days.size?'':' · 새 자료 없음'):rows.length+'개 관측일 · 뉴욕 연은';
   loaded=!failed.length;button.disabled=false;
  }
+ window.addEventListener('brief-load',()=>{if(!loaded)refresh();});
  panel.addEventListener('toggle',()=>{if(panel.open&&!loaded)refresh();});button.addEventListener('click',refresh);
 }

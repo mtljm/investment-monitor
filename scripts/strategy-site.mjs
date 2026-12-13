@@ -28,7 +28,7 @@ async function fred(id){
  return rows.slice(id==='M2SL'?-25:-285);
 }
 const symbols=['QNDX','QLD','TQQQ','^GSPC','^NDX','^VIX','^TNX','CL=F','DX-Y.NYB'];
-const series=['T10Y2Y','BAMLH0A0HYM2','M2SL'];
+const series=['T10Y2Y','BAMLH0A0HYM2','M2SL','DGS2','DGS10'];
 const results=await Promise.allSettled([...symbols.map(price),...series.map(fred)]);
 const data={expected,rows:[],fred:{},failed:[],collected_at_utc:new Date().toISOString(),release_notes:buildReleaseNotes()};
 results.forEach((result,i)=>{
@@ -45,7 +45,7 @@ const [liquid,annual]=liquiditySource.split('<h3>시중자금 · 연말 비율</
 const liquidity=liquid.replace('최근 3개월','최근 1년').replace('MMF · 역레포 · 단기금리','자금 조달 비용과 대기 자금').replace('<div id="liq-plots">','<p>SOFR가 EFFR보다 빠르게 오르면 담보부 자금 조달 부담이 커졌는지 살펴봅니다. 역레포 감소는 연준에 맡긴 자금의 감소이며 주식시장 유입 여부는 별도 확인이 필요합니다.</p><div id="liq-analysis" class="grid"></div><div id="liq-plots">')+'</div></details>';
 const stag=legacy.match(/<section class="info-box" id="stagflation-monitor"[\s\S]*?<\/section>/)[0];
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');
-const scripts=await Promise.all(['strategy','liquidity','stagflation'].map(name=>read('templates/'+name+'.js')));
+const scripts=await Promise.all(['strategy','liquidity','stagflation','briefing'].map(name=>read('templates/'+name+'.js')));
 const html=(await read('templates/strategy.html')).replace('<!--macro-->',()=>liquidity+'<details><summary>고용과 물가</summary>'+stag.replace('최근 6개월','최근 12개월')+'</details>').replace('<!--data-->',()=>json(data)).replace('<!--app-->',()=>safety+'\nconst notes='+json(notes.items)+';\n'+scripts.join('\n;\n'));
 const snapshot=JSON.stringify({version:1,data,history:{version:1,days:[]}});
 await mkdir('public-site',{recursive:true});
