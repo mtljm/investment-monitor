@@ -21,11 +21,24 @@
   const inflation=cpi.get(t)>0&&cpi.get(t-12)>0?(cpi.get(t)/cpi.get(t-12)-1)*100:null,delta=rates.every(Number.isFinite)?(rates[0]+rates[1]+rates[2]-rates[3]-rates[4]-rates[5])/3:null;
   return {inflation,delta,label:inflation===null||delta===null?'동시 판정 보류 · 비교월 자료 부족':inflation>=3&&delta>=.3-1e-9?'물가 압력·고용 둔화 동시 경고':inflation>=3?'물가 압력 관찰':delta>=.3-1e-9?'고용 둔화 관찰':'두 경고 조건 미충족'};
  }
- async function refresh(){
+ function cached(id){
+  const rows=typeof market==='undefined'?[]:market.fred[id]||[];
+  return new Map(rows.map(r=>[Number(r.day.slice(0,4))*12+Number(r.day.slice(5,7))-1,r.value]));
+ }
+ async function refresh(event){
   if(button.disabled)return;button.disabled=true;state.textContent='미국 월별 자료 조회 중…';
   try{
-   const [cpi,jobs]=await Promise.all([series('CUUR0000SA0'),series('LNS14000000')]);
-   const t=Math.max(...[...cpi.keys()].filter(k=>jobs.has(k))),r=metrics(t,cpi,jobs);
+   let cpi=cached('CPIAUCNS'),jobs=cached('UNRATE'),source='BLS · FRED 수집본';
+   const commonMonth=(a,b)=>Math.max(...[...a.keys()].filter(k=>b.has(k)));
+   const latest=commonMonth(cpi,jobs),now=new Date();
+   const cachedAge=now.getUTCFullYear()*12+now.getUTCMonth()-latest;
+   if(event?.type==='click'||cachedAge>2||cachedAge<0||metrics(latest,cpi,jobs).inflation===null||metrics(latest,cpi,jobs).delta===null){
+    try{
+     const [prices,labor]=await Promise.all([series('CUUR0000SA0'),series('LNS14000000')]);
+     if(commonMonth(prices,labor)>=latest){cpi=prices;jobs=labor;source='BLS 직접 조회';}
+    }catch{source='BLS 직접 조회 실패 · FRED 수집본';}
+   }
+   const t=commonMonth(cpi,jobs),r=metrics(t,cpi,jobs);
    const today=new Date(),age=today.getUTCFullYear()*12+today.getUTCMonth()-t;
    if(!r||age<0||age>2)throw Error();
    const monthly=Array.from({length:13},(_,i)=>{
@@ -33,7 +46,7 @@
     return {day:month(k)+'-01',inflation:m.inflation,delta:m.delta,jobs:jobs.get(k)};
    });
    window.updateBrief?.('labor',monthly);
-   state.textContent=month(t)+' · '+r.label;
+   state.textContent=month(t)+' · '+r.label+' · '+source;
    detail.textContent='소비자물가 전년비 '+(r.inflation===null?'비교월 미발표':r.inflation.toFixed(2)+'%')+' · 평균 실업률 변화 '+(r.delta===null?'자료 부족':r.delta.toFixed(2)+'%p')+' · 실업률 '+jobs.get(t).toFixed(1)+'%';
    detail.textContent+=' · '+(r.inflation===null||r.delta===null?'비교 자료 부족':r.inflation>=3&&r.delta>=.3-1e-9?'물가 부담과 고용 둔화가 겹쳐 성장과 금리 양쪽에 부담이 될 수 있습니다.':r.inflation>=3?'물가 압력이 지속되면 금리 인하 여력이 줄어들 수 있습니다.':r.delta>=.3-1e-9?'소비와 기업 매출의 둔화 가능성을 점검하세요.':'두 경고가 동시에 나타나지 않았습니다.');
    const months=Array.from({length:12},(_,i)=>t-11+i);
