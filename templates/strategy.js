@@ -198,4 +198,33 @@ for(const note of notes){
  const sections=note.sections.map(s=>'<h3>'+escapeText(s.heading)+'</h3>'+s.paragraphs.map(p=>'<p>'+escapeText(p)+'</p>').join('')).join('');
  byId('readings').insertAdjacentHTML('beforeend','<article><small>'+note.added+' · '+escapeText(note.author)+'</small><h2>'+escapeText(note.title)+'</h2><p>'+escapeText(note.summary)+'</p><details><summary>상세 읽기</summary>'+sections+(note.url?'<a href="'+escapeText(note.url)+'">원문 보기</a>':'')+'</details></article>');
 }
-byId('health').innerHTML='<article>수집 '+new Date(market.collected_at_utc).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · 실패 '+(market.failed.join(', ')||'없음')+'<p>'+market.rows.map(r=>escapeText(r.symbol)+' '+r.history.at(-1).day).join(' · ')+'</p></article><h2>Git 변경 이력</h2>'+market.release_notes.commits.map(c=>'<p><a href="https://github.com/mtljm/investment-monitor/commit/'+c.sha+'">'+c.date.slice(0,10)+' · '+escapeText(c.title)+'</a></p>').join('');
+function renderCollectionStatus(){
+ const health=collectionHealth(market);
+ const collected=health.invalid?'시각 확인 필요':new Date(market.collected_at_utc).toLocaleString('sv-SE',{timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'short'})+' KST';
+ const issues=[];
+ if(health.invalid)issues.push('수집 시각 오류');
+ else if(health.late)issues.push('07:37 갱신 지연');
+ else if(health.pending)issues.push('07:37 갱신 대기');
+ if(!health.expectedDay)issues.push('미국 거래일 확인 필요');
+ const quotes=market.rows.map(row=>({name:row.symbol,day:row.history.at(-1)?.day}));
+ const macro=Object.entries(market.fred).map(([name,history])=>({name,day:history.at(-1)?.day}));
+ const stale=quotes.filter(row=>!row.day||row.day!==health.expectedDay);
+ if(health.expectedDay&&stale.length)issues.push('기준일 불일치 '+stale.length+'개');
+ if(market.failed.length)issues.push('수집 실패 '+market.failed.length+'개');
+ byId('freshness').classList.toggle('warning',issues.length>0);
+ byId('update-state').textContent=issues.join(' · ')||'정기 수집 완료';
+ byId('last-sync').textContent='수집 '+collected;
+ function list(rows){
+  return '<ul>'+rows.map(row=>{
+   const mismatch=health.expectedDay&&stale.includes(row);
+   return '<li class="'+(mismatch?'issue':'')+'">'+escapeText(row.name)+'<span>'+(mismatch?'확인 필요 · ':'')+escapeText(row.day||'날짜 없음')+'</span></li>';
+  }).join('')+'</ul>';
+ }
+ const failed=market.failed.length?'<p class="issue">수집 실패 · '+escapeText(market.failed.join(', '))+'</p>':'';
+ byId('health').innerHTML=failed+'<div class="grid"><article><h2>미국 시세 · '+quotes.length+'개</h2>기준 거래일 '+(health.expectedDay||'미확인')+list(quotes)+'</article><article><h2>매크로 · '+macro.length+'개</h2>지표마다 발표 주기가 다릅니다.'+list(macro)+'</article></div><h2>Git 변경 이력</h2>'+market.release_notes.commits.map(c=>'<p><a href="https://github.com/mtljm/investment-monitor/commit/'+c.sha+'">'+c.date.slice(0,10)+' · '+escapeText(c.title)+'</a></p>').join('');
+ }
+renderCollectionStatus();
+window.addEventListener('pageshow',renderCollectionStatus);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)renderCollectionStatus();
+});
