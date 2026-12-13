@@ -52,6 +52,8 @@ await mkdir('public-site',{recursive:true});
 await writeFile('public-site/index.html',html);
 const archive='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>연말 자금 비율</title>'+html.match(/<style>[^]*?<\/style>/)[0]+'</head><body><main><a href="./#macro">← 미국 매크로</a><h1>연말 자금 비율 · 2020–2025</h1><article>'+annual.split('</div></details>')[0]+'</article></main><script>'+await read('templates/annual.js')+'</script></body></html>';
 await writeFile('public-site/annual.html',archive);
+const study=JSON.parse(await read('config/regime-20261211.json'));
+await writeFile('public-site/regime-20261211.html',(await read('templates/regime.html')).replace('<!--study-->',()=>json(study)));
 await writeFile('public-site/latest.json',snapshot);
 await writeFile('public-site/.nojekyll','');
 if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,'snapshot_hash='+createHash('sha256').update(snapshot).digest('hex')+'\n');
