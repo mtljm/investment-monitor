@@ -146,9 +146,9 @@ function renderStrategyBrief({complete,slowing,hot,strain,weak,marketStress}){
   const pct=x=>fmt(x*100)+'%';
   defense='<h3>'+d.count+' / 40단계 · 누적 목표 '+pct(d.total)+'</h3><small>'+(d.manual?'직접 입력':'종가')+' $'+fmt(d.close)+' · 고점 $'+fmt(fixedPeak)+' 대비 '+(d.drop<0?'+':'')+fmt(-d.drop||0)+'%</small>'+
    '<p class="signal">'+d.nextText+'</p><p>QNDX '+pct(d.first)+' · QLD '+pct(d.total-d.first)+' · 현금 '+pct(1-d.total)+'</p>'+
-   '<p>'+(d.count===defensePlan.length?'방어 예산을 전부 배분한 단계입니다. 추가 단계는 없습니다.':d.count===0?'첫 단계까지 방어 예산은 현금으로 대기합니다.':hedging)+'</p><small>B안은 −20%부터 1%p, −30%부터 3%p 간격으로 매수해 −57%에서 끝납니다. 누적 목표는 방어 예산 기준이며 기존 투입액과의 차이를 확인하세요.</small>';
+   '<p>'+(d.count===defensePlan.length?'방어 예산을 전부 배분한 단계입니다. 추가 단계는 없습니다.':d.count===0?'첫 단계까지 방어 예산은 현금으로 대기합니다.':hedging)+'</p><small>−10%부터 −29%까지 0.5%p 간격으로 배분하고 −30%에서 마지막 11.98%를 투입합니다. 누적 목표는 방어 예산 기준이며 기존 투입액과의 차이를 확인하세요.</small>';
  }
- byId('brief-plan').innerHTML='<article><small>상승 추적 · TQQQ</small>'+trend+'</article><article><small>하락 방어 B안 · QNDX + QLD</small>'+defense+'</article>';
+ byId('brief-plan').innerHTML='<article><small>상승 추적 · TQQQ</small>'+trend+'</article><article><small>하락 방어 · QNDX + QLD</small>'+defense+'</article>';
 }
 window.addEventListener('hashchange',openBrief);
 openBrief();

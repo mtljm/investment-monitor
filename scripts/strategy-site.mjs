@@ -48,11 +48,13 @@ const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 const scripts=await Promise.all(['strategy','liquidity','stagflation','briefing'].map(name=>read('templates/'+name+'.js')));
 const defenseStudy=JSON.parse(await read('config/defense-20261211.json'));
 // Each row is [drawdown in percent, fraction of budget, QLD fraction of the order].
-const defensePlan=defenseStudy.plans[2];
-if(defensePlan.length!==40 || defensePlan[39][0]!==57 ||
+// Keep the original weights and move only the last trigger from 29.5% to 30%.
+const defensePlan=structuredClone(defenseStudy.plans[0]);
+defensePlan[39][0]=30;
+if(defensePlan.length!==40 || defensePlan[39][0]!==30 ||
    Math.abs(defensePlan.reduce((s,r)=>s+r[1],0)-1)>1e-9 ||
    !defensePlan.every(([drop,w,lever],i)=>Number.isFinite(drop)&&drop>(defensePlan[i-1]?.[0]??0)&&w>0&&lever>=0&&lever<=1))
- throw Error('하락 방어 B안 배분표 확인 필요');
+ throw Error('하락 방어 배분표 확인 필요');
 const html=(await read('templates/strategy.html')).replace('<!--macro-->',()=>liquidity+'<details><summary>고용과 물가</summary>'+stag.replace('최근 6개월','최근 12개월')+'</details>').replace('<!--data-->',()=>json(data)).replace('<!--app-->',()=>safety+'\nconst defensePlan='+json(defensePlan)+';\nconst notes='+json(notes.items)+';\n'+scripts.join('\n;\n'));
 const snapshot=JSON.stringify({version:1,data,history:{version:1,days:[]}});
 await mkdir('public-site',{recursive:true});
