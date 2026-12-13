@@ -5,7 +5,8 @@ const {QQQ:q,QLD:l}=JSON.parse(fs.readFileSync(process.argv[2]||'def-prices.json
 assert.equal(q[0][0],'2006-01-03');assert.equal(q.at(-1)[0],'2026-12-11');
 const past=JSON.parse(fs.readFileSync('config/regime-20261211.json')).cases;
 const ll=new Map(l.map(r=>[r[0],r]));
-const orig=JSON.parse(fs.readFileSync('templates/strategy.js','utf8').match(/const weights=(\[.*?\]);/)[1]);
+// Frozen pre-B weights for reproducing the comparison independently of the live plan.
+const orig=[0.003115,0.00327,0.003434,0.003606,0.003786,0.003975,0.004174,0.004383,0.004602,0.004832,0.005218,0.005636,0.006087,0.006574,0.007099,0.007667,0.008281,0.008943,0.009659,0.010432,0.011579,0.012853,0.014267,0.015836,0.017578,0.019511,0.021658,0.02404,0.026684,0.02962,0.034063,0.039172,0.045048,0.051805,0.059576,0.068512,0.078789,0.090608,0.104199,0.119829];
 const sum=a=>a.reduce((s,v)=>s+v,0);
 const early=sum(orig.slice(0,20));
 const plans=[0,1,2,3,4].map(k=>orig.map((w,i)=>{

@@ -46,7 +46,14 @@ const liquidity=liquid.replace('최근 3개월','최근 1년').replace('MMF · �
 const stag=legacy.match(/<section class="info-box" id="stagflation-monitor"[\s\S]*?<\/section>/)[0];
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 const scripts=await Promise.all(['strategy','liquidity','stagflation','briefing'].map(name=>read('templates/'+name+'.js')));
-const html=(await read('templates/strategy.html')).replace('<!--macro-->',()=>liquidity+'<details><summary>고용과 물가</summary>'+stag.replace('최근 6개월','최근 12개월')+'</details>').replace('<!--data-->',()=>json(data)).replace('<!--app-->',()=>safety+'\nconst notes='+json(notes.items)+';\n'+scripts.join('\n;\n'));
+const defenseStudy=JSON.parse(await read('config/defense-20261211.json'));
+// Each row is [drawdown in percent, fraction of budget, QLD fraction of the order].
+const defensePlan=defenseStudy.plans[2];
+if(defensePlan.length!==40 || defensePlan[39][0]!==57 ||
+   Math.abs(defensePlan.reduce((s,r)=>s+r[1],0)-1)>1e-9 ||
+   !defensePlan.every(([drop,w,lever],i)=>Number.isFinite(drop)&&drop>(defensePlan[i-1]?.[0]??0)&&w>0&&lever>=0&&lever<=1))
+ throw Error('하락 방어 B안 배분표 확인 필요');
+const html=(await read('templates/strategy.html')).replace('<!--macro-->',()=>liquidity+'<details><summary>고용과 물가</summary>'+stag.replace('최근 6개월','최근 12개월')+'</details>').replace('<!--data-->',()=>json(data)).replace('<!--app-->',()=>safety+'\nconst defensePlan='+json(defensePlan)+';\nconst notes='+json(notes.items)+';\n'+scripts.join('\n;\n'));
 const snapshot=JSON.stringify({version:1,data,history:{version:1,days:[]}});
 await mkdir('public-site',{recursive:true});
 await writeFile('public-site/index.html',html);
@@ -54,7 +61,6 @@ const archive='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta 
 await writeFile('public-site/annual.html',archive);
 const study=JSON.parse(await read('config/regime-20261211.json'));
 await writeFile('public-site/regime-20261211.html',(await read('templates/regime.html')).replace('<!--study-->',()=>json(study)));
-const defenseStudy=JSON.parse(await read('config/defense-20261211.json'));
 await writeFile('public-site/defense-20261211.html',(await read('templates/defense-study.html')).replace('<!--defense-->',()=>json(defenseStudy)));
 await writeFile('public-site/latest.json',snapshot);
 await writeFile('public-site/.nojekyll','');

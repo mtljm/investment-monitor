@@ -1,6 +1,5 @@
 const byId=id=>document.getElementById(id);
 const market=JSON.parse(byId('monitor-data').textContent);
-const weights=[0.003115,0.00327,0.003434,0.003606,0.003786,0.003975,0.004174,0.004383,0.004602,0.004832,0.005218,0.005636,0.006087,0.006574,0.007099,0.007667,0.008281,0.008943,0.009659,0.010432,0.011579,0.012853,0.014267,0.015836,0.017578,0.019511,0.021658,0.02404,0.026684,0.02962,0.034063,0.039172,0.045048,0.051805,0.059576,0.068512,0.078789,0.090608,0.104199,0.119829];
 const bars=symbol=>market.rows.find(row=>row.symbol===symbol)?.history||[];
 const price=symbol=>bars(symbol).at(-1)?.close;
 const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString('ko-KR',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
@@ -50,13 +49,12 @@ function defenseState(){
  if(field.validity.badInput||(manual&&!(close>0)))return {error:'0보다 큰 현재가를 입력하세요.'};
  if(!manual&&(!current('QNDX')||!(close>0)))return {error:'최신 종가가 없습니다. 현재가를 입력하세요.'};
  const drop=100*(1-close/high);
- const count=weights.filter((_,i)=>drop+1e-8>=10+i*.5).length;
- const active=weights.slice(0,count);
- const total=count===weights.length?1:active.reduce((a,w)=>a+w,0);
- const first=active.reduce((a,w,i)=>a+w*(.8-.015*i),0);
- const next=10+count*.5;
- const threshold=Math.floor(high*(100-next)+1e-8)/100;
- const nextText=count===weights.length?'전 단계 도달':'다음 단계 −'+fmt(next,1)+'% · $'+fmt(threshold)+' 이하 · 추가 '+fmt(100*weights[count])+'%';
+ const active=defensePlan.filter(([level])=>drop+1e-8>=level);
+ const count=active.length;
+ const next=defensePlan[count];
+ const total=next?active.reduce((s,[,w])=>s+w,0):1;
+ const first=active.reduce((s,[,w,lever])=>s+w*(1-lever),0);
+ const nextText=next?'다음 단계 −'+fmt(next[0],1)+'% · $'+fmt(Math.floor(high*(100-next[0])+1e-8)/100)+' 이하 · 추가 '+fmt(100*next[1])+'%':'40단계 도달 · 배정 예산 소진';
  return {manual,close,drop,count,total,first,nextText};
 }
 function defense(){
