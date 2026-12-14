@@ -66,15 +66,15 @@ function renderBrief(){
  const growing=demand>0&&output>0&&!weak;
  const slowing=(demand<0&&output<0)||(weak&&(demand<0||output<0));
  const phase=growing?'경기 확장':slowing?'경기 둔화':'경기 혼조';
- const headline=!timed?'시장 데이터 갱신 필요':!complete?(briefSources.labor===undefined?'물가와 고용 확인 중':'종합 판단 보류'):
-  phase+' 추정 · '+(slowing&&hot?'스태그플레이션 위험':hot?'물가 부담':'물가 경고선 미만')+' · '+(strain?'신용 부담 확대':hy.q<0?'신용 부담 완화':'신용 부담 유지');
- const activity=!all(demand,output)?'실질 소비·산업생산의 최근 6개월 자료를 확인하세요.':
-  commonEnd.slice(0,7)+'까지 직전 3개월 대비 최근 3개월 평균　실질 소비 '+signed(demand)+'% · 산업생산 '+signed(output)+'%';
+ const marketReady=all(sp.m,vix.m,hy.m);
+ const marketStress=marketReady&&sp.m<0&&vix.m>0&&hy.m>0;
+ const easing=marketReady&&sp.m>0&&vix.m<0&&hy.m<0;
+ const headline=!timed?'시장 데이터 갱신 필요':!complete?(briefSources.labor===undefined?'물가와 고용 확인 중':'종합판정 보류'):
+  phase+' 추정 · '+(slowing&&hot?'스태그플레이션 위험':marketStress?'금융시장 위험 회피':strain&&hot?'물가 부담과 신용 악화':strain?'신용 부담 확대':hot?'물가 부담':easing?'금융시장 부담 완화':'시장 흐름 추가 확인');
  const reading=!complete?'주요 자료가 갖춰질 때까지 국면에 따른 판단을 보류합니다.':
   growing?(strain?'소비와 생산이 모두 늘고 고용 둔화 신호는 없지만, 저신용 기업의 차환 여건은 악화되고 있습니다.':'소비와 생산이 함께 늘었고 고용 둔화 신호는 나타나지 않았습니다.'):
   slowing?(hot?'실물경기 약세와 물가 부담이 겹쳐 통화 완화가 어려울 수 있습니다.':'실물 수요 둔화가 매출과 고용에 미치는 영향을 확인할 시점입니다.'):
   '소비·생산·고용을 종합하면 확장과 둔화 중 한 방향으로 판단하기 어렵습니다.';
- const thesis=reading+(core?' 하이일드 스프레드의 3개월 변화는 '+hy.change(3)+', '+inflation.date+' 소비자물가 상승률은 전년 대비 '+inflation.level+', 실업률 평균 차이는 '+signed(jobGap.value)+'%p입니다.':'');
  const marketRead=!core||!all(sp.m,vix.m,hy.m)?'':
   sp.m<0&&vix.m>0&&hy.m>0?'최근 한 달 동안 주가 하락과 VIX 상승에 신용 스프레드 확대까지 겹쳤습니다. 위험 회피가 주식과 회사채 양쪽에서 나타납니다.':
   sp.m>0&&hy.m>0?'최근 한 달간 주가는 반등했지만 저신용 채권의 위험 프리미엄은 커졌습니다. 기업의 자금 조달 환경까지 회복됐다고 보기 어렵습니다.':
@@ -86,8 +86,26 @@ function renderBrief(){
   hot?'다음 물가 발표에서 전년비가 낮아지는지, 그동안 실업률 평균 차이가 0.3%p에 도달하는지 보세요.':
   '하이일드 스프레드 확대와 실업률 평균 차이 0.3%p 이상이 겹치면 경기 둔화 경계를 높일 근거가 됩니다.');
  const missing=[{name:'실질 소비',value:demand},{name:'산업생산',value:output},long,short,hy,m2,oil,usd,sofr,effr,repo,inflation,jobs,jobGap,sp,nd,vix].filter(r=>!ok(r.value));
- byId('brief-lead').innerHTML='<article><small>미국 마감 '+market.expected+' · '+(waiting?'추가 자료 조회 중':missing.length?'자료 확인 필요 · '+missing.map(r=>r.name).join(', '):'지표별 최신 발표 기준')+'</small><h2>'+headline+'</h2><p class="drivers">'+activity+'</p><p>'+thesis+'</p>'+(marketRead?'<p>'+marketRead+'</p>':'')+'<p class="watch"><b>다음 확인점</b>　'+watch+'</p></article>';
- renderStrategyBrief({complete,slowing,hot,strain,weak,marketStress:sp.m<0&&vix.m>0&&hy.m>0});
+ const tile=(label,state,fact,tone)=>`<div><small>${label}</small><strong class="${tone}">${state}</strong><span>${fact}</span></div>`;
+ const pending=label=>tile(label,'판정 보류','자료 확인 필요','');
+ const activityReady=all(demand,output,jobGap.value);
+ const signals=[
+  activityReady?tile('경기 · '+commonEnd.slice(0,7),phase,'소비 '+signed(demand)+'% · 생산 '+signed(output)+'%',growing?'calm':slowing?'risk':''):pending('경기'),
+  ok(inflation.value)?tile('물가 · '+inflation.date,hot?'물가 부담':'경고선 미만','CPI 전년비 '+inflation.level,hot?'risk':'calm'):pending('물가'),
+  ok(jobGap.value)?tile('고용 · '+jobGap.date,weak?'둔화 신호':'둔화 기준 미만','실업률 평균 차이 '+signed(jobGap.value)+'%p',weak?'risk':'calm'):pending('고용'),
+  ok(hy.q)?tile('신용 · 최근 3개월',strain?'부담 확대':hy.q<0?'부담 완화':'변화 없음','하이일드 '+hy.change(3),strain?'risk':hy.q<0?'calm':''):pending('신용')
+ ];
+ const coverage=waiting?'추가 자료 조회 중':missing.length?'자료 확인 필요 · '+missing.map(r=>r.name).join(', '):'지표별 최신 발표 기준';
+ byId('brief-lead').innerHTML=`<article>
+  <div class="verdict"><b>종합판정</b><small>미국 마감 ${market.expected} · ${coverage}</small></div>
+  <h2>${headline}</h2>
+  <p>${reading}</p>
+  <div class="signals">${signals.join('')}</div>
+  <small>소비·생산은 직전 3개월 평균 대비 변화율입니다.</small>
+  <p><b>시장 반응 · 1개월</b>　${marketReady?'S&P 500 '+sp.change(1)+' · VIX '+vix.change(1)+' · 하이일드 '+hy.change(1):'비교 자료 부족'}</p>
+  ${marketRead?'<p>'+marketRead+'</p>':''}
+  <p class="watch"><b>다음 확인점</b>　${watch}</p></article>`;
+ renderStrategyBrief({complete,slowing,hot,strain,weak,marketStress});
  const cards=[];
  function card(id,name,title,figures,interpretation,items,available=true,pending=false){
   const open=byId('brief-'+id)?.open?' open':'';
