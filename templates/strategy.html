@@ -3,9 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#162f38;font:15px/1.55 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}header{background:#112e38;color:white}main,.wrap{max-width:1680px;margin:auto;padding:22px clamp(14px,2.5vw,40px)}header .wrap,nav,.flex{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}nav{justify-content:flex-start;gap:4px}a{color:#156575}button,input,select{font:inherit;border:1px solid #cedadd;border-radius:8px;padding:8px 12px;background:white;color:inherit;max-width:100%}button,summary{cursor:pointer}nav button{border:none;color:#c9d9db;background:none}nav button[aria-pressed=true]{background:#29505a;color:white}article,details,.box{background:white;border:1px solid #dbe4e6;border-radius:15px;padding:18px;margin:12px 0;min-width:0}h1,h2,h3,h4,p{margin:6px 0 10px}h1{font-size:1.55rem}h2{font-size:1.12rem}small,label,.muted{color:#536b75;font-size:13px}.grid,#liq-years{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}.grid article{margin:0}strong.big{display:block;font-size:1.65rem;letter-spacing:-.04em}.signal{background:#e7f5f0;color:#076756;border-radius:9px;padding:12px;margin:10px 0;font-weight:650}.warn{background:#fff0db;color:#874008}label{display:block;margin-top:8px}input,select{display:block;width:100%;color:#16303a}summary{font-weight:650}summary span{display:block;color:#536b75;font-size:13px}svg{width:100%;display:block}table{border-collapse:collapse;width:100%;text-align:right;font-size:13px}th,td{padding:8px;white-space:nowrap;border-bottom:1px solid #edf1f2}tr.active{background:#e7f5f0}.table-scroll{overflow:auto;max-height:400px}td input{width:18px;height:18px}#indices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}#indices article{margin:0;padding:12px}#indices b{display:block;font-size:18px}.brand{letter-spacing:.09em;font-weight:750}.up{color:#ae3b35}.down{color:#215999}details p{line-height:1.8}button:hover{outline:1px solid #89b7b2}@media(max-width:650px){#indices article{padding:7px}#indices b{font-size:clamp(13px,4vw,17px)}#indices small{font-size:12px}header .wrap,main{padding:14px}nav button{padding:8px;font-size:14px}article,details{padding:14px}.grid{grid-template-columns:1fr}.big{font-size:22px}}
 #defense progress{width:100%;accent-color:#0b8271}#defense td{white-space:normal;overflow-wrap:anywhere}.curve{margin:12px 0;color:#087967}.curve svg{touch-action:pan-y;cursor:crosshair;overflow:visible}.curve output{display:block;font-size:13px;font-weight:650}.curve text{font:12px system-ui;fill:#536b75}#low .curve{color:#285da4}#stag-history{overflow:auto}#macro details{overflow-wrap:anywhere}
 #outlook{background:#163844;color:white}#outlook p{color:#e0efed;margin-bottom:4px}.moves{display:flex;gap:4px;margin:10px 0;justify-content:space-between}.moves span{flex:1;background:#eff5f6;padding:6px 1px;border-radius:6px;text-align:center;font-size:13px}.moves b{display:block}#liq-analysis{margin:12px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}#liq-analysis article{padding:8px}#liq-plots{overflow:auto}#liq-plots svg{min-width:510px}
-#brief-lead article{background:#133741;color:white;padding:clamp(16px,3vw,28px);line-height:1.7}#brief-lead h2{font-size:clamp(20px,3vw,26px);line-height:1.35;margin:10px 0}#brief-lead small{color:#badeda}#brief-lead b{color:#88e2c5}#brief-lead .watch{border-top:1px solid #41616a;padding-top:12px;margin:14px 0 0}#brief-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#brief-cards article{display:flex;flex-direction:column}#brief-cards h3{font-size:17px;line-height:1.45}#brief-cards p{margin-top:0}#brief-cards .facts{background:#eff5f6;padding:9px 11px;border-radius:8px;font-size:14px;color:#164959}#brief-cards details{border:none;border-top:1px solid #dbe4e6;border-radius:0;margin:auto 0 0;padding:10px 0 0;font-size:13px;color:#315d69}#brief-cards .obs{border-top:1px solid #edf1f2;margin-top:8px;padding-top:8px}#brief-cards .obs span{display:block;color:#526b74}#briefing a{font-size:14px}
-@media(max-width:720px){#brief-cards{grid-template-columns:1fr}nav{width:100%;justify-content:space-between;gap:1px}nav button{padding:8px 3px;font-size:clamp(12px,3.4vw,14px)}}
-#brief-plan h3{font-size:18px;margin-top:6px}#brief-plan .signal{font-size:14px}#brief-plan p:last-child{margin-bottom:0}#briefing .plan-note{font-size:13px;color:#536b75;margin:10px 0 24px}#brief-lead .drivers{color:#a7e6d8;font-weight:600}#brief-lead p{margin:7px 0}
+@media(max-width:720px){nav{width:100%;justify-content:space-between;gap:1px}nav button{padding:8px 3px;font-size:clamp(12px,3.4vw,14px)}}
 #freshness{display:flex;flex-wrap:wrap;align-items:center;gap:5px 18px;padding:10px 14px;background:#e0f1ed;color:#11594e;border-radius:10px;font-size:14px}
 #freshness.warning{background:#fff0d5;color:#813f09}
 #freshness a{margin-left:auto;color:inherit;font-weight:650}
@@ -16,17 +14,66 @@
 #stressRows :is(td,th){padding:8px 2px;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:clamp(11px,1.4vw,14px)}
 #stressRows :first-child:is(td,th){text-align:left}
 #stressRows tr[data-next]{background:#d8f4ed;color:#11473f}
-#brief-lead article{word-break:keep-all;overflow-wrap:anywhere}
-#brief-lead .verdict{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px}
-#brief-lead .verdict b{background:#b4f4dc;color:#123c41;padding:2px 10px;border-radius:6px;font-size:14px}
-#brief-lead .signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 5px}
-#brief-lead .signals div{background:#204953;border-radius:10px;padding:12px}
-#brief-lead .signals strong{display:block;font-size:18px;margin:3px 0}
-#brief-lead .signals span{font-size:13px;font-variant-numeric:tabular-nums}
-#brief-lead .risk{color:#ffbd99}
-#brief-lead .calm{color:#88e2c5}
-@media(max-width:900px){#brief-lead .signals{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){#brief-lead .signals div{padding:9px}#brief-lead .signals strong{font-size:15px}#brief-lead .signals small,#brief-lead .signals span{font-size:12px}#brief-lead p{font-size:14px}}
+#briefing{overflow-wrap:anywhere;--muted:#526973}
+#briefing a{font-size:14px}
+#briefing>.flex{margin-top:14px}
+#briefing .flex :is(h1,h2){margin:0}
+#briefing h1{font-size:21px}
+#briefing h2{font-size:17px}
+#brief-lead article{background:#133741;color:white;border:none;padding:clamp(15px,2vw,24px)}
+#brief-lead .verdict{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+#brief-lead b{color:#91ebcd}
+#brief-lead h2{font-size:clamp(20px,2vw,26px);line-height:1.35;margin:6px 0 14px;text-wrap:balance}
+#brief-lead small{color:#c2dbde}
+#brief-lead .signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.signals>div{background:#214951;border-radius:10px;padding:12px}
+.signals strong{display:block;font-size:18px;margin:2px 0 6px}
+.signals .risk{color:#ffc698}
+.signals .calm{color:#97eed0}
+.signals span{display:block;font-style:normal;font-size:13px;color:#e0eef0}
+#brief-lead .watch{display:flex;align-items:baseline;gap:6px 14px;margin:14px 0 0;font-size:14px}
+.watch b{flex:none}
+#brief-plan{margin:9px 0;gap:10px}
+#brief-plan article{padding:13px 16px}
+#brief-plan h3{font-size:17px;margin:4px 0}
+#brief-plan p{color:#126456;font-size:14px;margin:4px 0 0;font-weight:600}
+#briefing .plan-note{font-size:13px;color:var(--muted);margin:0}
+#brief-cards{margin:8px 0 14px;background:white;border:1px solid #dbe4e6;border-radius:12px}
+#brief-cards details{margin:0;border:none;padding:0;border-radius:0;background:transparent}
+#brief-cards details+details{border-top:1px solid #e2eaec}
+#brief-cards summary{display:grid;grid-template-columns:8rem 1fr 1rem;align-items:center;gap:10px;padding:12px 16px;list-style:none}
+#brief-cards summary::-webkit-details-marker{display:none}
+#brief-cards summary::after{content:"+";font-size:18px;color:#116859;text-align:center}
+#brief-cards [open] summary::after{content:"−"}
+#brief-cards [open] summary,#brief-cards summary:hover{background:#edf6f5}
+#brief-cards summary span{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 18px;font-weight:400;font-size:14px}
+#brief-cards summary em{display:flex;flex-wrap:wrap;gap:1px 6px;font-style:normal;align-items:baseline}
+#brief-cards summary strong{color:#173d49;white-space:nowrap}
+#brief-cards .explain{padding:12px 16px;color:#35505a;font-size:14px}
+#brief-cards h3{margin:0;font-size:15px}
+#brief-cards .obs{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-top:1px solid #e5ebec;padding:7px 0;font-size:13px}
+#brief-cards .obs span{margin-left:auto}
+#briefing .references{display:flex;gap:8px 20px;flex-wrap:wrap}
+@media(max-width:900px){
+ #brief-lead .signals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #brief-cards summary{grid-template-columns:1fr 1rem;gap:2px 6px;padding:10px 13px}
+ #brief-cards summary span{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;font-size:13px}
+ #brief-cards summary::after{grid-column:2;grid-row:1}
+ #brief-cards summary em{justify-content:space-between}
+ #brief-cards .obs span{margin-left:0;flex-basis:100%}
+}
+@media(max-width:600px){
+ #briefing .flex{gap:4px 8px}
+ #briefing .flex :is(a,small){font-size:12px}
+ #brief-lead .signals{gap:6px}
+ .signals>div{padding:9px}
+ .signals strong{font-size:15px}
+ .signals span,#brief-lead small{font-size:12px}
+ #brief-cards summary em{justify-content:flex-start;font-size:12px;gap:0 4px}
+ #brief-lead .watch{display:block;font-size:13px;margin-top:10px}
+ .watch b{margin-right:6px}
+ #brief-plan h3{font-size:16px}
+}
 </style></head><body><header><div class="wrap"><div class="brand">INVESTMENT MONITOR</div><nav><button data-tab="plan">대응 전략</button><button data-tab="briefing">분석 요약</button><button data-tab="macro">매크로</button><button data-tab="readings">내 글 모음</button><button data-tab="status">데이터 상태</button></nav></div></header>
 <main><div id="freshness"><strong id="update-state" role="status"></strong><span id="last-sync"></span><a href="#status">상세 확인 →</a></div>
 <section id="plan"><div class="flex"><h1>나스닥 대응 전략</h1><small id="date"></small></div><div id="indices"></div>
@@ -42,28 +89,29 @@
 <small>QLD는 방어 예산 대비 누적 배분 비중입니다. −30% 이후에는 추가 배정이 없습니다. 실제 잔고와 평가손익은 반영하지 않습니다.</small></details>
 <details><summary>40단계 구간별 배분</summary>
 <table><thead><tr><th>하락폭</th><th>간격</th><th>구간 예산</th></tr></thead><tbody><tr><td>10~19.5%</td><td>0.5%p</td><td>11.48%</td></tr><tr><td>20~29%</td><td>0.5%p</td><td>76.54%</td></tr><tr><td>30%</td><td>1%p</td><td>11.98%</td></tr></tbody></table>
-<p>각 단계 매수액 중 QLD 비중은 20%에서 시작해 매 단계 1.5%p씩 늘어납니다. 나머지는 QNDX에 배분합니다.</p></details><small>기존에 투입한 금액이 있다면 누적 목표와의 차이를 확인하세요.</small><div id="brief-lead" aria-live="polite"></div>
+<p>각 단계 매수액 중 QLD 비중은 20%에서 시작해 매 단계 1.5%p씩 늘어납니다. 나머지는 QNDX에 배분합니다.</p></details><small>기존에 투입한 금액이 있다면 누적 목표와의 차이를 확인하세요.</small>
 <p><a href="defense-20261211.html">40단계 소진 위험 · 매수 간격과 배분 비교 →</a></p></article>
 <article><h2>상승 추적 관리 · TQQQ</h2><div id="trend"></div><label>보유 수량 (주) · 미보유는 0<input type="number" min="0" id="shares"></label><label>평균 매입가 ($)<input type="number" min="0" step="any" id="cost"></label><label>마지막 익절 단계 (%) · 첫 단계 전 0<input type="number" id="taken" min="0" value="0"></label><label>진입 배정액 ($)<input type="number" id="entry" min="0"></label>
 <details><summary>상승 추적 규칙과 자금 관리</summary><p>TQQQ 종가가 200거래일 평균을 연속 3일 상회하면 진입, 4~7일은 선택 진입 구간입니다. 한 번이라도 하회하면 잔량 전부 청산, 같으면 보류합니다. +10%, +25%, +50%에서 잔량의 10%, +100%부터 100%p마다 잔량의 절반을 익절합니다.</p><p>각 전략에 사용할 예산은 따로 입력합니다. 현재가 외 입력값은 이 브라우저에 저장됩니다.</p></details>
 </article></div>
 <p id="save" class="muted"></p></section>
 <section id="briefing" hidden>
-<div class="flex"><h1>경제 시그널 브리핑</h1><a href="#macro">매크로 차트 보기 →</a></div>
-<p><a href="defense-20261211.html">별도 연구 · 하락 방어 40단계 백테스트 →</a></p>
-<p><a href="regime-20261211.html">과거 경제 국면 15개 · 상승 추적과 하락 방어 B안 비교 →</a></p>
-<div class="flex"><h2>국면별 전략 대응</h2><a href="#plan">가격·보유량 입력 →</a></div>
+<div class="flex"><h1>경제 시그널</h1><a href="#macro">매크로 차트 →</a></div>
+<div id="brief-lead" aria-live="polite"></div>
+<div class="flex"><h2>전략별 상태</h2><a href="#plan">대응 전략 →</a></div>
 <div class="grid" id="brief-plan"></div>
-<p class="plan-note">두 전략은 별도 예산을 씁니다. 국면은 위험을 해석하는 기준이며 진입 조건이나 배분표를 자동으로 바꾸지 않습니다. <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/sec">일일 레버리지 ETF의 장기 보유 위험</a></p>
-<div class="flex"><h2>요인별 분석</h2><small>수치를 펼치면 기준일과 기간별 변화를 확인할 수 있습니다.</small></div>
-<div class="grid" id="brief-cards"></div>
+<p class="plan-note">각 전략은 별도 예산을 사용합니다. 경제 판정은 매매 조건을 바꾸지 않습니다.</p>
+<div class="flex"><h2>주요 지표</h2><small>펼치면 해석과 기준일을 볼 수 있습니다.</small></div>
+<div id="brief-cards"></div>
 <details><summary>판정 기준과 출처</summary>
 <p>최근 1년 내 지표별 최신 관측값을 사용합니다. 1·3·12개월 변화는 해당 월의 같은 날과 비교하고 휴일은 7일 이내 직전 값을 씁니다. 금리와 스프레드 변화는 bp로 표시합니다. 100bp는 1%p입니다.</p>
 <p>실질 소비와 산업생산은 공통 기준월까지 최근 3개월 평균을 직전 3개월 평균과 비교합니다. 둘 다 늘고 고용 둔화 신호가 없으면 확장, 둘 다 줄거나 고용 둔화와 한 지표의 감소가 겹치면 둔화, 나머지는 혼조로 표시합니다. 물가 부담이 둔화 국면과 겹치면 스태그플레이션 위험으로 봅니다. 산업생산은 서비스업 전체를 포괄하지 않습니다.</p>
 <p>신용 스프레드의 3개월 변화와 실업률의 최근 3개월 평균이 직전 3개월보다 0.3%p 이상 올랐는지를 함께 봅니다. 소비자물가 상승률이 전년 대비 3% 이상이면 물가 부담으로 분류합니다. 이는 사이트 자체 관찰 기준이며 공식 경기 판정이나 금리 전망이 아닙니다. 성장률과 고용 인원은 이 판정에 포함되지 않습니다.</p>
 <p>시장 가격은 미국 마감일, 미 국채와 신용은 10일, M2·실질 소비·산업생산은 80일, 단기자금은 7일, 물가와 고용은 최근 두 달 이내 자료를 사용합니다. 발표가 늦거나 결측인 지표는 해당 판단에서 제외합니다.</p>
 <p><a href="https://fred.stlouisfed.org/series/PCEC96">실질 소비지출</a> · <a href="https://fred.stlouisfed.org/series/INDPRO">산업생산</a> · 미 국채 <a href="https://fred.stlouisfed.org/series/DGS2">2년</a> · <a href="https://fred.stlouisfed.org/series/DGS10">10년</a> · <a href="https://fred.stlouisfed.org/series/BAMLH0A0HYM2">하이일드</a> · <a href="https://fred.stlouisfed.org/series/M2SL">M2</a> · <a href="https://www.newyorkfed.org/markets/reference-rates">뉴욕 연은</a> · <a href="https://www.newyorkfed.org/markets/rrp_faq">역레포</a> · <a href="https://data.bls.gov/timeseries/CUUR0000SA0">CPI</a> · <a href="https://data.bls.gov/timeseries/LNS14000000">실업률</a> · FRED 수집본 <a href="https://fred.stlouisfed.org/series/CPIAUCNS">CPI</a> / <a href="https://fred.stlouisfed.org/series/UNRATE">실업률</a> · <a href="https://www.cboe.com/tradable-products/vix/faqs">VIX</a></p>
-</details></section>
+</details>
+<div class="references"><a href="regime-20261211.html">과거 15개 국면 비교 →</a><a href="defense-20261211.html">하락 방어 백테스트 →</a><a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/sec">레버리지 ETF 위험 ↗</a></div>
+</section>
 <section id="macro" hidden><h1>미국 매크로 · 최근 1년</h1><p>기업의 조달 비용과 시중 통화량을 함께 보고, 금리·유가·달러 하락이 비용 부담 완화와 수요 둔화 중 어느 쪽에 가까운지 살펴봅니다.</p>
 <article id="outlook"></article><small>각 지표의 최근 발표일 기준 · 1·3·12개월 전과 비교합니다. 휴일에는 직전 관측값을 씁니다. 100bp = 1%p</small>
 <h2 style="margin-top:20px">금융 환경</h2><div id="fred" class="grid"></div><h2 style="margin-top:24px">3저 전환</h2><div id="low" class="grid"></div><!--macro--><p><a href="annual.html">별도 자료 · 2020–2025 연말 하이일드·역레포 / MMF 비율 →</a></p></section>
