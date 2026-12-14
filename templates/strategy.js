@@ -49,18 +49,37 @@ function defenseState(){
  if(field.validity.badInput||(manual&&!(close>0)))return {error:'0보다 큰 현재가를 입력하세요.'};
  if(!manual&&(!current('QNDX')||!(close>0)))return {error:'최신 종가가 없습니다. 현재가를 입력하세요.'};
  const drop=100*(1-close/high);
+ return {manual,close,drop,...defenseAt(drop)};
+}
+function defenseAt(drop){
+ const high=fixedPeak;
  const active=defensePlan.filter(([level])=>drop+1e-8>=level);
  const count=active.length;
  const next=defensePlan[count];
  const total=next?active.reduce((s,[,w])=>s+w,0):1;
  const first=active.reduce((s,[,w,lever])=>s+w*(1-lever),0);
  const nextText=next?'다음 단계 −'+fmt(next[0],1)+'% · $'+fmt(Math.floor(high*(100-next[0])+1e-8)/100)+' 이하 · 추가 '+fmt(100*next[1])+'%':'40단계 도달 · 배정 예산 소진';
- return {manual,close,drop,count,total,first,nextText};
+ return {count,total,first,nextText};
+}
+function renderStress(drop,total,capital){
+ const levels=[10,15,20,25,30,35,40];
+ const next=levels.find(level=>level>drop+1e-8);
+ const money=capital>0;
+ const pct=v=>fmt(100*v)+'%';
+ const amount=v=>money?fmt(capital*v/10000,2):pct(v);
+ const rows=levels.map(level=>{
+  const target=defenseAt(level);
+  const extra=level+1e-8<drop?'—':amount(Math.max(0,target.total-total));
+  return '<tr'+(level===next?' data-next':'')+'><td>−'+level+'%</td><td>'+pct(target.total)+'</td><td>'+pct(target.total-target.first)+'</td><td>'+extra+'</td><td>'+amount(1-target.total)+'</td></tr>';
+ });
+ byId('stressRows').innerHTML='<small>추가액·잔여액 단위 · '+(money?'만원':'예산 대비 %')+'</small>'+
+  '<table><thead><tr><th>하락폭</th><th>누적</th><th>QLD</th><th>추가액</th><th>잔여액</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 }
 function defense(){
  const out=byId('defense'),field=byId('spot'),capital=value('capital');
  const {error,manual,close,drop,count,total,first,nextText}=defenseState();
- if(error){out.textContent=error;return;}
+ if(error){out.textContent=error;byId("stressRows").textContent=error;return;}
+ renderStress(drop,total,capital);
  const quote='<p>'+(manual?'입력 현재가':'최신 종가')+' $'+fmt(close,manual?Math.min(8,Math.max(2,field.value.split('.')[1]?.length||0)):2);
  const pct=v=>fmt(100*v)+'%';
  const amount=v=>capital>0?'<td>'+fmt(Math.round(capital*v),0)+'원</td>':'';

@@ -12,6 +12,10 @@
 #health ul{list-style:none;padding:0}
 #health li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #dde6e8}
 #health .issue{color:#963c13;font-weight:650}
+#stressRows table{table-layout:fixed;width:100%;font-variant-numeric:tabular-nums}
+#stressRows :is(td,th){padding:8px 2px;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:clamp(11px,1.4vw,14px)}
+#stressRows :first-child:is(td,th){text-align:left}
+#stressRows tr[data-next]{background:#d8f4ed;color:#11473f}
 </style></head><body><header><div class="wrap"><div class="brand">INVESTMENT MONITOR</div><nav><button data-tab="plan">대응 전략</button><button data-tab="briefing">분석 요약</button><button data-tab="macro">매크로</button><button data-tab="readings">내 글 모음</button><button data-tab="status">데이터 상태</button></nav></div></header>
 <main><div id="freshness"><strong id="update-state" role="status"></strong><span id="last-sync"></span><a href="#status">상세 확인 →</a></div>
 <section id="plan"><div class="flex"><h1>나스닥 대응 전략</h1><small id="date"></small></div><div id="indices"></div>
@@ -21,6 +25,10 @@
 <div id="defense" aria-live="polite"></div>
 <label>하락 방어 예산 (원) · 선택<input id="capital" type="number" min="0" placeholder="입력하면 배분 금액도 표시"></label>
 <small>고점 대비 −30%에서 40단계에 도달해 방어 예산을 전액 배분합니다. 반등하면 표시 목표가 줄어들지만 실제 매수 내역은 반영되지 않습니다.</small>
+<details id="stress"><summary>하락폭별 자금 점검 · −10% ~ −40%</summary>
+<p>고정 고점 대비 하락폭입니다. 추가액은 현재 단계까지 계획대로 투입했다고 가정한 뒤 각 하락폭까지 필요한 총액입니다. 행별 추가액을 합산하지 마세요. 이미 지난 단계는 ‘—’로 표시합니다.</p>
+<div id="stressRows"></div>
+<small>QLD는 방어 예산 대비 누적 배분 비중입니다. −30% 이후에는 추가 배정이 없습니다. 실제 잔고와 평가손익은 반영하지 않습니다.</small></details>
 <details><summary>40단계 구간별 배분</summary>
 <table><thead><tr><th>하락폭</th><th>간격</th><th>구간 예산</th></tr></thead><tbody><tr><td>10~19.5%</td><td>0.5%p</td><td>11.48%</td></tr><tr><td>20~29%</td><td>0.5%p</td><td>76.54%</td></tr><tr><td>30%</td><td>1%p</td><td>11.98%</td></tr></tbody></table>
 <p>각 단계 매수액 중 QLD 비중은 20%에서 시작해 매 단계 1.5%p씩 늘어납니다. 나머지는 QNDX에 배분합니다.</p></details><small>기존에 투입한 금액이 있다면 누적 목표와의 차이를 확인하세요.</small><p><a href="defense-20261211.html">40단계 소진 위험 · 매수 간격과 배분 비교 →</a></p></article>
