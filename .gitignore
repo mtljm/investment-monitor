@@ -3,3 +3,12 @@ node_modules/
 .env.*
 !.env.example
 *.local
+
+# Generated dashboards and collection outputs
+/dashboard.html
+/public-site/
+/reports/latest.*
+/reports/*-latest.*
+/reports/history.json
+/reports/????-??-??T*.json
+/reports/????-??-??T*.md

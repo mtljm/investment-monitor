@@ -47,7 +47,7 @@ node scripts/render-dashboard.mjs  # 기존 JSON으로 HTML 재생성
 | [Telegram 운영](docs/telegram-briefing.md) | 이전 전송 방식·수동 시험 |
 | [작업 권한](PERMISSIONS.md) | 허용 범위와 인증정보 관리 |
 
-관찰 대상은 [설정 파일](config/monitor.json), 최근 저장된 결과는 [보고서](reports/latest.md)에서 확인합니다.
+관찰 대상은 [설정 파일](config/monitor.json), 현재 게시된 전략 시세와 경제지표는 [공개 데이터](https://mtljm.github.io/investment-monitor/latest.json)에서 확인합니다.
 계좌번호·비밀번호·토큰은 저장소에 기록하지 않습니다.
 
 
