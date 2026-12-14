@@ -9,6 +9,35 @@ function openBrief(){
  renderBrief();
  window.dispatchEvent(new Event('brief-load'));
 }
+function investmentOpinion({complete,marketReady,marketStress,easing,growing,slowing,strain,weak,hot}){
+ if(!complete||!marketReady)return null;
+ if(marketStress||slowing&&strain)return {
+  stance:'방어 우선',
+  view:marketStress?'주가가 내리는 동안 변동성과 신용 위험이 함께 커졌습니다. 신규 레버리지 확대는 미루는 편이 좋겠습니다.':
+   '경기가 둔화하는 가운데 기업의 자금 조달 부담도 커졌습니다. 현금 여력을 우선 확보하는 편이 좋겠습니다.',
+  watch:marketStress?'한 달 기준으로 S&P 500이 반등하고 VIX와 하이일드 스프레드가 함께 내려가는지 확인하세요.':
+   '실질 소비와 산업생산이 회복되고 3개월간 하이일드 스프레드가 줄어드는지 확인하세요.'
+ };
+ if(slowing||weak||strain||hot)return {
+  stance:'신중한 접근',
+  view:(slowing?'실물경기가 둔화하고 있습니다.':weak?'실업률 상승이 고용 둔화를 시사합니다.':strain?'지난 3개월간 회사채 신용 위험이 커졌습니다.':'물가 상승률이 3% 이상입니다.')+
+   ' 추가 투자는 한 번에 늘리기보다 나눠서 진행하는 편이 좋겠습니다.',
+  watch:slowing?'실질 소비와 산업생산의 3개월 평균이 모두 증가하는지 확인하세요.':
+   weak?'실업률 평균 차이가 +0.30%p 아래로 낮아지는지 확인하세요.':
+   strain?'하이일드 스프레드가 3개월 기준으로도 더 이상 벌어지지 않는지 확인하세요.':'CPI 전년비 상승률이 3% 아래로 낮아지는지 확인하세요.'
+ };
+ if(growing&&easing)return {
+  stance:'점진적 비중 확대 검토',
+  view:'소비와 생산이 늘고 시장 불안은 줄었습니다. 기존 전략의 진입 조건을 충족하면 분할 매수를 검토할 만합니다.',
+  watch:'3개월간 하이일드 스프레드가 다시 벌어지거나 고용 둔화 신호가 나타나면 확대에 신중할 필요가 있습니다.'
+ };
+ return {
+  stance:'중립',
+  view:'경기와 시장 신호가 뚜렷한 방향을 가리키지 않습니다. 현재 비중을 유지하며 다음 신호를 기다리는 편이 좋겠습니다.',
+  watch:growing?'한 달 기준으로 S&P 500이 오르고 VIX와 하이일드 스프레드가 함께 내려가는지 확인하세요.':
+   '실질 소비와 산업생산의 3개월 평균이 모두 증가하는지 확인하세요.'
+ };
+}
 function renderBrief(){
  const ok=Number.isFinite,all=(...v)=>v.every(ok);
  const signed=(n,d=2)=>!ok(n)?'—':Math.abs(n)<0.5*10**(-d)?fmt(0,d):(n>0?'+':'')+fmt(n,d);
@@ -71,11 +100,10 @@ function renderBrief(){
  const easing=marketReady&&sp.m>0&&vix.m<0&&hy.m<0;
  const headline=!timed?'시장 데이터 갱신 필요':!complete?(briefSources.labor===undefined?'물가와 고용 확인 중':'종합판정 보류'):
   phase+' 추정 · '+(slowing&&hot?'스태그플레이션 위험':marketStress?'금융시장 위험 회피':strain&&hot?'물가 부담과 신용 악화':strain?'신용 부담 확대':hot?'물가 부담':easing?'금융시장 부담 완화':'시장 흐름 추가 확인');
- const watch=!complete?(timed&&briefSources.labor===undefined?'물가·고용 자료 조회 중':'주요 지표의 누락 여부와 기준일을 확인하세요.'):
-  strain&&hy.m<0?'최근 한 달간 좁아진 하이일드 스프레드가 3개월 기준으로도 줄어드는지 확인하세요.':
-  weak?'실업률 평균 차이가 +0.30%p 이상을 유지하고 신용 스프레드도 확대되는지 확인하세요.':
-  hot?'CPI 상승률이 낮아지는지, 실업률 평균 차이가 +0.30%p에 도달하는지 확인하세요.':
-  '신용 스프레드 확대와 실업률 평균 차이 +0.30%p 이상이 겹치는지 확인하세요.';
+ const opinion=investmentOpinion({complete,marketReady,marketStress,easing,growing,slowing,strain,weak,hot});
+ const watch=opinion?.watch??(!timed?'최신 미국 마감 자료가 게시되면 다시 확인하세요.':
+  briefSources.labor===undefined?'물가와 고용 자료를 조회하고 있습니다.':
+  !marketReady?'S&P 500, VIX 또는 하이일드 스프레드의 1개월 비교 자료가 부족합니다.':'경기·물가·고용·신용 지표의 기준일과 누락 여부를 확인하세요.');
  const missing=[{name:'실질 소비',value:demand},{name:'산업생산',value:output},long,short,hy,m2,oil,usd,sofr,effr,repo,inflation,jobs,jobGap,sp,nd,vix].filter(r=>!ok(r.value));
  const tile=(label,state,first,second,tone='')=>`<div><small>${label}</small><strong class="${tone}">${state}</strong><span>${first}</span><span>${second}</span></div>`;
  const pending=(label,loading=false)=>tile(label,loading?'조회 중':'판정 보류',loading?'':'자료 확인 필요','');
@@ -87,8 +115,11 @@ function renderBrief(){
  ];
  const coverage=!timed?'갱신 필요':waiting?'자료 조회 중':missing.length?'자료 확인 필요 · '+missing.map(r=>r.name).join(', '):'';
  byId('brief-lead').innerHTML=`<article>
-  <div class="verdict"><b>종합판정</b><small>미국 마감 ${market.expected}${coverage?' · '+coverage:''}</small></div>
-  <h2>${headline}</h2>
+  <div class="verdict"><b>종합 투자의견</b><small>미국 마감 ${market.expected}${coverage?' · '+coverage:''}</small></div>
+  <h2>${opinion?.stance??(complete?'투자의견 보류':headline)}</h2>
+  ${opinion?`<p class="opinion">${opinion.view}</p>
+  <small class="evidence">최근 1개월 · S&P 500 ${sp.change(1)} · VIX ${vix.change(1)} · 하이일드 스프레드 ${hy.change(1)}</small>`:''}
+  ${complete?`<div class="phase"><b>종합판정</b> ${headline}</div>`:''}
   <div class="signals">${signals.join('')}</div>
   <small>소비·생산·실업률은 최근 3개월 평균을 직전 3개월과 비교합니다.</small>
   <p class="watch"><b>다음 확인</b>${watch}</p></article>`;
